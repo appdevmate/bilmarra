@@ -1,0 +1,296 @@
+{
+  "@@locale": "en",
+  "appName": "Bilmarra",
+  "appSlogan": "Going somewhere? Earn money by bringing something for someone else.",
+  "loading": "Loading",
+  "errorGeneric": "Something went wrong.",
+  "retry": "Try again",
+  "comingSoon": "Coming soon",
+  "languageTitle": "Choose your language",
+  "languageSubtitle": "You can change it later in your account.",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+  "continueButton": "Continue",
+  "onboardingTitle1": "Going somewhere?",
+  "onboardingBody1": "Post where you are going and bring items for people nearby.",
+  "onboardingTitle2": "Need something?",
+  "onboardingBody2": "Find someone already going there and ask them to bring it.",
+  "onboardingTitle3": "Agree and stay safe",
+  "onboardingBody3": "You agree on the fee and payment together. The app does not handle money. Meet in public places.",
+  "onboardingNext": "Next",
+  "onboardingSkip": "Skip",
+  "onboardingStart": "Get started",
+  "onboardingPageLabel": "Page {current} of {total}",
+  "@onboardingPageLabel": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "navHome": "Home",
+  "navTrips": "Trips",
+  "navPostTrip": "Post trip",
+  "navOrders": "Orders",
+  "navProfile": "Profile",
+  "homeWelcome": "Where are you going today?",
+  "homeSearchHint": "Search places, malls or shops",
+  "homeCurrentCity": "Current city",
+  "cityDoha": "Doha",
+  "homeNotifications": "Notifications",
+  "homeCategories": "Categories",
+  "categoryMalls": "Malls",
+  "categoryCoffee": "Coffee Shops",
+  "categoryRestaurants": "Restaurants",
+  "categorySupermarkets": "Supermarkets",
+  "categoryElectronics": "Electronics",
+  "categoryPharmacies": "Pharmacies",
+  "categoryCinema": "Cinema",
+  "categoryTravel": "Travel",
+  "categoryOther": "Other Places",
+  "sectionNearYou": "Trips Near You",
+  "sectionToday": "Happening Today",
+  "sectionPopular": "Popular Destinations",
+  "sectionInternational": "International Travelers",
+  "sectionRecent": "Recently Posted Trips",
+  "seeAll": "See all",
+  "internationalOffNotice": "International trips come later. They need a legal review first.",
+  "imGoing": "I'm Going",
+  "sampleDataBanner": "Sample data for testing. These are not real trips.",
+  "emptyTrips": "No trips yet.",
+  "emptyTripsHint": "Be the first to post a trip.",
+  "tripDeparts": "Leaves {time}",
+  "@tripDeparts": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripReturns": "Back {time}",
+  "@tripReturns": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripDistanceKm": "{km} km away",
+  "@tripDistanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "tripSpotsLeft": "{available} of {total} spots left",
+  "@tripSpotsLeft": {
+    "placeholders": {
+      "available": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tripAccepted": "{count} accepted",
+  "@tripAccepted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripFeeFrom": "Fee from {amount}",
+  "@tripFeeFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "currencyAmount": "{amount} QAR",
+  "@currencyAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingLabel": "Rating {rating}",
+  "@ratingLabel": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "newTraveler": "New",
+  "verifiedLevel": "Verified level {level}",
+  "@verifiedLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "notVerified": "Not verified",
+  "tripsTitle": "Trips",
+  "tripsResultsFor": "Results for \"{query}\"",
+  "@tripsResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "clearFilter": "Clear",
+  "tripDetailsLater": "Trip details come in a later phase.",
+  "postTripTitle": "Post a trip",
+  "postTripIntro": "Going somewhere? Tell people and bring items for them.",
+  "wizardTitle": "New trip",
+  "wizardStepOf": "Step {step} of {total}",
+  "@wizardStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "wizardBack": "Back",
+  "wizardNext": "Next",
+  "wizardPublish": "Publish trip",
+  "wizardClose": "Close",
+  "stepDestinationTitle": "Where are you going?",
+  "stepDestinationSearchHint": "Search a place",
+  "stepDestinationPlacesNote": "Sample places. Google Places search comes later.",
+  "stepDestinationNoResults": "No places found.",
+  "stepCategoryTitle": "What kind of place is it?",
+  "stepDepartureTitle": "When do you leave?",
+  "stepReturnTitle": "When will you be back?",
+  "pickDate": "Pick date",
+  "pickTime": "Pick time",
+  "notSelected": "Not selected yet",
+  "stepStartAreaTitle": "Which area do you start from?",
+  "stepStartAreaNote": "Only the area is shown, never your exact location.",
+  "stepDeliveryTitle": "How will you hand over items?",
+  "deliveryMeetPublic": "Meet at a public location",
+  "deliveryToCustomer": "Deliver to customer",
+  "deliveryPickup": "Arrange pickup",
+  "deliveryPublicTip": "Public places are safer.",
+  "stepCapacityTitle": "How much can you carry?",
+  "capacityMaxRequests": "Maximum requests",
+  "capacitySmallOnly": "Small items only",
+  "capacityNoFragile": "No fragile items",
+  "capacityMaxKg": "Maximum weight in kg (optional)",
+  "decrease": "Decrease",
+  "increase": "Increase",
+  "stepFeeTitle": "Minimum service fee",
+  "stepFeeLabel": "Fee in QAR",
+  "stepFeeInfo": "For information only. The app does not handle money. You and the customer agree on the fee and payment yourselves.",
+  "stepNotesTitle": "Notes (optional)",
+  "stepNotesHint": "For example: I can only shop on the ground floor.",
+  "stepReviewTitle": "Check and publish",
+  "safetyReminder": "Safety: agree before buying, keep receipts, and meet in public.",
+  "reviewDestination": "Destination",
+  "reviewCategory": "Category",
+  "reviewDeparture": "Leaves",
+  "reviewReturn": "Back",
+  "reviewStartArea": "Starts from",
+  "reviewDelivery": "Handover",
+  "reviewCapacity": "Capacity",
+  "reviewFee": "Minimum fee",
+  "reviewNotes": "Notes",
+  "reviewNone": "None",
+  "capacitySummary": "{count, plural, =1{Up to 1 request} other{Up to {count} requests}}",
+  "@capacitySummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "capacityKgSummary": "Max {kg} kg",
+  "@capacityKgSummary": {
+    "placeholders": {
+      "kg": {
+        "type": "int"
+      }
+    }
+  },
+  "publishSuccess": "Trip published. Sample mode: saved on this device only until you close the app.",
+  "publishError": "Could not publish the trip.",
+  "errorDestinationRequired": "Choose a destination.",
+  "errorCategoryRequired": "Choose a category.",
+  "errorDepartureRequired": "Choose when you leave.",
+  "errorDepartureInPast": "Departure must be in the future.",
+  "errorReturnRequired": "Choose when you will be back.",
+  "errorReturnBeforeDeparture": "Return must be after departure.",
+  "errorStartAreaRequired": "Choose a starting area.",
+  "errorDeliveryRequired": "Choose at least one handover option.",
+  "errorMaxRequestsRange": "Choose between {min} and {max} requests.",
+  "@errorMaxRequestsRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "errorMaxKgInvalid": "Enter a weight from {min} to {max} kg.",
+  "@errorMaxKgInvalid": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "errorFeeRequired": "Enter a fee.",
+  "errorFeeInvalid": "Enter a whole number from {min} to {max}.",
+  "@errorFeeInvalid": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "errorNotesTooLong": "Notes must be {max} characters or less.",
+  "@errorNotesTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersTitle": "My orders",
+  "ordersEmpty": "No orders yet.",
+  "ordersComingLater": "Requests and orders come in Phases 5 to 7.",
+  "profileTitle": "My account",
+  "profileGuest": "Guest",
+  "profileSignInLater": "Sign-in comes in Phase 2.",
+  "settingsLanguage": "Language",
+  "settingsTheme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "travelerYou": "You",
+  "discardTitle": "Discard this trip?",
+  "discardBody": "What you entered will be lost.",
+  "discardConfirm": "Discard",
+  "keepEditing": "Keep editing"
+}

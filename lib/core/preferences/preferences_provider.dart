@@ -1,0 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Local device preferences (language, theme, onboarding seen).
+///
+/// Loaded once in `main()` and injected with `overrideWithValue`, so the rest
+/// of the app can read it synchronously. Holds no personal or secret data.
+final sharedPreferencesProvider = Provider<SharedPreferences>(
+  (ref) => throw UnimplementedError(
+    'sharedPreferencesProvider must be overridden in main() or in tests.',
+  ),
+);
+
+/// Keys used in [SharedPreferences].
+abstract final class PrefKeys {
+  static const String localeCode = 'locale_code';
+  static const String themeMode = 'theme_mode';
+  static const String onboardingSeen = 'onboarding_seen';
+}

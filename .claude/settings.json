@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "additionalDirectories": [
+      "C:/Users/Sami Toufic Taha/Desktop/aws apps/company"
+    ],
+    "deny": [
+      "Bash(firebase deploy:*)",
+      "Bash(npx firebase deploy:*)",
+      "Bash(npm run deploy:*)",
+      "Bash(npm --prefix functions run deploy:*)",
+      "Read(./.env)",
+      "Read(./functions/.env*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(firebase projects:create:*)",
+      "Bash(flutterfire configure:*)"
+    ]
+  }
+}
