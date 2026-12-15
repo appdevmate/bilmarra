@@ -9,3 +9,6 @@
 | BLM-R-0005 | Users arrange payment outside the app | Fraud, disputes | Product / legal | Safety tips in app, ToS wording, report/block, reviews | Open |
 | BLM-R-0006 | Company agents and skills are on Sami's PC, not in cloud sessions | Reviews use repo stand-in agents | Orchestrator | Sync .claude/agents with company versions | Open |
 | BLM-R-0007 | Real Google / Apple sign-in and real SMS untested until a real Firebase project exists | Sign-in bugs found late | mobile-integrations-specialist | Emulator tests now; real-device test right after the owner approves a project | Open |
+| BLM-R-0008 | Photo EXIF removal happens only in the app; a modified client could upload a photo with location data | Privacy | firebase-backend-engineer | Server-side re-encode (Storage trigger) before real users | Open |
+| BLM-R-0009 | Contact-detail filter in names and bios is soft (can be bypassed with words) | Users share contacts publicly | mobile-security-specialist | Report button and moderation (Phase 9) | Open |
+

@@ -24,7 +24,7 @@ service cloud.firestore {
 
     // Soft block: no phone numbers or emails in public text.
     function hasContactInfo(text) {
-      return text.replace('[\\s.\\-]', '').matches('.*[0-9٠-٩۰-۹]{8,}.*')
+      return text.replace('[\\s\u00a0.\\-]', '').matches('.*[0-9٠-٩۰-۹]{8,}.*')
           || text.matches('.*[^\\s@]+@[^\\s@]+\\.[^\\s@]+.*');
     }
 

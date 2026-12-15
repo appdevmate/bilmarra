@@ -17,7 +17,7 @@ Conventions:
 
 | Collection | Purpose | Key fields | Client can write | Read access | Phase |
 |---|---|---|---|---|---|
-| users | Public profile | displayName, photoPath (= users/{uid}/avatar.jpg), city, bio, ratingAvg, ratingCount, verificationLevel (server only), completedOrders (server only), isSuspended (server only) | own doc, public fields only | signed-in users | 2 |
+| users | Public profile | displayName, photoPath (= users/{uid}/avatar.jpg), city, bio, ratingAvg (server only), ratingCount (server only), verificationLevel (server only), completedOrders (server only), isSuspended (server only) | own doc (displayName, photoPath, city, bio only) | signed-in users | 2 |
 | user_private | Private profile (doc id = uid) | email, phone, country (server only, from Auth / createProfile), preferredLanguage, acceptedPolicies[{type, version, acceptedAt}] (server only, append-only), ageConfirmed18 (server only), fcmTokens[] (Phase 8) | own doc: preferredLanguage only | owner only (admins via functions) | 2 |
 | traveler_verifications | Level 2 identity checks | uid, provider, providerRef, status (server only), reviewedBy, reviewedAt. No document images. | create request only | owner + admin | 9 |
 | trips | Published trips | travelerId, travelerSummary (denormalised), destination{placeId, name{ar,en}, category}, startArea{id, name{ar,en}}, approxGeohash (area level only), departureAt, expectedReturnAt, deliveryMethods[], capacity{maxRequests, smallItemsOnly, noFragile, maxWeightKg}, minServiceFeeQar, acceptedRequests (server only), status (server only), isInternational=false, notes | via callable function (publish, edit before commitments) | signed-in users (published/active only) | 4 |

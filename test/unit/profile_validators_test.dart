@@ -9,6 +9,8 @@ void main() {
   group('display name', () {
     test('valid names, Arabic too', () {
       expect(ProfileValidators.displayName('Sara'), isNull);
+      expect(ProfileValidators.displayName('Sa'), isNull);
+      expect(ProfileValidators.displayName('x' * 50), isNull);
       expect(ProfileValidators.displayName('سارة الكواري'), isNull);
     });
 
@@ -33,6 +35,7 @@ void main() {
   test('bio is optional, max 300, no contact details', () {
     expect(ProfileValidators.bio(''), isNull);
     expect(ProfileValidators.bio('I go to Lusail on Fridays'), isNull);
+    expect(ProfileValidators.bio('x' * 300), isNull);
     expect(ProfileValidators.bio('x' * 301), ProfileFieldError.tooLong);
     expect(
       ProfileValidators.bio('واتساب ٥٥٥١٢٣٤٥'),
@@ -45,6 +48,7 @@ void main() {
 
   test('address label and note limits', () {
     expect(ProfileValidators.addressLabel('Home'), isNull);
+    expect(ProfileValidators.addressLabel('x' * 40), isNull);
     expect(ProfileValidators.addressLabel(' '), ProfileFieldError.required);
     expect(ProfileValidators.addressLabel('x' * 41), ProfileFieldError.tooLong);
     expect(ProfileValidators.addressDetails('x' * 200), isNull);

@@ -12,6 +12,7 @@ import '../application/auth_providers.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_user.dart';
 import 'auth_messages.dart';
+import 'test_mode_banner.dart';
 
 /// Asks the user to open the link in the verification email. Not blocking:
 /// "Later" continues (a verified email is needed for the Level 1 badge).
@@ -122,10 +123,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: <Widget>[
-            if (testMode) ...<Widget>[
-              const TestServerBanner(),
-              const SizedBox(height: 16),
-            ],
+            const TestModeBanner(),
             Icon(
               Icons.mark_email_unread_outlined,
               size: 64,

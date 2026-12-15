@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/preferences/preferences_provider.dart';
 import '../../authentication/application/auth_providers.dart';
+import '../../authentication/data/auth_repository.dart';
+import '../../authentication/domain/auth_user.dart';
 import 'profile_providers.dart';
 import 'view_mode_controller.dart';
 
@@ -41,7 +43,14 @@ class AccountController {
           .read(sharedPreferencesProvider)
           .remove(ViewModeController.prefKey);
       _ref.invalidate(viewModeControllerProvider);
-      await _ref.read(authRepositoryProvider).signOut();
+      final AuthRepository auth = _ref.read(authRepositoryProvider);
+      await auth.signOut();
+      // Keep the flag until the app has seen the sign-out, so the router
+      // never sees "signed in without a profile" in between.
+      await auth
+          .authStateChanges()
+          .firstWhere((AuthUser? u) => u == null)
+          .timeout(const Duration(seconds: 5), onTimeout: () => null);
     } finally {
       flag.set(false);
     }

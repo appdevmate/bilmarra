@@ -162,7 +162,7 @@
   "signOut": "تسجيل الخروج",
   "signOutConfirmTitle": "تسجيل الخروج؟",
   "signOutConfirmBody": "تقدر تسجّل دخولك مرة ثانية في أي وقت. حسابك وبياناتك تبقى.",
-  "resendIn": "إعادة الإرسال بعد {seconds} ثانية",
+  "resendIn": "إعادة الإرسال بعد {seconds, plural, =1{ثانية} =2{ثانيتين} few{{seconds} ثوانٍ} other{{seconds} ثانية}}",
   "stepDone": "تم",
   "stepNotDone": "ما تم للحين",
   "verificationStepStatus": "{step}: {status}",

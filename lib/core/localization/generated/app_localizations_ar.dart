@@ -556,7 +556,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String resendIn(int seconds) {
-    return 'إعادة الإرسال بعد $seconds ثانية';
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds ثانية',
+      few: '$seconds ثوانٍ',
+      two: 'ثانيتين',
+      one: 'ثانية',
+    );
+    return 'إعادة الإرسال بعد $_temp0';
   }
 
   @override

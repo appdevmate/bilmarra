@@ -16,6 +16,7 @@ import '../domain/auth_user.dart';
 import '../domain/auth_validators.dart';
 import '../domain/phone_verification.dart';
 import 'auth_messages.dart';
+import 'test_mode_banner.dart';
 
 /// Phone number + 6-digit code. Used to sign in, or to add a phone number
 /// to the signed-in account ([PhoneFlow.link]).
@@ -157,10 +158,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: <Widget>[
-              if (testMode) ...<Widget>[
-                const TestServerBanner(),
-                const SizedBox(height: 16),
-              ],
+              const TestModeBanner(),
               if (!codeStep) ...<Widget>[
                 Text(l10n.phoneEnterBody),
                 const SizedBox(height: 16),

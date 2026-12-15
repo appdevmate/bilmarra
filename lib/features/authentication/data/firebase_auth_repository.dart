@@ -270,7 +270,11 @@ class FirebaseAuthRepository implements AuthRepository {
     final UserCredential cred = await _user.linkWithCredential(
       EmailAuthProvider.credential(email: email.trim(), password: password),
     );
-    await cred.user?.sendEmailVerification();
+    try {
+      await cred.user?.sendEmailVerification();
+    } on FirebaseAuthException {
+      // The email is linked. The verify-email screen offers "send again".
+    }
     await _user.getIdToken(true);
   });
 

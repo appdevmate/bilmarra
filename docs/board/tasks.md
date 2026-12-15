@@ -19,3 +19,18 @@
 | BLM-T-0015 | Low test gaps: retry tap test, Arabic full publish test, past date via picker | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 4) |
 | BLM-T-0016 | Shrink "I'm Going" button to an icon while scrolling (optional polish) | flutter-ui-developer | mobile-product-designer | Backlog (Phase 3) |
 | BLM-T-0017 | Phase 2 plan (sign-in and accounts), docs/plans/phase-2-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (both CHANGES REQUESTED, all applied in v2), then Owner | Review (waiting for owner OK) |
+| BLM-T-0018 | Firebase start-up, emulator config, ADR 0005 | senior-flutter-developer | flutter-architect | Completed |
+| BLM-T-0019 | Firestore and Storage rules + rules tests | firebase-backend-engineer | mobile-security-specialist | Completed |
+| BLM-T-0020 | Callables createProfile, refreshVerification, deleteMyAccount + tests | firebase-backend-engineer | mobile-security-specialist, code-review-specialist | Completed |
+| BLM-T-0021 | Sign-in screens (email, phone, Google, Apple test accounts) and router guard | senior-flutter-developer | code-review-specialist | Completed |
+| BLM-T-0022 | Complete / edit profile, photo, saved addresses | flutter-ui-developer | mobile-product-designer, code-review-specialist | Completed |
+| BLM-T-0023 | Account and security, Level 1 steps, delete account | senior-flutter-developer | code-review-specialist, mobile-security-specialist | Completed |
+| BLM-T-0024 | Arabic/English strings and RTL for Phase 2 | flutter-ui-developer | mobile-product-designer | Completed |
+| BLM-T-0025 | Tests: unit, widget, Arabic large text, rules, functions, client e2e | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Completed |
+| BLM-T-0026 | Company review round 2 and fixes | Orchestrator | 5 reviewers | Completed (all APPROVE) |
+| BLM-T-0027 | Owner emulator check of Phase 2 (incl. integration_test on device) | Owner | mobile-qa-automation-engineer | Assigned |
+| BLM-T-0028 | Official Google / Apple sign-in button styles | flutter-ui-developer | app-store-compliance-specialist | Backlog (before store release) |
+| BLM-T-0029 | Arabic InfoPlist.strings for iOS permission texts | ios-native-developer | mobile-product-designer | Backlog (Phase 11) |
+| BLM-T-0030 | Clear the Firestore offline cache after account deletion | senior-flutter-developer | code-review-specialist | Backlog (Phase 10) |
+| BLM-T-0031 | Move SessionStatus to its own file; AppFailure naming | senior-flutter-developer | flutter-architect | Backlog (Phase 3) |
+

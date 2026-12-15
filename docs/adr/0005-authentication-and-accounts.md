@@ -61,7 +61,11 @@
 - `user_private`: owner read; owner may change only preferredLanguage.
 - `saved_locations/{uid}_{0-9}`: owner only; fixed IDs cap it at 10.
 - `app_settings`: public read, no writes. Everything else denied.
-- Storage `users/{uid}/avatar.jpg`: owner write, JPEG only, max 2 MB.
+- Storage `users/{uid}/avatar.jpg`: owner write, JPEG only (the app always
+  re-encodes to JPEG, so PNG/HEIC uploads are refused on purpose), max 2 MB,
+  only with an active (not suspended) profile. This cross-service rule costs
+  one Firestore read per upload and needs the Storage-to-Firestore permission
+  that Firebase grants when the rules are first deployed.
 - Photos are re-encoded in the app (EXIF and GPS removed) before upload.
 
 ### Account deletion
@@ -105,3 +109,18 @@
 | firebase-tools (CLI) | 15.40.0 |
 Checked on pub.dev and the npm registry on 15 Dec 2026. `sign_in_with_apple`
 was not added: Firebase's own Apple provider is enough.
+
+## Notes added after the company review (15 Dec 2026)
+- App Check: the callables enforce it outside the emulator. Firestore and
+  Storage enforcement is switched on in the Firebase console after the real
+  project exists and the app sends valid tokens (see PROGRESS "External setup").
+- Contact-detail check (names, bios): spaces, non-breaking spaces, dots and
+  dashes are removed, then 8 or more digits (Western or Arabic-Indic) or an
+  email are refused. This is a soft filter, not a guarantee. Dates written
+  as "15.12.2026" are also refused; the error text tells the user why.
+- Account deletion revokes all sessions first, then deletes data, files and
+  the Auth user. While it runs the app shows "loading", and it waits for the
+  sign-out before the router moves on.
+- Email-enumeration protection: switch on in Firebase Auth settings for the
+  real project (the app already shows one message for wrong email or password).
+

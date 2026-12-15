@@ -124,6 +124,18 @@ describe("users (public profile)", () => {
     await assertFails(updateDoc(ref, { displayName: "sara@mail.com", updatedAt: serverTimestamp() }));
   });
 
+  it("accepts values exactly at the limits", async () => {
+    const ref = doc(db("alice"), "users/alice");
+    await assertSucceeds(updateDoc(ref, { displayName: "Sa", updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { displayName: "x".repeat(50), updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { bio: "x".repeat(300), updatedAt: serverTimestamp() }));
+  });
+
+  it("rejects a phone number split with non-breaking spaces", async () => {
+    const ref = doc(db("alice"), "users/alice");
+    await assertFails(updateDoc(ref, { bio: "call 5551\u00a02345", updatedAt: serverTimestamp() }));
+  });
+
   it("rejects bad values and missing server time", async () => {
     const ref = doc(db("alice"), "users/alice");
     await assertFails(updateDoc(ref, { displayName: "S", updatedAt: serverTimestamp() }));
