@@ -12,3 +12,5 @@
 | BLM-R-0008 | Photo EXIF removal happens only in the app; a modified client could upload a photo with location data | Privacy | firebase-backend-engineer | Server-side re-encode (Storage trigger) before real users | Open |
 | BLM-R-0009 | Contact-detail filter in names and bios is soft (can be bypassed with words) | Users share contacts publicly | mobile-security-specialist | Report button and moderation (Phase 9) | Open |
 
+| BLM-R-0010 | travelerSummary copied onto trips can go stale (name, photo) or stay visible after deletion/suspension | Wrong or removed person shown | firebase-backend-engineer | Seed only in Phase 3; backend trigger refresh + hide trips of deleted/suspended users in Phase 4 | Open |
+| BLM-R-0011 | Guests can read exact trip times of a named traveler (when they are away) | Privacy / safety | mobile-security-specialist | Phase 3: rounded on screen only; Phase 4: backend-written rounded guest copy | Open |

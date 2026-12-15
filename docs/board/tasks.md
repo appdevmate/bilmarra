@@ -34,3 +34,4 @@
 | BLM-T-0030 | Clear the Firestore offline cache after account deletion | senior-flutter-developer | code-review-specialist | Backlog (Phase 10) |
 | BLM-T-0031 | Move SessionStatus to its own file; AppFailure naming | senior-flutter-developer | flutter-architect | Backlog (Phase 3) |
 
+| BLM-T-0032 | Phase 3 plan (home and trip discovery), docs/plans/phase-3-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 3 rounds, v3), then Owner | Review (waiting for owner OK) |
