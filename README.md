@@ -13,6 +13,7 @@ Phase 1 (UI foundation) uses **sample data only**. No backend is connected yet.
 
 ## Run on an Android emulator (Windows PC)
 1. Install Flutter 3.50.3 stable and Android Studio (with an Android emulator).
+   In Android Studio's SDK Manager, also install NDK 28.2.13676358.
    Run `flutter doctor` and fix anything red.
 2. Start an emulator from Android Studio (Device Manager).
 3. In this folder run:

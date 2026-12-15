@@ -2,7 +2,7 @@
 
 | ID | Risk | Impact | Owner | Mitigation | Status |
 |---|---|---|---|---|---|
-| BLM-R-0001 | Cloud machine cannot install the Android SDK; the app has not run on a device yet | Platform-specific bugs found late | mobile-release-engineer | Owner runs the emulator check each phase; widget tests cover layout in ar/en | Open |
+| BLM-R-0001 | Cloud machine cannot install the Android SDK; the app has not run on a device yet | Platform-specific bugs found late | mobile-release-engineer | Owner runs the emulator check each phase; widget tests cover layout in ar/en | Open (Phase 1 check passed 15 Dec 2026) |
 | BLM-R-0002 | No iOS build possible without a Mac | iOS issues found late | ios-native-developer | Mac or CI with macOS before Phase 11 | Open |
 | BLM-R-0003 | App ID can only change before first release | Store identity locked | Owner | Confirm final ID before first upload (ADR 0003) | Open |
 | BLM-R-0004 | Firestore region cannot change after creation | Latency / data residency | Owner | Confirm me-central1 before creating the project | Open |

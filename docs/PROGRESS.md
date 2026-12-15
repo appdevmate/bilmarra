@@ -1,9 +1,9 @@
 # Bilmarra progress
 
 ## Current phase
-Phase 1 (setup and first milestone): built, checked and company-reviewed on
-14 Dec 2026. Waiting for the owner's emulator check on a PC (see below).
-Next: Phase 2 (authentication and onboarding).
+Phase 1 (setup and first milestone): DONE. Built, checked and
+company-reviewed on 14 Dec 2026; owner emulator check passed on 15 Dec 2026.
+Next: Phase 2 (authentication and onboarding), waiting for the plan OK.
 
 ## Phase 0 (environment check, cloud machine, 14 Dec 2026)
 | Tool | Result |
@@ -55,7 +55,17 @@ No issues found!
 $ flutter test
 00:11 +66: All tests passed!
 ```
-Not run: Android or iOS build, emulator run (no Android SDK here, no Mac).
+Not run here: Android or iOS build (no Android SDK in the cloud, no Mac).
+
+## Owner emulator check (15 Dec 2026)
+- Sami ran `flutter run` on his Windows PC: Android emulator Pixel 10 Pro XL,
+  Android 17. The app built and launched. Language screen and Home with sample
+  trips looked right (owner screenshot). Result: PASSED.
+- Setup note: Android NDK 28.2.13676358 had to be installed by hand in the
+  Android Studio SDK Manager.
+- The "I'm Going" button shows a normal soft shadow on the device: the black
+  ring in the cloud screenshots was a test-renderer artifact.
+- iOS: not run yet (needs a Mac).
 
 ## Company review (Phase 1)
 | Reviewer | First verdict | Final verdict |
@@ -68,7 +78,7 @@ Doers: senior-flutter-developer, flutter-ui-developer. Reviews were run as
 separate read-only agents. Open low items: see docs/board/tasks.md.
 
 ## External setup needed
-- Owner: run the app once on an Android emulator (steps in README.md).
+- None for Phase 1. Android NDK 28.2.13676358 is needed on the build PC.
 
 ## Open questions for the owner
 - Form limits (proposal, not yet a business rule): 1-10 requests per trip,

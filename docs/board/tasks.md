@@ -14,7 +14,7 @@
 | BLM-T-0010 | Trip wizard (10 steps) and validator | senior-flutter-developer | code-review-specialist | Completed |
 | BLM-T-0011 | Data model draft | firebase-backend-engineer | flutter-architect | Completed |
 | BLM-T-0012 | Tests (66) | senior-flutter-developer | mobile-qa-automation-engineer | Completed |
-| BLM-T-0013 | Android emulator check of Phase 1 | Owner | mobile-qa-automation-engineer | Backlog (owner) |
+| BLM-T-0013 | Android emulator check of Phase 1 | Owner | mobile-qa-automation-engineer | Completed (passed 15 Dec 2026, Pixel 10 Pro XL, Android 17) |
 | BLM-T-0014 | Release signing config | mobile-release-engineer | app-store-compliance-specialist | Backlog (Phase 11) |
 | BLM-T-0015 | Low test gaps: retry tap test, Arabic full publish test, past date via picker | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 4) |
 | BLM-T-0016 | Shrink "I'm Going" button to an icon while scrolling (optional polish) | flutter-ui-developer | mobile-product-designer | Backlog (Phase 3) |
