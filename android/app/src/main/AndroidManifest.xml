@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Firebase (sign-in, data, photos) needs the network. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Bilmarra"
         android:localeConfig="@xml/locales_config"

@@ -1,7 +1,8 @@
-# Firestore data model (draft, Phase 1)
+# Firestore data model
 
-Status: first draft. Each collection is finalised, with security rules and
-rules tests, in the phase that adds it. Nothing is deployed.
+Status: users, user_private, saved_locations and app_settings are final for
+Phase 2 (rules + rules tests in functions/test). Other rows are drafts,
+finalised in the phase that adds them. Nothing is deployed.
 
 Conventions:
 - IDs are Firestore auto IDs unless noted. Times use `serverTimestamp()`.
@@ -31,8 +32,10 @@ Conventions:
 | disputes | Order disputes | orderId, openedBy, reason, status (server only), resolution | create own | parties + admin | 7/9 |
 | reports | Abuse reports (user, chat, trip) | reporterId, targetType, targetId, reason, status (server only) | create own | reporter + admin | 6/9 |
 | favorites | Followed travelers / saved destinations | uid, type(traveler/destination), targetId | own | owner only | 3 |
-| saved_locations | Saved delivery spots (22-J). Doc id `{uid}_{0-9}` (max 10, enforced in rules) | uid, label, area{id, name{ar,en}}, details (private text; exact map point added in Phase 3) | own | owner only | 2 |
-| app_settings | Feature flags and limits | internationalTripsEnabled=false, restrictedCategoriesEnabled=false, limits | none | everyone (read) | 2 |
+| saved_locations | Saved delivery spots (22-J). Doc id `{uid}_{0-9}` (max 10, enforced in rules) | uid, label (1-40), areaId (Qatar municipality id), details (0-200, optional; exact map point added in Phase 3), createdAt, updatedAt | own | owner only | 2 |
+| app_settings | Doc `public`: policy versions, feature flags, limits | policyVersions{terms, privacy, guidelines}, internationalTripsEnabled=false, restrictedCategoriesEnabled=false | none | everyone (read) | 2 |
+| rate_limits | Per-user call counters (doc id = uid) | {action: {count, startedAt}} | none | none (server only) | 2 |
+| account_deletions | Deletion audit, no personal data | deletedAt, method | none | none (server only) | 2 |
 | admin_audit_logs | Every admin change | adminUid, action, target, before, after, at | none | admins only | 9 |
 
 ## Planned composite indexes (firestore.indexes.json, Phase 2-4)
@@ -48,7 +51,12 @@ Conventions:
 The app uses in-memory sample data (MOCK) that mirrors the `trips` shape.
 Model: lib/features/trips/domain/trip.dart.
 
-## Phase 2 plan note (15 Dec 2026, not built yet)
-Changes above follow the Phase 2 plan v2 (docs/plans/phase-2-plan.md),
-reviewed by flutter-architect and mobile-security-specialist. New server-only
-collection: rate_limits/{uid}. View mode (customer/traveler) stays on the device.
+## Phase 2 notes
+- Built 15 Dec 2026 from plan v2 (docs/plans/phase-2-plan.md). Design: ADR 0005.
+- `users.city` and `saved_locations.areaId` use Qatar municipality ids:
+  doha, al_rayyan, al_wakrah, al_khor, al_shamal, umm_salal, al_daayen,
+  al_shahaniya (firestore.rules `isArea`, functions/src/config.ts,
+  lib/features/profile/domain/qatar_area.dart).
+- `users` never holds email or phone; public text with phone/email patterns
+  is refused by rules and functions.
+- View mode (customer/traveler) stays on the device.

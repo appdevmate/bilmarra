@@ -4,4 +4,9 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- DEBUG BUILDS ONLY: the Firebase Local Emulator Suite on the PC speaks
+         plain HTTP (for example http://10.0.2.2:9099 or the PC Wi-Fi address
+         for a real phone). Release builds keep the Android default (HTTPS only).
+    -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

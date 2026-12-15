@@ -9,7 +9,10 @@ No payments in the app: users agree the fee and payment themselves.
 - Status: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## Status
-Phase 1 (UI foundation) uses **sample data only**. No backend is connected yet.
+- Phase 1 (UI foundation): done. Trips are still **sample data**.
+- Phase 2 (sign-in and accounts): runs on the **Firebase Local Emulator
+  Suite** (test servers on your PC, project `demo-bilmarra`). No real
+  Firebase project yet, no cost, no real SMS.
 
 ## Run on an Android emulator (Windows PC)
 1. Install Flutter 3.50.3 stable and Android Studio (with an Android emulator).
@@ -25,9 +28,31 @@ Phase 1 (UI foundation) uses **sample data only**. No backend is connected yet.
 4. Check: splash → language → onboarding → home; switch Arabic/English and
    dark mode in Profile; open "I'm Going" and publish a trip.
 
+## Run the test servers (Firebase emulators) on the PC
+Sign-in needs the emulators running. You need Node.js 22, Java 21+ and the
+Firebase CLI (`npm install -g firebase-tools`).
+```
+npm --prefix functions install
+npm --prefix functions run build
+firebase emulators:start --project demo-bilmarra
+```
+Then, in a second terminal, `flutter run` as above. Debug builds connect to
+the emulators automatically (Android emulator: 10.0.2.2).
+- Emulator UI: http://localhost:4000 (users, data, phone codes, email links).
+- Optional seed of policy versions: `npm --prefix functions run seed`.
+- Real phone on the same Wi-Fi: `flutter run --dart-define=EMULATOR_HOST=<PC IPv4>`
+  and allow ports 9099, 8080, 5001, 9199 in the Windows firewall.
+- Phone sign-in: no SMS is sent. Read the code in the Emulator UI
+  (Authentication tab) or the emulator log.
+- Google / Apple buttons open a "test account" dialog in debug builds.
+
 ## Checks
 ```
-dart format --output=none --set-exit-if-changed lib test
+dart format --output=none --set-exit-if-changed lib test integration_test
 flutter analyze
 flutter test
+npm --prefix functions run lint
+npm --prefix functions run build
+firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage "npm --prefix functions test"
+flutter test integration_test   # device or emulator + running emulators
 ```

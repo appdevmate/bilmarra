@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a profile photo. Location data is removed before upload.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a profile photo. Location data is removed before upload.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>ar</string>
