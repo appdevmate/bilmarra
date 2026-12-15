@@ -138,4 +138,50 @@ void main() {
       trips,
     );
   });
+
+  group('route patterns (Phase 3)', () {
+    test('guests can open trip details and search', () {
+      expect(go(SessionStatus.signedOut, '/trips/sample_trip_01'), isNull);
+      expect(go(SessionStatus.signedOut, AppRoutes.search), isNull);
+    });
+
+    test('traveler profiles and favorites need an account, and come back', () {
+      expect(
+        go(SessionStatus.signedOut, '/travelers/sample_traveler_1'),
+        '/sign-in?from=${Uri.encodeQueryComponent('/travelers/sample_traveler_1')}',
+      );
+      expect(
+        go(SessionStatus.signedOut, AppRoutes.favorites),
+        '/sign-in?from=${Uri.encodeQueryComponent(AppRoutes.favorites)}',
+      );
+    });
+
+    test('after sign-in the user returns to the same trip', () {
+      expect(
+        go(SessionStatus.ready, '/sign-in?from=%2Ftrips%2Fsample_trip_01'),
+        '/trips/sample_trip_01',
+      );
+      expect(
+        go(SessionStatus.ready, '/sign-in?from=%2Ftravelers%2Fabc'),
+        '/travelers/abc',
+      );
+    });
+
+    test('bad trip or traveler paths are not return targets', () {
+      expect(AppRoutes.safeReturnPath('/trips/a/b'), isNull);
+      // Dot segments are resolved first; the result must still be known.
+      expect(AppRoutes.safeReturnPath('/trips/../profile'), AppRoutes.profile);
+      expect(AppRoutes.safeReturnPath('/trips/../../etc'), isNull);
+      expect(AppRoutes.safeReturnPath('/travelers/'), isNull);
+      expect(AppRoutes.safeReturnPath('https://evil.example/trips/x'), isNull);
+      expect(AppRoutes.safeReturnPath('/trips/ok_id-1'), '/trips/ok_id-1');
+    });
+
+    test('a signed-in user without a profile finishes it, then returns', () {
+      expect(
+        go(SessionStatus.needsProfile, '/travelers/abc'),
+        '/complete-profile?from=${Uri.encodeQueryComponent('/travelers/abc')}',
+      );
+    });
+  });
 }

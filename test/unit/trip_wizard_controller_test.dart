@@ -2,6 +2,7 @@ import 'package:bilmarra/core/config/clock_provider.dart';
 import 'package:bilmarra/features/trips/application/trip_wizard_controller.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/features/trips/data/sample_data.dart';
+import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_enums.dart';
 import 'package:bilmarra/features/trips/domain/trip_validator.dart';
@@ -15,7 +16,12 @@ void main() {
 
   setUp(() {
     container = ProviderContainer(
-      overrides: [clockProvider.overrideWithValue(() => now)],
+      overrides: [
+        clockProvider.overrideWithValue(() => now),
+        tripRepositoryProvider.overrideWithValue(
+          SampleTripRepository(clock: () => now),
+        ),
+      ],
     );
     // Keep the auto-dispose provider alive during the test.
     container.listen(tripWizardControllerProvider, (_, _) {});
@@ -71,7 +77,7 @@ void main() {
   });
 
   test('a full walk through all 10 steps publishes a trip', () async {
-    final int before = (await container.read(tripsProvider.future)).length;
+    final int before = (await container.read(homeTripsProvider.future)).length;
     wizard.setDestination(SamplePlaces.villaggio);
     expect(wizard.next(), isTrue);
     expect(wizard.next(), isTrue); // category came from destination
@@ -96,7 +102,7 @@ void main() {
     expect(trip!.status, TripStatus.published);
     expect(trip.capacity.maxRequests, 4);
     expect(trip.notes, 'Ground floor only');
-    final List<Trip> after = await container.read(tripsProvider.future);
+    final List<Trip> after = await container.read(homeTripsProvider.future);
     expect(after, hasLength(before + 1));
     expect(state().isPublishing, isFalse);
   });

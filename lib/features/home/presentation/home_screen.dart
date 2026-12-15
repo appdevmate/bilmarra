@@ -410,8 +410,6 @@ class _TripRow extends StatelessWidget {
     this.seeAll,
   });
 
-  static const double _cardRowHeight = 286;
-
   final String title;
   final String? subtitle;
   final List<Trip> trips;
@@ -446,7 +444,7 @@ class _TripRow extends StatelessWidget {
             ),
           SizedBox(
             // Grows with the user's text size setting.
-            height: MediaQuery.textScalerOf(context).scale(_cardRowHeight),
+            height: MediaQuery.textScalerOf(context).scale(TripCard.rowHeight),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),

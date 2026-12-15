@@ -251,7 +251,8 @@ class _SelectedPanel extends StatelessWidget {
               ),
             ),
             SizedBox(
-              height: MediaQuery.textScalerOf(context).scale(286),
+              height: MediaQuery.textScalerOf(context)
+                  .scale(TripCard.rowHeight),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),

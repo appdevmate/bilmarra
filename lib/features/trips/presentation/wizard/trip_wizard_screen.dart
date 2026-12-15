@@ -31,7 +31,8 @@ class TripWizardScreen extends ConsumerWidget {
         final Trip? trip = await controller.publish();
         if (trip == null || !context.mounted) return;
         messenger.showSnackBar(SnackBar(content: Text(l10n.publishSuccess)));
-        context.go(AppRoutes.trips);
+        // Newest first, so the user sees their trip at the top.
+        context.go(AppRoutes.tripsWith(<String, String>{'sort': 'newest'}));
       } on Object {
         messenger.showSnackBar(SnackBar(content: Text(l10n.publishError)));
       }

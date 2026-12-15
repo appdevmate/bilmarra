@@ -12,6 +12,10 @@ import 'package:bilmarra/features/profile/domain/profile_validators.dart';
 import 'package:bilmarra/features/profile/domain/qatar_area.dart';
 import 'package:bilmarra/features/profile/domain/saved_location.dart';
 import 'package:bilmarra/features/profile/domain/user_profile.dart';
+import 'package:bilmarra/features/favorites/data/favorites_repository.dart';
+import 'package:bilmarra/features/favorites/domain/favorites.dart';
+import 'package:bilmarra/features/trips/data/report_repository.dart';
+import 'package:bilmarra/features/trips/domain/trip_report.dart';
 
 /// A stream that first emits [current] and then every later value.
 Stream<T> _replay<T>(T Function() current, Stream<T> changes) =>
@@ -260,6 +264,25 @@ class FakeProfileRepository implements ProfileRepository {
 
   PublicProfile? profileOf(String uid) => _public[uid];
 
+  /// Adds another user's public profile (for traveler pages).
+  void addPublic({
+    required String uid,
+    required String displayName,
+    double ratingAvg = 0,
+    int ratingCount = 0,
+    int level = 0,
+  }) {
+    _public[uid] = PublicProfile(
+      uid: uid,
+      displayName: displayName,
+      city: QatarArea.doha,
+      verificationLevel: level,
+      ratingAvg: ratingAvg,
+      ratingCount: ratingCount,
+    );
+    _notify();
+  }
+
   void _maybeFail() {
     final AuthFailure? f = failNext;
     if (f != null) {
@@ -430,5 +453,70 @@ class FakeSavedLocationRepository implements SavedLocationRepository {
   Future<void> delete(String id) async {
     _items.remove(id);
     _changes.add(null);
+  }
+}
+
+/// In-memory [FavoritesRepository] for widget tests. Test code.
+class FakeFavoritesRepository implements FavoritesRepository {
+  FakeFavoritesRepository({Favorites initial = Favorites.none})
+    : _value = initial;
+
+  Favorites _value;
+  final StreamController<Favorites> _changes =
+      StreamController<Favorites>.broadcast();
+  final List<String> calls = <String>[];
+
+  /// The next call throws this, once.
+  FavoriteException? failNext;
+
+  @override
+  Stream<Favorites> watch(String uid) => _replay(() => _value, _changes.stream);
+
+  @override
+  Future<void> setFavorite(
+    FavoriteType type,
+    String targetId,
+    bool saved,
+  ) async {
+    calls.add('${type.name}:$targetId:$saved');
+    final FavoriteException? f = failNext;
+    if (f != null) {
+      failNext = null;
+      throw f;
+    }
+    Set<String> edit(Set<String> s) => saved
+        ? <String>{...s, targetId}
+        : (Set<String>.of(s)..remove(targetId));
+    _value = switch (type) {
+      FavoriteType.traveler => Favorites(
+        travelerIds: edit(_value.travelerIds),
+        placeIds: _value.placeIds,
+      ),
+      FavoriteType.destination => Favorites(
+        travelerIds: _value.travelerIds,
+        placeIds: edit(_value.placeIds),
+      ),
+    };
+    _changes.add(_value);
+  }
+}
+
+/// Records trip reports. Test code.
+class FakeReportRepository implements ReportRepository {
+  final List<String> reports = <String>[];
+  ReportException? failNext;
+
+  @override
+  Future<void> reportTrip(
+    String tripId,
+    ReportReason reason,
+    String? note,
+  ) async {
+    final ReportException? f = failNext;
+    if (f != null) {
+      failNext = null;
+      throw f;
+    }
+    reports.add('$tripId:${reason.id}:${note ?? ''}');
   }
 }

@@ -18,6 +18,10 @@ import 'trip_widgets.dart';
 class TripCard extends ConsumerWidget {
   const TripCard({required this.trip, this.onTap, this.width, super.key});
 
+  /// Height of a horizontal row of cards at normal text size. Scale it with
+  /// the user's text size (MediaQuery.textScalerOf).
+  static const double rowHeight = 316;
+
   final Trip trip;
   final VoidCallback? onTap;
 

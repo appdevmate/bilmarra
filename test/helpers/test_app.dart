@@ -7,6 +7,8 @@ import 'package:bilmarra/features/profile/domain/qatar_area.dart';
 import 'package:bilmarra/features/profile/domain/user_profile.dart';
 import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/features/onboarding/presentation/splash_screen.dart';
+import 'package:bilmarra/features/favorites/application/favorites_providers.dart';
+import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
 import 'package:bilmarra/features/trips/data/trip_repository.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/shared/utils/formatters.dart';
@@ -69,6 +71,9 @@ Future<void> pumpBilmarraApp(
   FakeAuthRepository? auth,
   FakeProfileRepository? profiles,
   FakeSavedLocationRepository? savedLocations,
+  FakeFavoritesRepository? favorites,
+  FakeReportRepository? reports,
+  Map<String, Object> prefs = const <String, Object>{},
   Size size = const Size(1170, 2532),
   bool signedIn = false,
 }) async {
@@ -87,15 +92,23 @@ Future<void> pumpBilmarraApp(
     PrefKeys.localeCode: ?localeCode,
     PrefKeys.onboardingSeen: onboardingSeen,
     PrefKeys.themeMode: ?themeMode,
+    ...prefs,
   });
-  final SharedPreferences prefs = await SharedPreferences.getInstance();
+  final SharedPreferences sharedPrefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
+        sharedPreferencesProvider.overrideWithValue(sharedPrefs),
         clockProvider.overrideWithValue(() => kTestNow),
-        if (repository != null)
-          tripRepositoryProvider.overrideWithValue(repository),
+        tripRepositoryProvider.overrideWithValue(
+          repository ?? SampleTripRepository(clock: () => kTestNow),
+        ),
+        favoritesRepositoryProvider.overrideWithValue(
+          favorites ?? FakeFavoritesRepository(),
+        ),
+        reportRepositoryProvider.overrideWithValue(
+          reports ?? FakeReportRepository(),
+        ),
         authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
         profileRepositoryProvider.overrideWithValue(
           profiles ?? FakeProfileRepository(),

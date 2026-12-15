@@ -1,0 +1,441 @@
+import 'package:bilmarra/features/authentication/application/auth_providers.dart';
+import 'package:bilmarra/features/favorites/presentation/favorites_screen.dart';
+import 'package:bilmarra/features/trips/data/sample_data.dart';
+import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+import 'package:bilmarra/features/trips/domain/trip.dart';
+import 'package:bilmarra/features/trips/domain/trip_report.dart';
+import 'package:bilmarra/features/trips/presentation/details/trip_details_screen.dart';
+import 'package:bilmarra/features/trips/presentation/map/trip_map_view.dart';
+import 'package:bilmarra/features/trips/presentation/widgets/trip_card.dart';
+import 'package:bilmarra/features/authentication/presentation/sign_in_screen.dart';
+import 'package:bilmarra/features/travelers/presentation/traveler_profile_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers/fakes.dart';
+import '../helpers/test_app.dart';
+import '../helpers/trip_builders.dart';
+
+/// Phase 3: search results, filters, paging, map, trip details, traveler
+/// profile, favorites and reports. Arabic RTL, guests and large text.
+void main() {
+  Future<void> openTrips(WidgetTester tester) async {
+    await tester.tap(find.text('Trips').last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> go(WidgetTester tester, String location) async {
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go(location);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> scrollTo(WidgetTester tester, Finder f) async {
+    await tester.scrollUntilVisible(
+      f,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  group('results', () {
+    testWidgets('filters by category with a chip, and clears it', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester);
+      await passSplash(tester);
+      await go(tester, '/trips?category=coffee');
+      expect(find.byType(TripCard), findsOneWidget);
+      expect(find.text('Filters (1)'), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove filter').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Filters'), findsOneWidget);
+      expect(find.byType(TripCard), findsWidgets);
+    });
+
+    testWidgets('the filter sheet checks the fee range and applies', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester);
+      await passSplash(tester);
+      await openTrips(tester);
+      await tester.tap(find.text('Filters'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.widgetWithText(TextFormField, 'Up to'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'From'), '20');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Up to'), '5');
+      await tester.ensureVisible(find.text('Show results'));
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+      expect(find.text('Must be more than "From".'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Up to'),
+        '١٢',
+      ); // Arabic digits
+      await tester.enterText(find.widgetWithText(TextFormField, 'From'), '');
+      await tester.ensureVisible(find.text('Show results'));
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+      expect(find.text('Filters (1)'), findsOneWidget);
+      for (final Trip t
+          in tester
+              .widgetList<TripCard>(find.byType(TripCard))
+              .map((TripCard c) => c.trip)) {
+        expect(t.minServiceFeeQar, lessThanOrEqualTo(12));
+      }
+    });
+
+    testWidgets('no match shows an empty state with "Clear all"', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester);
+      await passSplash(tester);
+      await go(tester, '/trips?q=zzzz');
+      expect(find.text('No place matches "zzzz"'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Clear all'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TripCard), findsWidgets);
+    });
+
+    testWidgets('scrolling loads the next page without duplicates', (
+      WidgetTester tester,
+    ) async {
+      final SampleTripRepository repo = SampleTripRepository(
+        clock: () => kTestNow,
+        trips: <Trip>[
+          for (int i = 0; i < 30; i++)
+            buildTrip(now: kTestNow, id: 't$i', departsInHours: i),
+        ],
+      );
+      await pumpBilmarraApp(tester, repository: repo);
+      await passSplash(tester);
+      await openTrips(tester);
+      expect(repo.searchCalls, greaterThanOrEqualTo(1));
+      final int before = repo.searchCalls;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -20000));
+      await tester.pumpAndSettle();
+      expect(repo.searchCalls, before + 1);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -20000));
+      await tester.pumpAndSettle();
+      expect(find.text('Load more'), findsNothing);
+    });
+
+    testWidgets('a capped sort says so', (WidgetTester tester) async {
+      final SampleTripRepository repo = SampleTripRepository(
+        clock: () => kTestNow,
+        trips: <Trip>[
+          for (int i = 0; i < 120; i++)
+            buildTrip(now: kTestNow, id: 't$i', departsInHours: i % 60),
+        ],
+      );
+      await pumpBilmarraApp(tester, repository: repo);
+      await passSplash(tester);
+      await go(tester, '/trips?sort=lowestFee');
+      expect(
+        find.textContaining('Sorted from the first 100 trips'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('error state with retry', (WidgetTester tester) async {
+      final SampleTripRepository repo = SampleTripRepository(
+        clock: () => kTestNow,
+      );
+      await pumpBilmarraApp(tester, repository: repo);
+      await passSplash(tester);
+      repo.failNext = StateError('offline');
+      await go(tester, '/trips?category=malls');
+      expect(find.text('Something went wrong.'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TripCard), findsWidgets);
+    });
+  });
+
+  group('map', () {
+    testWidgets('pins are public places with trip counts', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester);
+      await passSplash(tester);
+      await openTrips(tester);
+      await tester.tap(find.byTooltip('Map'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TripMapView), findsOneWidget);
+      expect(find.textContaining('not people'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Villaggio Mall, 1 trip')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.bySemanticsLabel(RegExp('Villaggio Mall')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TripCard), findsOneWidget);
+      await tester.tap(find.byType(TripCard));
+      await tester.pumpAndSettle();
+      expect(find.byType(TripDetailsScreen), findsOneWidget);
+    });
+
+    testWidgets('map in Arabic has no errors', (WidgetTester tester) async {
+      await pumpBilmarraApp(tester, localeCode: 'ar');
+      await passSplash(tester);
+      await go(tester, '/trips?view=map');
+      expect(find.byType(TripMapView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('trip details', () {
+    testWidgets('a guest sees rounded times and signs in to ask', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester);
+      await passSplash(tester);
+      await tester.tap(find.byType(TripCard).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(TripDetailsScreen), findsOneWidget);
+      expect(find.textContaining('about'), findsWidgets);
+      expect(find.textContaining('rounded to the hour'), findsOneWidget);
+      expect(
+        find.textContaining('exact location is never shared'),
+        findsOneWidget,
+      );
+      await scrollTo(tester, find.textContaining('does not handle money'));
+      expect(find.textContaining('does not handle money'), findsOneWidget);
+
+      await tester.tap(find.text('Ask Them to Bring It'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInScreen), findsOneWidget);
+      // Comes back to this trip after signing in.
+      expect(
+        tester.widget<SignInScreen>(find.byType(SignInScreen)).from,
+        startsWith('/trips/'),
+      );
+    });
+
+    testWidgets('a signed-in user sees exact times and the coming-soon note', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester, signedIn: true);
+      await passSplash(tester);
+      await go(tester, '/trips/sample_trip_1');
+      expect(find.textContaining('rounded to the hour'), findsNothing);
+      await tester.tap(find.text('Ask Them to Bring It'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('next update'), findsOneWidget);
+    });
+
+    testWidgets('a full trip cannot be asked', (WidgetTester tester) async {
+      await pumpBilmarraApp(tester, signedIn: true);
+      await passSplash(tester);
+      await go(tester, '/trips/sample_trip_6');
+      expect(find.text('This trip is full'), findsOneWidget);
+      final FilledButton b = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'This trip is full'),
+      );
+      expect(b.onPressed, isNull);
+    });
+
+    testWidgets('an unknown trip shows "not available"', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester);
+      await passSplash(tester);
+      await go(tester, '/trips/does_not_exist');
+      expect(find.text('This trip is not available.'), findsOneWidget);
+    });
+
+    testWidgets('no phone or email is shown anywhere on details', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester, signedIn: true);
+      await passSplash(tester);
+      await go(tester, '/trips/sample_trip_1');
+      final Iterable<String> texts = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((Text t) => t.data ?? '');
+      for (final String t in texts) {
+        expect(
+          RegExp(r'[0-9]{8,}').hasMatch(t.replaceAll(' ', '')),
+          isFalse,
+          reason: t,
+        );
+        expect(t.contains('@'), isFalse, reason: t);
+      }
+    });
+
+    testWidgets(
+      'save a place and follow the traveler; they show in favorites',
+      (WidgetTester tester) async {
+        final FakeFavoritesRepository favorites = FakeFavoritesRepository();
+        await pumpBilmarraApp(tester, signedIn: true, favorites: favorites);
+        await passSplash(tester);
+        await go(tester, '/trips/sample_trip_1');
+        await tester.tap(find.byTooltip('Save place'));
+        await tester.pumpAndSettle();
+        await scrollTo(tester, find.text('Follow'));
+        await tester.tap(find.text('Follow'));
+        await tester.pumpAndSettle();
+        expect(favorites.calls, <String>[
+          'destination:villaggio:true',
+          'traveler:sample_traveler_1:true',
+        ]);
+        expect(find.text('Following'), findsOneWidget);
+
+        await go(tester, '/profile/favorites');
+        expect(find.byType(FavoritesScreen), findsOneWidget);
+        await tester.tap(find.text('Places'));
+        await tester.pumpAndSettle();
+        expect(find.text('Villaggio Mall'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a guest who taps Save place is sent to sign in', (
+      WidgetTester tester,
+    ) async {
+      final FakeFavoritesRepository favorites = FakeFavoritesRepository();
+      await pumpBilmarraApp(tester, favorites: favorites);
+      await passSplash(tester);
+      await go(tester, '/trips/sample_trip_1');
+      await tester.tap(find.byTooltip('Save place'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(favorites.calls, isEmpty);
+    });
+
+    testWidgets('report a trip: reason needed, then sent once', (
+      WidgetTester tester,
+    ) async {
+      final FakeReportRepository reports = FakeReportRepository();
+      await pumpBilmarraApp(tester, signedIn: true, reports: reports);
+      await passSplash(tester);
+      await go(tester, '/trips/sample_trip_1');
+      await tester.tap(find.byTooltip('More options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send report'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a reason.'), findsOneWidget);
+      await tester.tap(find.text('Looks like a scam'));
+      await tester.enterText(
+        find.byType(TextField).last,
+        'Asked for money first',
+      );
+      await tester.tap(find.text('Send report'));
+      await tester.pumpAndSettle();
+      expect(reports.reports, <String>[
+        'sample_trip_1:scam:Asked for money first',
+      ]);
+      expect(find.textContaining('Report sent'), findsOneWidget);
+    });
+
+    testWidgets('a second report says it was already sent', (
+      WidgetTester tester,
+    ) async {
+      final FakeReportRepository reports = FakeReportRepository()
+        ..failNext = const ReportException(ReportFailure.alreadyReported);
+      await pumpBilmarraApp(tester, signedIn: true, reports: reports);
+      await passSplash(tester);
+      await go(tester, '/trips/sample_trip_1');
+      await tester.tap(find.byTooltip('More options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Offensive or abusive'));
+      await tester.tap(find.text('Send report'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('already reported'), findsOneWidget);
+    });
+
+    testWidgets('details in Arabic with large text: RTL, no overflow', (
+      WidgetTester tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpBilmarraApp(tester, localeCode: 'ar', signedIn: true);
+      await passSplash(tester);
+      await go(tester, '/trips/sample_trip_3');
+      expect(find.text('تفاصيل الرحلة'), findsOneWidget);
+      expect(
+        Directionality.of(tester.element(find.byType(TripDetailsScreen))),
+        TextDirection.rtl,
+      );
+      expect(find.text('اطلب منه يجيبلك'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('results toolbar in Arabic with large text: no overflow', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpBilmarraApp(tester, localeCode: 'ar');
+    await passSplash(tester);
+    await go(tester, '/trips?category=malls&day=today&verified=1&sort=nearest');
+    expect(tester.takeException(), isNull);
+  });
+
+  group('traveler profile', () {
+    testWidgets('a guest is asked to sign in first', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(tester);
+      await passSplash(tester);
+      await go(tester, '/travelers/sample_traveler_1');
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets('shows public info and upcoming trips, never contacts', (
+      WidgetTester tester,
+    ) async {
+      final ({FakeAuthRepository auth, FakeProfileRepository profiles}) f =
+          signedInFakes();
+      f.profiles.addPublic(
+        uid: SampleTravelers.khalid.id,
+        displayName: SampleTravelers.khalid.displayName,
+        ratingAvg: 4.7,
+        ratingCount: 21,
+        level: 2,
+      );
+      await pumpBilmarraApp(tester, auth: f.auth, profiles: f.profiles);
+      await passSplash(tester);
+      await go(tester, '/travelers/${SampleTravelers.khalid.id}');
+      expect(find.byType(TravelerProfileScreen), findsOneWidget);
+      expect(find.text('Khalid Al-Kuwari'), findsWidgets);
+      expect(find.textContaining('21 reviews'), findsOneWidget);
+      expect(find.text('Upcoming trips'), findsOneWidget);
+      expect(find.byType(TripCard), findsWidgets);
+      expect(find.textContaining('@'), findsNothing);
+    });
+  });
+
+  testWidgets('sign-out clears recent searches', (WidgetTester tester) async {
+    await pumpBilmarraApp(
+      tester,
+      signedIn: true,
+      prefs: <String, Object>{
+        'recent_searches': <String>['|Villaggio'],
+      },
+    );
+    await passSplash(tester);
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+    await go(tester, '/search');
+    expect(find.text('Villaggio'), findsOneWidget);
+    await c.read(authRepositoryProvider).signOut();
+    await tester.pumpAndSettle();
+    await go(tester, '/search');
+    expect(find.text('Recent searches'), findsNothing);
+  });
+}

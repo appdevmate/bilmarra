@@ -1,5 +1,6 @@
 import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
-import 'package:bilmarra/features/trips/domain/trip.dart';
+import 'package:bilmarra/features/trips/domain/trip_query.dart';
+import 'package:bilmarra/features/trips/presentation/search/search_screen.dart';
 import 'package:bilmarra/features/trips/presentation/trips_screen.dart';
 import 'package:bilmarra/features/trips/presentation/widgets/trip_card.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,7 @@ void main() {
     expect(find.text('Trips Near You'), findsOneWidget);
     expect(find.textContaining('Sample data'), findsOneWidget);
     expect(find.byType(TripCard), findsWidgets);
+    expect(find.text("I'm Going"), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.text('Doha'))),
       TextDirection.ltr,
@@ -29,7 +31,9 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Happening Today'), findsOneWidget);
-    expect(find.text("I'm Going"), findsOneWidget);
+    // The "I'm Going" button shrinks to an icon while scrolling down.
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text("I'm Going"), findsNothing);
   });
 
   testWidgets('home in Arabic is right-to-left with Arabic text', (
@@ -49,36 +53,54 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('international section is off with a notice', (
+  testWidgets('international section stays hidden while the flag is off', (
     WidgetTester tester,
   ) async {
     await pumpBilmarraApp(tester);
     await passSplash(tester);
-    await tester.scrollUntilVisible(
-      find.textContaining('International trips come later'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(
-      find.textContaining('International trips come later'),
-      findsOneWidget,
-    );
+    expect(find.text('International Travelers'), findsNothing);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.text('International Travelers'), findsNothing);
   });
 
-  testWidgets('search sends the user to filtered trips', (
+  testWidgets('the area chooser changes "near you" (no GPS)', (
     WidgetTester tester,
   ) async {
     await pumpBilmarraApp(tester);
     await passSplash(tester);
-    await tester.enterText(find.byType(TextField), 'Villaggio');
-    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.tap(find.text('Doha'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('do not use your GPS'), findsOneWidget);
+    await tester.tap(find.text('Al Wakrah'));
+    await tester.pumpAndSettle();
+    expect(find.text('Al Wakrah'), findsOneWidget);
+  });
+
+  testWidgets('the search bar opens search; a place opens its trips', (
+    WidgetTester tester,
+  ) async {
+    await pumpBilmarraApp(tester);
+    await passSplash(tester);
+    await tester.tap(find.text('Search places, malls or shops'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchScreen), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'villa');
+    await tester.pumpAndSettle();
+    expect(find.text('Villaggio Mall'), findsOneWidget);
+    await tester.tap(find.text('Villaggio Mall'));
     await tester.pumpAndSettle();
 
     expect(find.byType(TripsScreen), findsOneWidget);
-    expect(find.text('Results for "Villaggio"'), findsOneWidget);
+    expect(
+      tester.widget<TripsScreen>(find.byType(TripsScreen)).query,
+      const TripQuery(text: 'Villaggio Mall'),
+    );
+    expect(find.text('Results for "Villaggio Mall"'), findsOneWidget);
     expect(find.byType(TripCard), findsOneWidget);
 
-    await tester.tap(find.text('Clear'));
+    await tester.tap(find.text('Clear all'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Results for'), findsNothing);
     expect(find.byType(TripCard), findsWidgets);
@@ -98,19 +120,27 @@ void main() {
   testWidgets('home shows the empty state when there are no trips', (
     WidgetTester tester,
   ) async {
-    await pumpBilmarraApp(tester, repository: _EmptyRepository());
+    await pumpBilmarraApp(
+      tester,
+      repository: SampleTripRepository(clock: () => kTestNow, trips: []),
+    );
     await passSplash(tester);
     expect(find.text('No trips yet.'), findsOneWidget);
     expect(find.byType(TripCard), findsNothing);
   });
 
-  testWidgets('home shows the error state with a retry button', (
+  testWidgets('home shows the error state, and retry recovers', (
     WidgetTester tester,
   ) async {
-    await pumpBilmarraApp(tester, repository: _FailingRepository());
+    final SampleTripRepository repo = SampleTripRepository(
+      clock: () => kTestNow,
+    )..failNext = StateError('test failure');
+    await pumpBilmarraApp(tester, repository: repo);
     await passSplash(tester);
     expect(find.text('Something went wrong.'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TripCard), findsWidgets);
   });
 
   testWidgets('Arabic trips list shows QAR fee in Arabic, right-to-left', (
@@ -127,18 +157,4 @@ void main() {
       TextDirection.rtl,
     );
   });
-}
-
-class _EmptyRepository extends SampleTripRepository {
-  _EmptyRepository() : super(clock: () => kTestNow);
-
-  @override
-  Future<List<Trip>> fetchTrips() async => const <Trip>[];
-}
-
-class _FailingRepository extends SampleTripRepository {
-  _FailingRepository() : super(clock: () => kTestNow);
-
-  @override
-  Future<List<Trip>> fetchTrips() async => throw StateError('test failure');
 }

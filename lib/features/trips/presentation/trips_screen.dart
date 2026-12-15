@@ -217,7 +217,12 @@ class _Toolbar extends StatelessWidget {
                       children: <Widget>[
                         const Icon(Icons.sort, size: 20),
                         const SizedBox(width: 4),
-                        Text(l10n.sortBy(query.sort.label(l10n))),
+                        Flexible(
+                          child: Text(
+                            l10n.sortBy(query.sort.label(l10n)),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -225,15 +230,16 @@ class _Toolbar extends StatelessWidget {
                 SegmentedButton<bool>(
                   showSelectedIcon: false,
                   segments: <ButtonSegment<bool>>[
+                    // Icons with tooltips: fits large text sizes too.
                     ButtonSegment<bool>(
                       value: false,
                       icon: const Icon(Icons.view_list),
-                      label: Text(l10n.viewList),
+                      tooltip: l10n.viewList,
                     ),
                     ButtonSegment<bool>(
                       value: true,
                       icon: const Icon(Icons.map_outlined),
-                      label: Text(l10n.viewMap),
+                      tooltip: l10n.viewMap,
                     ),
                   ],
                   selected: <bool>{mapView},

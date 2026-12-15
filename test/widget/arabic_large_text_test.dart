@@ -26,7 +26,9 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
     }
-    await tester.ensureVisible(finder.last);
+    // Centre it, so it is not hidden under the bottom navigation bar.
+    await Scrollable.ensureVisible(tester.element(finder.last), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(finder.last);
     await tester.pumpAndSettle();
   }
