@@ -5,10 +5,18 @@ rules_version = '2';
 // (including GPS location) data.
 service firebase.storage {
   match /b/{bucket}/o {
+    // Uploads need a finished, not suspended profile (cross-service rule).
+    function hasActiveProfile(uid) {
+      let profile = /databases/(default)/documents/users/$(uid);
+      return firestore.exists(profile)
+        && firestore.get(profile).data.get('isSuspended', false) != true;
+    }
+
     match /users/{uid}/avatar.jpg {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null
         && request.auth.uid == uid
+        && hasActiveProfile(uid)
         && request.resource.size <= 2 * 1024 * 1024
         && request.resource.contentType == 'image/jpeg';
       allow delete: if request.auth != null && request.auth.uid == uid;

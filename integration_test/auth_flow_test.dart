@@ -62,7 +62,9 @@ void main() {
       find.byType(TextFormField).first,
       'Integration Tester',
     );
-    await tester.tap(find.byWidgetPredicate((Widget w) => w is DropdownButtonFormField).first);
+    await tester.tap(
+      find.byWidgetPredicate((Widget w) => w is DropdownButtonFormField).first,
+    );
     await tester.pumpAndSettle();
     await tapText(tester, 'Doha');
     await tapText(tester, 'I am 18 years old or older.');

@@ -515,6 +515,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذي النسخة مو مربوطة بخادم للحين. استخدم نسخة التجربة.';
 
   @override
+  String get startupFailed =>
+      'ما قدر بالمرّة يشتغل. تأكد من الاتصال، وسكّر التطبيق وافتحه مرة ثانية.';
+
+  @override
   String get fieldRequired => 'مطلوب';
 
   @override
@@ -538,14 +542,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get add => 'إضافة';
 
   @override
-  String get later => 'لاحقاً';
+  String get later => 'لاحقًا';
 
   @override
   String get signOut => 'تسجيل الخروج';
 
   @override
+  String get signOutConfirmTitle => 'تسجيل الخروج؟';
+
+  @override
+  String get signOutConfirmBody =>
+      'تقدر تسجّل دخولك مرة ثانية في أي وقت. حسابك وبياناتك تبقى.';
+
+  @override
   String resendIn(int seconds) {
-    return 'إعادة الإرسال بعد $seconds ث';
+    return 'إعادة الإرسال بعد $seconds ثانية';
   }
 
   @override
@@ -553,6 +564,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stepNotDone => 'ما تم للحين';
+
+  @override
+  String verificationStepStatus(String step, String status) {
+    return '$step: $status';
+  }
 
   @override
   String get authWelcomeTitle => 'سجّل دخولك في بالمرّة';
@@ -639,7 +655,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authTestAccountBody =>
-      'وضع التجربة: الدخول الحقيقي يتفعّل لاحقاً. اكتب أي إيميل عشان نسوي حساب تجريبي.';
+      'وضع التجربة: الدخول الحقيقي يتفعّل لاحقًا. اكتب أي إيميل عشان نسوي حساب تجريبي.';
 
   @override
   String get authErrorInvalidCredentials => 'الإيميل أو كلمة المرور غلط.';
@@ -649,7 +665,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'ما قدرنا ننشئ الحساب. إذا عندك حساب، سجّل دخولك.';
 
   @override
-  String get authErrorWeakPassword => 'اختار كلمة مرور أقوى.';
+  String get authErrorWeakPassword => 'اختر كلمة مرور أقوى.';
 
   @override
   String get authErrorInvalidEmail => 'اكتب إيميل صحيح.';
@@ -692,6 +708,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get phoneLabel => 'رقم الجوال';
+
+  @override
+  String get phoneHint => '5555 1234';
+
+  @override
+  String get phonePrefix => '+974 ';
 
   @override
   String get phoneEnterBody => 'بنرسل رمز من 6 أرقام لرقم جوالك القطري.';
@@ -739,7 +761,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'وضع التجربة: الرابط موجود في سجل Firebase Emulator.';
 
   @override
-  String get verifyEmailDone => 'وثّقته';
+  String get verifyEmailDone => 'فتحت الرابط';
 
   @override
   String get verifyEmailResend => 'أرسل الرابط مرة ثانية';
@@ -783,7 +805,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileBioLabel => 'نبذة قصيرة (اختياري)';
 
   @override
-  String get profileBioHelper => 'مثلاً: أروح لوسيل كل جمعة.';
+  String get profileBioHelper => 'مثلًا: أروح لوسيل كل جمعة.';
 
   @override
   String get profileAgeConfirm => 'عمري 18 سنة أو أكثر.';
@@ -830,6 +852,16 @@ class AppLocalizationsAr extends AppLocalizations {
       'سجّل دخولك عشان تنشر رحلات وتطلب أغراض وتشوف طلباتك.';
 
   @override
+  String get profileFinishTitle => 'كمّل ملفك';
+
+  @override
+  String get profileFinishBody =>
+      'أضف اسمك ومنطقتك عشان تنشر رحلات وترسل طلبات وتدردش.';
+
+  @override
+  String get profileFinishButton => 'كمّل الملف';
+
+  @override
   String get profileEdit => 'تعديل الملف';
 
   @override
@@ -860,6 +892,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get photoInvalid => 'ما نقدر نستخدم هذي الصورة. جرّب صورة ثانية.';
 
   @override
+  String get photoPickFailed =>
+      'ما قدرنا نفتح الصور أو الكاميرا. تأكد من صلاحيات التطبيق في الإعدادات.';
+
+  @override
   String get photoPrivacyNote => 'نشيل معلومات الموقع من الصور قبل الرفع.';
 
   @override
@@ -873,7 +909,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String addressesFull(int max) {
-    return 'وصلت الحد ($max)';
+    return 'عندك $max عناوين، وهذا الحد. احذف عنوان عشان تضيف غيره.';
   }
 
   @override
@@ -898,7 +934,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addressLabel => 'الاسم';
 
   @override
-  String get addressLabelHint => 'مثلاً: البيت، الدوام';
+  String get addressLabelHint => 'مثلًا: البيت، الدوام';
 
   @override
   String get addressArea => 'المنطقة';
@@ -907,7 +943,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addressDetails => 'ملاحظة (اختياري)';
 
   @override
-  String get addressDetailsHint => 'مثلاً: قريب البوابة الرئيسية';
+  String get addressDetailsHint => 'مثلًا: قريب البوابة الرئيسية';
 
   @override
   String areaName(String area) {
@@ -986,13 +1022,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteAccountConfirmTitle => 'تحذف حسابك؟';
 
   @override
-  String get deleteAccountConfirmBody => 'كل شي مربوط بحسابك بينحذف نهائياً.';
+  String get deleteAccountConfirmBody => 'كل شي مربوط بحسابك بينحذف نهائيًا.';
 
   @override
   String get deleteAccountUnderstand => 'فاهم إن هذا ما يرجع.';
 
   @override
-  String get deleteAccountWorking => 'جاري حذف حسابك…';
+  String get deleteAccountWorking => 'جارٍ حذف حسابك…';
 
   @override
   String get deleteAccountDone => 'انحذف حسابك.';

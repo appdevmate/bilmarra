@@ -63,6 +63,10 @@ class FirestoreSavedLocationRepository implements SavedLocationRepository {
             : AuthFailureCode.unknown,
         e.code,
       );
+    } on SavedLocationLimitReached {
+      rethrow;
+    } on Exception catch (e) {
+      throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
     }
   }
 
@@ -97,19 +101,31 @@ class FirestoreSavedLocationRepository implements SavedLocationRepository {
     required QatarArea area,
     String? details,
   }) => _guard(() async {
-    final QuerySnapshot<Map<String, dynamic>> current = await _col
-        .where('uid', isEqualTo: uid)
-        .get();
-    final String? slot = SavedLocation.freeSlotId(
-      uid,
-      current.docs.map((QueryDocumentSnapshot<Map<String, dynamic>> d) => d.id),
-    );
-    if (slot == null) throw const SavedLocationLimitReached();
-    await _col.doc(slot).set(<String, Object?>{
-      'uid': uid,
-      ..._fields(label, area, details),
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    // Two adds at once (two devices) can pick the same free slot. The
+    // second write is then an update, which the rules refuse; try once more
+    // with a fresh list from the server.
+    for (int attempt = 0; attempt < 2; attempt++) {
+      final QuerySnapshot<Map<String, dynamic>> current = await _col
+          .where('uid', isEqualTo: uid)
+          .get(const GetOptions(source: Source.server));
+      final String? slot = SavedLocation.freeSlotId(
+        uid,
+        current.docs.map(
+          (QueryDocumentSnapshot<Map<String, dynamic>> d) => d.id,
+        ),
+      );
+      if (slot == null) throw const SavedLocationLimitReached();
+      try {
+        await _col.doc(slot).set(<String, Object?>{
+          'uid': uid,
+          ..._fields(label, area, details),
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        return;
+      } on FirebaseException catch (e) {
+        if (e.code != 'permission-denied' || attempt == 1) rethrow;
+      }
+    }
   });
 
   @override

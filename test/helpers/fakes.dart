@@ -8,6 +8,7 @@ import 'package:bilmarra/features/authentication/domain/phone_verification.dart'
 import 'package:bilmarra/features/profile/data/profile_repository.dart';
 import 'package:bilmarra/features/profile/data/saved_location_repository.dart';
 import 'package:bilmarra/features/profile/domain/policy.dart';
+import 'package:bilmarra/features/profile/domain/profile_validators.dart';
 import 'package:bilmarra/features/profile/domain/qatar_area.dart';
 import 'package:bilmarra/features/profile/domain/saved_location.dart';
 import 'package:bilmarra/features/profile/domain/user_profile.dart';
@@ -238,7 +239,7 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 /// In-memory [ProfileRepository]. Mirrors the backend rules that matter
-/// for the UI (18+ required, policies required, no overwrite).
+/// for the UI (18+ required, name and bio rules, no overwrite).
 class FakeProfileRepository implements ProfileRepository {
   FakeProfileRepository({Map<String, PublicProfile>? profiles})
     : _public = <String, PublicProfile>{...?profiles};
@@ -289,8 +290,11 @@ class FakeProfileRepository implements ProfileRepository {
     if (_public.containsKey(uid)) {
       throw const AuthFailure(AuthFailureCode.profileExists);
     }
-    if (!profile.ageConfirmed18) {
-      throw const AuthFailure(AuthFailureCode.unknown);
+    // Same checks as the backend (invalid-argument maps to "unknown").
+    if (!profile.ageConfirmed18 ||
+        ProfileValidators.displayName(profile.displayName) != null ||
+        ProfileValidators.bio(profile.bio) != null) {
+      throw const AuthFailure(AuthFailureCode.unknown, 'invalid-argument');
     }
     lastCreated = profile;
     _public[uid] = PublicProfile(

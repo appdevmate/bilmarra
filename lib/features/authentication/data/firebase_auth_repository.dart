@@ -65,8 +65,16 @@ class FirebaseAuthRepository implements AuthRepository {
             : AuthFailureCode.unknown,
         e.code.name,
       );
+    } on TimeoutException {
+      throw const AuthFailure(AuthFailureCode.network, 'timeout');
+    } on Exception catch (e) {
+      // Never let a platform error escape as something screens cannot show.
+      throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
     }
   }
+
+  /// How long to wait for Firebase to answer a phone verification request.
+  static const Duration phoneRequestTimeout = Duration(seconds: 60);
 
   @override
   Future<void> signInWithEmail({
@@ -88,7 +96,12 @@ class FirebaseAuthRepository implements AuthRepository {
       email: email.trim(),
       password: password,
     );
-    await cred.user?.sendEmailVerification();
+    try {
+      await cred.user?.sendEmailVerification();
+    } on FirebaseAuthException {
+      // The account exists and the user is signed in. The verify-email
+      // screen offers "send again", so this is not a sign-up failure.
+    }
   });
 
   @override
@@ -114,37 +127,50 @@ class FirebaseAuthRepository implements AuthRepository {
   }) => _guard(() {
     final Completer<PhoneVerificationStart> done =
         Completer<PhoneVerificationStart>();
-    unawaited(
-      _auth.verifyPhoneNumber(
-        phoneNumber: phoneE164,
-        forceResendingToken: resendToken,
-        verificationCompleted: (PhoneAuthCredential credential) async {
-          // Android auto-retrieval. Finish the flow with the credential.
-          try {
-            await _applyPhoneCredential(credential, flow);
-            if (!done.isCompleted) done.complete(const PhoneAutoVerified());
-          } on FirebaseAuthException catch (e) {
-            if (!done.isCompleted) {
-              done.completeError(mapFirebaseAuthError(e.code));
+    void fail(Object error) {
+      if (done.isCompleted) return;
+      done.completeError(
+        error is FirebaseAuthException
+            ? mapFirebaseAuthError(error.code)
+            : error is AuthFailure
+            ? error
+            : AuthFailure(
+                AuthFailureCode.unknown,
+                error.runtimeType.toString(),
+              ),
+      );
+    }
+
+    _auth
+        .verifyPhoneNumber(
+          phoneNumber: phoneE164,
+          forceResendingToken: resendToken,
+          timeout: phoneRequestTimeout,
+          verificationCompleted: (PhoneAuthCredential credential) async {
+            // Android auto-retrieval. It can also arrive after codeSent: the
+            // auth state then changes and the screens follow it.
+            try {
+              await _applyPhoneCredential(credential, flow);
+              if (!done.isCompleted) done.complete(const PhoneAutoVerified());
+            } on Object catch (e) {
+              fail(e);
             }
-          }
-        },
-        verificationFailed: (FirebaseAuthException e) {
-          if (!done.isCompleted) {
-            done.completeError(mapFirebaseAuthError(e.code));
-          }
-        },
-        codeSent: (String verificationId, int? token) {
-          if (!done.isCompleted) {
-            done.complete(
-              PhoneCodeSent(verificationId: verificationId, resendToken: token),
-            );
-          }
-        },
-        codeAutoRetrievalTimeout: (_) {},
-      ),
-    );
-    return done.future;
+          },
+          verificationFailed: fail,
+          codeSent: (String verificationId, int? token) {
+            if (!done.isCompleted) {
+              done.complete(
+                PhoneCodeSent(
+                  verificationId: verificationId,
+                  resendToken: token,
+                ),
+              );
+            }
+          },
+          codeAutoRetrievalTimeout: (_) {},
+        )
+        .catchError(fail);
+    return done.future.timeout(phoneRequestTimeout);
   });
 
   Future<void> _applyPhoneCredential(
@@ -274,6 +300,14 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() => _guard(() async {
+    if (_googleServerClientId.isNotEmpty) {
+      try {
+        // Lets the user pick another Google account next time.
+        await GoogleSignIn.instance.signOut();
+      } on Exception {
+        // Google was never used on this device: nothing to sign out.
+      }
+    }
     await _auth.signOut();
   });
 }

@@ -117,13 +117,25 @@ void main() {
     });
   });
 
-  test('nothing moves while loading or unavailable', () {
-    for (final SessionStatus s in <SessionStatus>[
-      SessionStatus.loading,
-      SessionStatus.unavailable,
-    ]) {
-      expect(go(s, AppRoutes.orders), isNull);
-      expect(go(s, AppRoutes.signIn), isNull);
+  test('nothing moves while loading', () {
+    expect(go(SessionStatus.loading, AppRoutes.orders), isNull);
+    expect(go(SessionStatus.loading, AppRoutes.signIn), isNull);
+  });
+
+  test('profile unavailable: protected routes go home, others stay', () {
+    for (final String p in AppRoutes.protected) {
+      expect(go(SessionStatus.unavailable, p), AppRoutes.home, reason: p);
     }
+    expect(go(SessionStatus.unavailable, AppRoutes.home), isNull);
+    expect(go(SessionStatus.unavailable, AppRoutes.signIn), isNull);
+  });
+
+  test('the return path keeps its search query', () {
+    final String trips = AppRoutes.tripsFiltered(query: 'Lusail');
+    expect(AppRoutes.safeReturnPath(trips), trips);
+    expect(
+      go(SessionStatus.ready, AppRoutes.withFrom(AppRoutes.signIn, trips)),
+      trips,
+    );
   });
 }

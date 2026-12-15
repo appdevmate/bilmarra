@@ -7,13 +7,15 @@ abstract final class ProfileValidators {
   static const int nameMax = 50;
   static const int bioMax = 300;
 
-  static final RegExp _digits = RegExp('[0-9٠-٩۰-۹]{7,}');
+  static final RegExp _digits = RegExp('[0-9٠-٩۰-۹]{8,}');
+  static final RegExp _separators = RegExp(r'[\s.\-]');
   static final RegExp _email = RegExp(r'[^\s@]+@[^\s@]+\.[^\s@]+');
 
   /// Phone numbers and emails are not allowed in public text: contact
   /// details stay private (golden rule).
   static bool hasContactInfo(String text) =>
-      _digits.hasMatch(text) || _email.hasMatch(text);
+      _digits.hasMatch(text.replaceAll(_separators, '')) ||
+      _email.hasMatch(text);
 
   static ProfileFieldError? displayName(String? value) {
     final String v = (value ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');

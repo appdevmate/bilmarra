@@ -58,7 +58,7 @@ class _TripList extends StatelessWidget {
       if (AppConfig.useSampleData) const SampleDataBanner(),
       if (!filter.isEmpty)
         Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsetsDirectional.only(top: 8),
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
@@ -95,7 +95,7 @@ class _TripList extends StatelessWidget {
           else
             for (final Trip trip in trips)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsetsDirectional.only(bottom: 12),
                 child: TripCard(
                   trip: trip,
                   onTap: () => ScaffoldMessenger.of(context)

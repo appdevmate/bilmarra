@@ -10,6 +10,7 @@ import '../application/auth_providers.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_validators.dart';
 import 'auth_messages.dart';
+import 'test_mode_banner.dart';
 
 /// Email + password: sign in, or create an account (then verify the email).
 class EmailAuthScreen extends ConsumerStatefulWidget {
@@ -81,6 +82,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: <Widget>[
+                const TestModeBanner(),
                 SegmentedButton<bool>(
                   segments: <ButtonSegment<bool>>[
                     ButtonSegment<bool>(

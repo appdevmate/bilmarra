@@ -3,16 +3,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
-import '../../../core/preferences/preferences_provider.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../authentication/application/auth_providers.dart';
+import '../../authentication/data/auth_repository.dart';
 import '../../authentication/domain/auth_failure.dart';
 import '../../authentication/domain/auth_user.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../../verification/presentation/verification_status_card.dart';
 import '../application/profile_providers.dart';
-import '../application/view_mode_controller.dart';
+import '../application/account_controller.dart';
+import 'sign_out_dialog.dart';
 
 /// Account and security: email, phone, password, verification level, sign
 /// out and delete account (required by both app stores).
@@ -99,7 +100,7 @@ class AccountScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             OutlinedButton.icon(
-              onPressed: () => ref.read(authRepositoryProvider).signOut(),
+              onPressed: () => confirmSignOut(context, ref),
               icon: const Icon(Icons.logout),
               label: Text(l10n.signOut),
             ),
@@ -139,6 +140,12 @@ Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
 
   final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
   final GoRouter router = GoRouter.of(context);
+  // Read before any await: this screen may be gone when the work ends.
+  final AuthRepository auth = ref.read(authRepositoryProvider);
+  final NavigatorState rootNavigator = Navigator.of(
+    context,
+    rootNavigator: true,
+  );
   showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -156,23 +163,20 @@ Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
     ),
   );
   void closeProgress() {
-    if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+    if (rootNavigator.mounted) rootNavigator.pop();
   }
 
   try {
-    await ref.read(profileRepositoryProvider).deleteMyAccount();
+    await ref.read(accountControllerProvider).deleteAccount();
     closeProgress();
-    await ref
-        .read(sharedPreferencesProvider)
-        .remove(ViewModeController.prefKey);
-    ref.invalidate(viewModeControllerProvider);
-    await ref.read(authRepositoryProvider).signOut();
     router.go(AppRoutes.home);
     messenger.showSnackBar(SnackBar(content: Text(l10n.deleteAccountDone)));
   } on AuthFailure catch (e) {
     closeProgress();
     if (e.code == AuthFailureCode.requiresRecentSignIn) {
-      if (!context.mounted) return;
+      if (!context.mounted) {
+        return;
+      }
       final bool? again = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialog) => AlertDialog(
@@ -191,7 +195,7 @@ Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
         ),
       );
       if (again == true) {
-        await ref.read(authRepositoryProvider).signOut();
+        await auth.signOut();
         router.go(AppRoutes.withFrom(AppRoutes.signIn, AppRoutes.account));
       }
     } else {

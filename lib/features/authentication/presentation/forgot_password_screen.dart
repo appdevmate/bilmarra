@@ -7,6 +7,7 @@ import '../application/auth_providers.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_validators.dart';
 import 'auth_messages.dart';
+import 'test_mode_banner.dart';
 
 /// Sends a password reset email. The answer is the same whether or not the
 /// email has an account, so nobody can test which emails are registered.
@@ -71,6 +72,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(24),
                   children: <Widget>[
+                    const TestModeBanner(),
                     Text(l10n.authResetBody),
                     const SizedBox(height: 16),
                     TextFormField(

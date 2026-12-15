@@ -78,3 +78,24 @@ class FirebaseNotConfiguredException implements Exception {
       'No Firebase project is configured for this build. Use a debug build '
       'with the emulators until the owner approves a real project.';
 }
+
+/// Which App Check provider the app uses.
+enum AppCheckMode {
+  /// Emulators: App Check is off (the functions emulator does not check it).
+  off,
+
+  /// Real project, debug build: debug provider (token registered by hand).
+  debug,
+
+  /// Real project, release build: Play Integrity / App Attest.
+  attested,
+}
+
+/// Chooses the App Check provider. A release build always uses [attested].
+AppCheckMode chooseAppCheckMode({
+  required bool useEmulators,
+  required bool debugMode,
+}) {
+  if (useEmulators) return AppCheckMode.off;
+  return debugMode ? AppCheckMode.debug : AppCheckMode.attested;
+}

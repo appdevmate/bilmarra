@@ -27,15 +27,12 @@ class SavedAddressesScreen extends ConsumerWidget {
         (addresses.value?.length ?? 0) >= SavedLocation.maxPerUser;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.addressesTitle)),
-      floatingActionButton: addresses.hasValue
+      // At the limit the button is hidden and a note explains why.
+      floatingActionButton: addresses.hasValue && !full
           ? FloatingActionButton.extended(
-              onPressed: full ? null : () => showAddressForm(context),
+              onPressed: () => showAddressForm(context),
               icon: const Icon(Icons.add_location_alt_outlined),
-              label: Text(
-                full
-                    ? l10n.addressesFull(SavedLocation.maxPerUser)
-                    : l10n.addressesAdd,
-              ),
+              label: Text(l10n.addressesAdd),
             )
           : null,
       body: SafeArea(
@@ -49,14 +46,30 @@ class SavedAddressesScreen extends ConsumerWidget {
             ),
           AsyncData<List<SavedLocation>>(:final List<SavedLocation> value) =>
             ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 96),
               itemCount: value.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (BuildContext context, int i) {
                 if (i == 0) {
-                  return Text(
-                    l10n.addressesPrivacyNote,
-                    style: Theme.of(context).textTheme.bodySmall,
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        l10n.addressesPrivacyNote,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      if (full) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.info_outline),
+                            title: Text(
+                              l10n.addressesFull(SavedLocation.maxPerUser),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   );
                 }
                 final SavedLocation a = value[i - 1];
@@ -105,6 +118,10 @@ class SavedAddressesScreen extends ConsumerWidget {
             child: Text(l10n.cancel),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialog).colorScheme.error,
+              foregroundColor: Theme.of(dialog).colorScheme.onError,
+            ),
             onPressed: () => Navigator.of(dialog).pop(true),
             child: Text(l10n.delete),
           ),

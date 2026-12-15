@@ -216,7 +216,7 @@ class _InfoLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsetsDirectional.only(top: 2),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),

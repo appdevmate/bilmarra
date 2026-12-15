@@ -40,7 +40,10 @@ Then, in a second terminal, `flutter run` as above. Debug builds connect to
 the emulators automatically (Android emulator: 10.0.2.2).
 - Emulator UI: http://localhost:4000 (users, data, phone codes, email links).
 - Optional seed of policy versions: `npm --prefix functions run seed`.
-- Real phone on the same Wi-Fi: `flutter run --dart-define=EMULATOR_HOST=<PC IPv4>`
+- Real phone on the same Wi-Fi: `flutter run --dart-define=EMULATOR_HOST=<PC IPv4>`.
+  The emulators listen on 127.0.0.1 only (safer). For a real phone, change
+  each `host` in firebase.json to `0.0.0.0` on your PC for that test only, and
+  do not commit that change.
   and allow ports 9099, 8080, 5001, 9199 in the Windows firewall.
 - Phone sign-in: no SMS is sent. Read the code in the Emulator UI
   (Authentication tab) or the emulator log.

@@ -28,6 +28,14 @@ export async function deleteMyAccountHandler(
   }
   await enforceRateLimit(uid, "deleteMyAccount");
 
+  // Sign the user out on every device first, so no session keeps writing
+  // while the data is removed. A retry after a partial run finds no user.
+  try {
+    await adminAuth().revokeRefreshTokens(uid);
+  } catch (error) {
+    if (!isCode(error, "auth/user-not-found")) throw error;
+  }
+
   const firestore = db();
   const locations = await firestore.collection("saved_locations").where("uid", "==", uid).get();
   const batch = firestore.batch();
@@ -45,7 +53,6 @@ export async function deleteMyAccountHandler(
   await firestore.collection("rate_limits").doc(uid).delete();
 
   try {
-    await adminAuth().revokeRefreshTokens(uid);
     await adminAuth().deleteUser(uid);
   } catch (error) {
     if (!isCode(error, "auth/user-not-found")) throw error;

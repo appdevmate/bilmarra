@@ -6,7 +6,6 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../authentication/application/auth_providers.dart';
 import '../../authentication/domain/auth_failure.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../application/profile_providers.dart';
@@ -15,6 +14,7 @@ import '../domain/profile_validators.dart';
 import '../domain/qatar_area.dart';
 import '../domain/user_profile.dart';
 import 'widgets/profile_widgets.dart';
+import 'sign_out_dialog.dart';
 
 /// One-time profile after the first sign-in: name, city, language, short
 /// bio, 18+ confirmation and acceptance of the three policies (SPEC 5).
@@ -99,9 +99,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
         automaticallyImplyLeading: false,
         actions: <Widget>[
           TextButton(
-            onPressed: _busy
-                ? null
-                : () => ref.read(authRepositoryProvider).signOut(),
+            onPressed: _busy ? null : () => confirmSignOut(context, ref),
             child: Text(l10n.signOut),
           ),
         ],
@@ -184,9 +182,12 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(l10n.profileAgeConfirm),
                   subtitle: _showTickErrors && !_adult
-                      ? Text(
-                          l10n.profileAgeRequired,
-                          style: TextStyle(color: scheme.error),
+                      ? Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            l10n.profileAgeRequired,
+                            style: TextStyle(color: scheme.error),
+                          ),
                         )
                       : null,
                   onChanged: (bool? v) => setState(() => _adult = v ?? false),
@@ -197,9 +198,12 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(l10n.profilePoliciesConfirm),
                   subtitle: _showTickErrors && !_policies
-                      ? Text(
-                          l10n.profilePoliciesRequired,
-                          style: TextStyle(color: scheme.error),
+                      ? Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            l10n.profilePoliciesRequired,
+                            style: TextStyle(color: scheme.error),
+                          ),
                         )
                       : null,
                   onChanged: (bool? v) =>

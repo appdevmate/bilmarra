@@ -57,6 +57,20 @@ void main() {
       expect(prefs.getString(ViewModeController.prefKey), 'traveler');
 
       await tapText(tester, 'Sign out');
+      // A confirmation first: Cancel keeps the user signed in.
+      expect(find.text('Sign out?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(fakes.auth.calls, isNot(contains('signOut')));
+
+      await tapText(tester, 'Sign out');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Sign out'),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(fakes.auth.calls, contains('signOut'));
       expect(find.text('Guest'), findsOneWidget);
       expect(find.text('Sign in or create an account'), findsOneWidget);
@@ -155,11 +169,14 @@ void main() {
     await openProfile(tester);
     await tapText(tester, 'Saved addresses');
     expect(find.byType(SavedAddressesScreen), findsOneWidget);
-    final FloatingActionButton fab = tester.widget(
-      find.byType(FloatingActionButton),
+    // At the limit the add button is hidden and a note explains why.
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(
+      find.text(
+        'You have 10 saved addresses, the limit. Delete one to add another.',
+      ),
+      findsOneWidget,
     );
-    expect(fab.onPressed, isNull);
-    expect(find.text('Limit reached (10)'), findsOneWidget);
   });
 
   testWidgets(

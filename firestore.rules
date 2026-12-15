@@ -24,7 +24,7 @@ service cloud.firestore {
 
     // Soft block: no phone numbers or emails in public text.
     function hasContactInfo(text) {
-      return text.matches('.*[0-9٠-٩۰-۹]{7,}.*')
+      return text.replace('[\\s.\\-]', '').matches('.*[0-9٠-٩۰-۹]{8,}.*')
           || text.matches('.*[^\\s@]+@[^\\s@]+\\.[^\\s@]+.*');
     }
 
@@ -78,6 +78,12 @@ service cloud.firestore {
         return signedIn() && locationId.matches(request.auth.uid + '_[0-9]');
       }
 
+      // Writes need a finished, not suspended profile.
+      function hasActiveProfile() {
+        let profile = /databases/$(database)/documents/users/$(request.auth.uid);
+        return exists(profile) && get(profile).data.get('isSuspended', false) != true;
+      }
+
       function validLocation(data) {
         return isText(data.label, 1, 40)
           && isArea(data.areaId)
@@ -86,6 +92,7 @@ service cloud.firestore {
 
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
       allow create: if isOwnSlot()
+        && hasActiveProfile()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasAll(['uid', 'label', 'areaId', 'createdAt', 'updatedAt'])
         && request.resource.data.keys().hasOnly(['uid', 'label', 'areaId', 'details', 'createdAt', 'updatedAt'])
@@ -93,6 +100,7 @@ service cloud.firestore {
         && stampsUpdate()
         && validLocation(request.resource.data);
       allow update: if isOwnSlot()
+        && hasActiveProfile()
         && resource.data.uid == request.auth.uid
         && changedOnly(['label', 'areaId', 'details', 'updatedAt'])
         && stampsUpdate()

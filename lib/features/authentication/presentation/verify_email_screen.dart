@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../profile/application/account_controller.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_user.dart';
@@ -46,6 +47,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       if (!mounted) return;
       final AppLocalizations l10n = AppLocalizations.of(context);
       if (user?.emailVerified ?? false) {
+        // Users who already have a profile may move up to Level 1.
+        unawaited(
+          ref.read(accountControllerProvider).refreshVerificationQuietly(),
+        );
         _continue();
       } else {
         setState(() {
@@ -127,7 +132,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 16),
-            Text(l10n.verifyEmailBody(email), textAlign: TextAlign.center),
+            Text(
+              l10n.verifyEmailBody('\u2066$email\u2069'),
+              textAlign: TextAlign.center,
+            ),
             if (testMode) ...<Widget>[
               const SizedBox(height: 8),
               Text(
@@ -138,7 +146,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
             ],
             if (_message != null && !_isError) ...<Widget>[
               const SizedBox(height: 12),
-              Text(_message!, textAlign: TextAlign.center),
+              Semantics(
+                liveRegion: true,
+                child: Text(_message!, textAlign: TextAlign.center),
+              ),
             ],
             InlineError(_isError ? _message : null),
             const SizedBox(height: 24),

@@ -118,6 +118,9 @@ describe("users (public profile)", () => {
     const ref = doc(db("alice"), "users/alice");
     await assertFails(updateDoc(ref, { bio: "call 55512345", updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { bio: "call ٥٥٥١٢٣٤٥", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { bio: "call 5551 2345", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { bio: "call 555-123.45", updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { bio: "Trip on 12/1 to Lusail", updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { displayName: "sara@mail.com", updatedAt: serverTimestamp() }));
   });
 
@@ -128,6 +131,16 @@ describe("users (public profile)", () => {
     await assertFails(updateDoc(ref, { bio: "x".repeat(301), updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { photoPath: "users/bob/avatar.jpg", updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { displayName: "Sara B." }));
+  });
+
+  it("owner cannot give themselves roles, admin or verification", async () => {
+    const ref = doc(db("alice"), "users/alice");
+    for (const field of ["roles", "isAdmin", "verificationLevel", "isSuspended", "ratingAvg"]) {
+      await assertFails(updateDoc(ref, { [field]: field === "roles" ? ["admin"] : 5, updatedAt: serverTimestamp() }));
+    }
+    await assertFails(
+      updateDoc(doc(db("alice"), "user_private/alice"), { roles: ["admin"], updatedAt: serverTimestamp() }),
+    );
   });
 
   it("users cannot edit someone else's profile", async () => {
@@ -227,6 +240,18 @@ describe("saved_locations (owner only, max 10)", () => {
     await assertFails(setDoc(ref, { ...location("alice"), details: "x".repeat(201) }));
     await assertFails(setDoc(ref, { ...location("alice"), lat: 25.2 }));
     await assertFails(setDoc(ref, { ...location("alice"), createdAt: new Date(0) }));
+  });
+
+  it("needs a finished, not suspended profile to write", async () => {
+    await assertFails(setDoc(doc(db("carol"), "saved_locations/carol_0"), location("carol")));
+    const ref = doc(db("alice"), "saved_locations/alice_4");
+    await setDoc(ref, location("alice"));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), "users/alice"), { isSuspended: true });
+    });
+    await assertFails(setDoc(doc(db("alice"), "saved_locations/alice_5"), location("alice")));
+    await assertFails(updateDoc(ref, { label: "Work", updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(ref));
   });
 
   it("owner cannot move a slot to another user", async () => {

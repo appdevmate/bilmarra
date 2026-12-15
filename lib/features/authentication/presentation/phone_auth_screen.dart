@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/utils/digits.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../profile/application/account_controller.dart';
 import '../application/auth_providers.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
+import '../domain/auth_user.dart';
 import '../domain/auth_validators.dart';
 import '../domain/phone_verification.dart';
 import 'auth_messages.dart';
@@ -41,6 +43,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
   String? _error;
   int _cooldown = 0;
   Timer? _timer;
+  bool _finished = false;
 
   @override
   void dispose() {
@@ -114,17 +117,29 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
   }
 
   void _done() {
-    // Sign-in: the router moves on. Link: go back to the account screen.
-    if (widget.flow == PhoneFlow.link && mounted) {
-      final AppLocalizations l10n = AppLocalizations.of(context);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.phoneAdded)));
-      context.pop();
-    }
+    // Sign-in: the router moves on. Link: update the verification level and
+    // go back to the account screen (once, even if Android verifies late).
+    if (widget.flow != PhoneFlow.link || !mounted || _finished) return;
+    _finished = true;
+    unawaited(ref.read(accountControllerProvider).refreshVerificationQuietly());
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.phoneAdded)));
+    context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.flow == PhoneFlow.link) {
+      // Android can verify the number by itself after the code was sent.
+      ref.listen<AsyncValue<AuthUser?>>(authStateProvider, (
+        AsyncValue<AuthUser?>? previous,
+        AsyncValue<AuthUser?> next,
+      ) {
+        final bool hadPhone = previous?.value?.hasPhone ?? false;
+        if (!hadPhone && (next.value?.hasPhone ?? false)) _done();
+      });
+    }
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool testMode = ref.watch(authRepositoryProvider).usesTestAccounts;
     final bool codeStep = _sent != null;
@@ -161,8 +176,8 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                   ],
                   decoration: InputDecoration(
                     labelText: l10n.phoneLabel,
-                    hintText: '5555 1234',
-                    prefixText: '+974 ',
+                    hintText: l10n.phoneHint,
+                    prefixText: l10n.phonePrefix,
                     prefixIcon: const Icon(Icons.phone_iphone),
                   ),
                   validator: (String? v) =>

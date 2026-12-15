@@ -11,12 +11,16 @@ export interface CreateProfileInput {
   acceptedPolicyVersions: PolicyVersions;
 }
 
-const CONTACT_DIGITS = /[0-9٠-٩۰-۹]{7,}/;
+const CONTACT_DIGITS = /[0-9٠-٩۰-۹]{8,}/;
+const DIGIT_SEPARATORS = /[\s.-]/g;
 const CONTACT_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
 /** Same soft check as firestore.rules hasContactInfo(). */
 export function hasContactInfo(text: string): boolean {
-  return CONTACT_DIGITS.test(text) || CONTACT_EMAIL.test(text);
+  return (
+    CONTACT_DIGITS.test(text.replace(DIGIT_SEPARATORS, "")) ||
+    CONTACT_EMAIL.test(text)
+  );
 }
 
 function invalid(field: string): HttpsError {

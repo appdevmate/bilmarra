@@ -21,6 +21,13 @@ Future<void> main() async {
     // Release build without a real Firebase project: refuse to start.
     runApp(const StartupErrorApp());
     return;
+  } on Object catch (error, stack) {
+    // Any other start-up failure: show the error screen, not a blank app.
+    FlutterError.reportError(
+      FlutterErrorDetails(exception: error, stack: stack),
+    );
+    runApp(const StartupErrorApp(notConfigured: false));
+    return;
   }
   runApp(
     ProviderScope(

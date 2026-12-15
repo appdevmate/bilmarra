@@ -7,11 +7,11 @@ import '../../../core/localization/locale_controller.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/theme_mode_controller.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../authentication/application/auth_providers.dart';
 import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
 import '../application/profile_providers.dart';
 import '../application/view_mode_controller.dart';
 import '../domain/user_profile.dart';
+import 'sign_out_dialog.dart';
 import 'widgets/profile_widgets.dart';
 
 /// Profile tab. Guests see a sign-in card; signed-in users see their
@@ -42,6 +42,7 @@ class ProfileScreen extends ConsumerWidget {
                 onRetry: () => ref.invalidate(myProfileProvider),
               ),
             ),
+            SessionStatus.needsProfile => const _FinishProfileCard(),
             _ => const _GuestCard(),
           },
           if (status == SessionStatus.ready) ...<Widget>[
@@ -79,7 +80,7 @@ class ProfileScreen extends ConsumerWidget {
               status == SessionStatus.needsProfile) ...<Widget>[
             const SizedBox(height: 24),
             OutlinedButton.icon(
-              onPressed: () => ref.read(authRepositoryProvider).signOut(),
+              onPressed: () => confirmSignOut(context, ref),
               icon: const Icon(Icons.logout),
               label: Text(l10n.signOut),
             ),
@@ -114,6 +115,37 @@ class _GuestCard extends StatelessWidget {
                 AppRoutes.withFrom(AppRoutes.signIn, AppRoutes.profile),
               ),
               child: Text(l10n.authSignInOrCreate),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Signed in, but the profile is not finished yet.
+class _FinishProfileCard extends StatelessWidget {
+  const _FinishProfileCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+              title: Text(l10n.profileFinishTitle),
+              subtitle: Text(l10n.profileFinishBody),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () => context.push(AppRoutes.completeProfile),
+              child: Text(l10n.profileFinishButton),
             ),
           ],
         ),

@@ -114,8 +114,12 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label:
-          '$label: ${done ? AppLocalizations.of(context).stepDone : AppLocalizations.of(context).stepNotDone}',
+      label: AppLocalizations.of(context).verificationStepStatus(
+        label,
+        done
+            ? AppLocalizations.of(context).stepDone
+            : AppLocalizations.of(context).stepNotDone,
+      ),
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),

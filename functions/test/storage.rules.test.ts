@@ -7,8 +7,9 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
+import { doc, setDoc } from "firebase/firestore";
 import { FirebaseStorage, deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
-import { afterAll, beforeAll, describe, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 let env: RulesTestEnvironment;
 
@@ -23,6 +24,21 @@ beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: "demo-bilmarra",
     storage: { rules: readFileSync(resolve(__dirname, "../../storage.rules"), "utf8") },
+    firestore: { rules: readFileSync(resolve(__dirname, "../../firestore.rules"), "utf8") },
+  });
+});
+
+// Each test starts from the same state: alice and bob have profiles,
+// carol has none, and alice already has a photo.
+beforeEach(async () => {
+  await env.clearStorage();
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "users/alice"), { displayName: "Alice", isSuspended: false });
+    await setDoc(doc(db, "users/bob"), { displayName: "Bob", isSuspended: false });
+    await setDoc(doc(db, "users/dana"), { displayName: "Dana", isSuspended: true });
+    await uploadBytes(ref(ctx.storage(), "users/alice/avatar.jpg"), small, jpeg);
   });
 });
 
@@ -39,6 +55,16 @@ describe("profile photo (users/{uid}/avatar.jpg)", () => {
 
   it("signed-out users cannot read photos", async () => {
     await assertFails(getBytes(ref(storage(), "users/alice/avatar.jpg")));
+  });
+
+  it("accepts exactly 2 MB", async () => {
+    const max = new Uint8Array(2 * 1024 * 1024);
+    await assertSucceeds(uploadBytes(ref(storage("bob"), "users/bob/avatar.jpg"), max, jpeg));
+  });
+
+  it("needs a finished, not suspended profile to upload", async () => {
+    await assertFails(uploadBytes(ref(storage("carol"), "users/carol/avatar.jpg"), small, jpeg));
+    await assertFails(uploadBytes(ref(storage("dana"), "users/dana/avatar.jpg"), small, jpeg));
   });
 
   it("rejects files over 2 MB", async () => {

@@ -8,6 +8,7 @@ import '../../authentication/application/auth_providers.dart';
 import '../../authentication/domain/auth_failure.dart';
 import '../../authentication/domain/auth_validators.dart';
 import '../../authentication/presentation/auth_messages.dart';
+import '../../authentication/presentation/test_mode_banner.dart';
 
 /// Adds email + password to an account without one (for example a
 /// phone-only account), then sends the verification email.
@@ -65,6 +66,7 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: <Widget>[
+              const TestModeBanner(),
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
@@ -158,6 +160,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: <Widget>[
+              const TestModeBanner(),
               TextFormField(
                 controller: _current,
                 obscureText: true,

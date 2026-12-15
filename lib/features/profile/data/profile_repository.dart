@@ -76,6 +76,10 @@ class FirebaseProfileRepository implements ProfileRepository {
             : AuthFailureCode.unknown,
         '${e.plugin}/${e.code}',
       );
+    } on AuthFailure {
+      rethrow;
+    } on Exception catch (e) {
+      throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
     }
   }
 

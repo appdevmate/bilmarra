@@ -186,9 +186,12 @@ class BusyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget child = busy
-        ? const SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
+        ? Semantics(
+            label: AppLocalizations.of(context).loading,
+            child: const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
           )
         : Text(label);
     return SizedBox(

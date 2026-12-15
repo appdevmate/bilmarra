@@ -995,6 +995,12 @@ abstract class AppLocalizations {
   /// **'This build is not connected to a server yet. Please use a test build.'**
   String get startupNotConfigured;
 
+  /// No description provided for @startupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bilmarra could not start. Check your connection, then close and open the app again.'**
+  String get startupFailed;
+
   /// No description provided for @fieldRequired.
   ///
   /// In en, this message translates to:
@@ -1049,6 +1055,18 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
+  /// No description provided for @signOutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutConfirmTitle;
+
+  /// No description provided for @signOutConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can sign in again any time. Your account and data stay.'**
+  String get signOutConfirmBody;
+
   /// No description provided for @resendIn.
   ///
   /// In en, this message translates to:
@@ -1066,6 +1084,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'not done yet'**
   String get stepNotDone;
+
+  /// Screen reader text for one verification step.
+  ///
+  /// In en, this message translates to:
+  /// **'{step}: {status}'**
+  String verificationStepStatus(String step, String status);
 
   /// No description provided for @authWelcomeTitle.
   ///
@@ -1325,6 +1349,18 @@ abstract class AppLocalizations {
   /// **'Mobile number'**
   String get phoneLabel;
 
+  /// No description provided for @phoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'5555 1234'**
+  String get phoneHint;
+
+  /// No description provided for @phonePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'+974 '**
+  String get phonePrefix;
+
   /// No description provided for @phoneEnterBody.
   ///
   /// In en, this message translates to:
@@ -1406,7 +1442,7 @@ abstract class AppLocalizations {
   /// No description provided for @verifyEmailDone.
   ///
   /// In en, this message translates to:
-  /// **'I have verified'**
+  /// **'I opened the link'**
   String get verifyEmailDone;
 
   /// No description provided for @verifyEmailResend.
@@ -1541,6 +1577,24 @@ abstract class AppLocalizations {
   /// **'Sign in to post trips, request items and see your orders.'**
   String get profileGuestBody;
 
+  /// No description provided for @profileFinishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your profile'**
+  String get profileFinishTitle;
+
+  /// No description provided for @profileFinishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your name and area to post trips, send requests and chat.'**
+  String get profileFinishBody;
+
+  /// No description provided for @profileFinishButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish profile'**
+  String get profileFinishButton;
+
   /// No description provided for @profileEdit.
   ///
   /// In en, this message translates to:
@@ -1601,6 +1655,12 @@ abstract class AppLocalizations {
   /// **'This photo cannot be used. Try another one.'**
   String get photoInvalid;
 
+  /// No description provided for @photoPickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open your photos or camera. Check the app\'s permissions in Settings.'**
+  String get photoPickFailed;
+
   /// No description provided for @photoPrivacyNote.
   ///
   /// In en, this message translates to:
@@ -1628,7 +1688,7 @@ abstract class AppLocalizations {
   /// No description provided for @addressesFull.
   ///
   /// In en, this message translates to:
-  /// **'Limit reached ({max})'**
+  /// **'You have {max} saved addresses, the limit. Delete one to add another.'**
   String addressesFull(int max);
 
   /// No description provided for @addressesEmptyTitle.

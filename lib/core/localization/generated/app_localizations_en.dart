@@ -517,6 +517,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This build is not connected to a server yet. Please use a test build.';
 
   @override
+  String get startupFailed =>
+      'Bilmarra could not start. Check your connection, then close and open the app again.';
+
+  @override
   String get fieldRequired => 'Required';
 
   @override
@@ -546,6 +550,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
+  String get signOutConfirmTitle => 'Sign out?';
+
+  @override
+  String get signOutConfirmBody =>
+      'You can sign in again any time. Your account and data stay.';
+
+  @override
   String resendIn(int seconds) {
     return 'Resend in ${seconds}s';
   }
@@ -555,6 +566,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepNotDone => 'not done yet';
+
+  @override
+  String verificationStepStatus(String step, String status) {
+    return '$step: $status';
+  }
 
   @override
   String get authWelcomeTitle => 'Sign in to Bilmarra';
@@ -698,6 +714,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneLabel => 'Mobile number';
 
   @override
+  String get phoneHint => '5555 1234';
+
+  @override
+  String get phonePrefix => '+974 ';
+
+  @override
   String get phoneEnterBody =>
       'We will send a 6-digit code to your Qatar mobile number.';
 
@@ -744,7 +766,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Test mode: the link is in the Firebase Emulator log.';
 
   @override
-  String get verifyEmailDone => 'I have verified';
+  String get verifyEmailDone => 'I opened the link';
 
   @override
   String get verifyEmailResend => 'Send the link again';
@@ -835,6 +857,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in to post trips, request items and see your orders.';
 
   @override
+  String get profileFinishTitle => 'Finish your profile';
+
+  @override
+  String get profileFinishBody =>
+      'Add your name and area to post trips, send requests and chat.';
+
+  @override
+  String get profileFinishButton => 'Finish profile';
+
+  @override
   String get profileEdit => 'Edit profile';
 
   @override
@@ -865,6 +897,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoInvalid => 'This photo cannot be used. Try another one.';
 
   @override
+  String get photoPickFailed =>
+      'Could not open your photos or camera. Check the app\'s permissions in Settings.';
+
+  @override
   String get photoPrivacyNote =>
       'Location data is removed from photos before upload.';
 
@@ -879,7 +915,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String addressesFull(int max) {
-    return 'Limit reached ($max)';
+    return 'You have $max saved addresses, the limit. Delete one to add another.';
   }
 
   @override

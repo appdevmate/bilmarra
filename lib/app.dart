@@ -34,7 +34,11 @@ class BilmarraApp extends ConsumerWidget {
 /// Shown instead of the app when the build has no Firebase project (a
 /// release build before the owner approves one). Not reachable in debug.
 class StartupErrorApp extends StatelessWidget {
-  const StartupErrorApp({super.key});
+  const StartupErrorApp({this.notConfigured = true, super.key});
+
+  /// True: no real Firebase project in a release build. False: another
+  /// start-up error (for example no connection on first start).
+  final bool notConfigured;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +52,9 @@ class StartupErrorApp extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(32),
               child: Text(
-                AppLocalizations.of(context).startupNotConfigured,
+                notConfigured
+                    ? AppLocalizations.of(context).startupNotConfigured
+                    : AppLocalizations.of(context).startupFailed,
                 textAlign: TextAlign.center,
               ),
             ),

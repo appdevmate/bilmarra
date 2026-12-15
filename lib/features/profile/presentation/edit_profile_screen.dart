@@ -32,9 +32,9 @@ class EditProfileScreen extends ConsumerWidget {
           AsyncData<PublicProfile?>(:final PublicProfile? value)
               when value != null =>
             _EditProfileForm(profile: value),
-          AsyncError<PublicProfile?>() => ErrorView(
-            onRetry: () => ref.invalidate(myProfileProvider),
-          ),
+          // An error, or no profile at all (should not happen here).
+          AsyncError<PublicProfile?>() || AsyncData<PublicProfile?>() =>
+            ErrorView(onRetry: () => ref.invalidate(myProfileProvider)),
           _ => const LoadingView(),
         },
       ),
@@ -100,11 +100,20 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
 
   Future<void> _pickPhoto(ImageSource source) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final XFile? file = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 2048,
+    // Captured now: the upload may finish after this screen is closed.
+    final ProviderContainer container = ProviderScope.containerOf(
+      context,
+      listen: false,
     );
-    if (file == null) return;
+    final XFile? file;
+    try {
+      file = await ImagePicker().pickImage(source: source, maxWidth: 2048);
+    } on Exception {
+      // For example camera or photo access refused.
+      if (mounted) setState(() => _error = l10n.photoPickFailed);
+      return;
+    }
+    if (file == null || !mounted) return;
     setState(() {
       _photoBusy = true;
       _error = null;
@@ -117,12 +126,14 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
         if (mounted) setState(() => _error = l10n.photoInvalid);
         return;
       }
-      await ref
+      await container
           .read(profileRepositoryProvider)
           .uploadPhoto(uid: widget.profile.uid, jpeg: jpeg);
-      ref.invalidate(photoUrlProvider);
+      container.invalidate(photoUrlProvider);
     } on AuthFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
+    } on Exception {
+      if (mounted) setState(() => _error = l10n.errorGeneric);
     } finally {
       if (mounted) setState(() => _photoBusy = false);
     }
@@ -130,10 +141,16 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
 
   Future<void> _removePhoto() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final ProviderContainer container = ProviderScope.containerOf(
+      context,
+      listen: false,
+    );
     setState(() => _photoBusy = true);
     try {
-      await ref.read(profileRepositoryProvider).removePhoto(widget.profile.uid);
-      ref.invalidate(photoUrlProvider);
+      await container
+          .read(profileRepositoryProvider)
+          .removePhoto(widget.profile.uid);
+      container.invalidate(photoUrlProvider);
     } on AuthFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } finally {

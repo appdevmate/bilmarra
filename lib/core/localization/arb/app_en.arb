@@ -294,6 +294,7 @@
   "keepEditing": "Keep editing",
   "testServerBanner": "Test mode: local test servers. Accounts here are not real and nothing is sent.",
   "startupNotConfigured": "This build is not connected to a server yet. Please use a test build.",
+  "startupFailed": "Bilmarra could not start. Check your connection, then close and open the app again.",
   "fieldRequired": "Required",
   "fieldTooLong": "Too long (max {max} characters)",
   "@fieldTooLong": {
@@ -310,6 +311,8 @@
   "add": "Add",
   "later": "Later",
   "signOut": "Sign out",
+  "signOutConfirmTitle": "Sign out?",
+  "signOutConfirmBody": "You can sign in again any time. Your account and data stay.",
   "resendIn": "Resend in {seconds}s",
   "@resendIn": {
     "placeholders": {
@@ -320,6 +323,18 @@
   },
   "stepDone": "done",
   "stepNotDone": "not done yet",
+  "verificationStepStatus": "{step}: {status}",
+  "@verificationStepStatus": {
+    "description": "Screen reader text for one verification step.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "authWelcomeTitle": "Sign in to Bilmarra",
   "authWelcomeBody": "Sign in to post trips, request items and chat. You can browse without an account.",
   "authContinuePhone": "Continue with phone",
@@ -370,6 +385,8 @@
   "authErrorPolicyOutdated": "The terms were updated. Please read and accept them again.",
   "authErrorProfileExists": "Your profile already exists.",
   "phoneLabel": "Mobile number",
+  "phoneHint": "5555 1234",
+  "phonePrefix": "+974 ",
   "phoneEnterBody": "We will send a 6-digit code to your Qatar mobile number.",
   "phoneSendCode": "Send code",
   "phoneCodeSentTo": "Enter the 6-digit code sent to {phone}.",
@@ -397,7 +414,7 @@
     }
   },
   "verifyEmailTestHint": "Test mode: the link is in the Firebase Emulator log.",
-  "verifyEmailDone": "I have verified",
+  "verifyEmailDone": "I opened the link",
   "verifyEmailResend": "Send the link again",
   "verifyEmailSent": "Verification email sent.",
   "verifyEmailNotYet": "Not verified yet. Open the link in the email first.",
@@ -434,6 +451,9 @@
     }
   },
   "profileGuestBody": "Sign in to post trips, request items and see your orders.",
+  "profileFinishTitle": "Finish your profile",
+  "profileFinishBody": "Add your name and area to post trips, send requests and chat.",
+  "profileFinishButton": "Finish profile",
   "profileEdit": "Edit profile",
   "viewModeTitle": "I am using Bilmarra as",
   "viewModeCustomer": "Customer",
@@ -444,11 +464,12 @@
   "photoFromCamera": "Take a photo",
   "photoRemove": "Remove photo",
   "photoInvalid": "This photo cannot be used. Try another one.",
+  "photoPickFailed": "Could not open your photos or camera. Check the app's permissions in Settings.",
   "photoPrivacyNote": "Location data is removed from photos before upload.",
   "addressesTitle": "Saved addresses",
   "addressesAdd": "Add address",
   "addressesEdit": "Edit address",
-  "addressesFull": "Limit reached ({max})",
+  "addressesFull": "You have {max} saved addresses, the limit. Delete one to add another.",
   "@addressesFull": {
     "placeholders": {
       "max": {

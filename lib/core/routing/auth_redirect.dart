@@ -9,6 +9,7 @@ import 'app_routes.dart';
 ///   sign-ups see "verify your email" first, which they may skip).
 /// - Signed-in users with a profile leave the sign-in screens.
 /// - While loading, nothing moves (no redirect loops, no flashes).
+/// - If the profile cannot be loaded, protected routes fall back to home.
 String? authRedirect(
   SessionStatus status,
   Uri uri, {
@@ -23,8 +24,11 @@ String? authRedirect(
 
   switch (status) {
     case SessionStatus.loading:
-    case SessionStatus.unavailable:
       return null;
+    case SessionStatus.unavailable:
+      // The profile cannot be read (for example no connection): do not show
+      // account screens without one.
+      return AppRoutes.protected.contains(path) ? AppRoutes.home : null;
     case SessionStatus.signedOut:
       if (AppRoutes.protected.contains(path)) {
         return AppRoutes.withFrom(AppRoutes.signIn, path);
@@ -33,7 +37,9 @@ String? authRedirect(
       return null;
     case SessionStatus.needsProfile:
       if (onProfileSetup || onPolicy) return null;
-      final String? back = onSignIn ? from : AppRoutes.safeReturnPath(path);
+      final String? back = onSignIn
+          ? from
+          : AppRoutes.safeReturnPath(uri.toString());
       return AppRoutes.withFrom(
         needsEmailVerification
             ? AppRoutes.verifyEmail

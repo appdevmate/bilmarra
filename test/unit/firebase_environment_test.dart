@@ -25,4 +25,22 @@ void main() {
       FirebaseEnvironment.demoProjectId,
     );
   });
+
+  test(
+    'App Check: off on emulators, debug in debug builds, attested in release',
+    () {
+      expect(
+        chooseAppCheckMode(useEmulators: true, debugMode: true),
+        AppCheckMode.off,
+      );
+      expect(
+        chooseAppCheckMode(useEmulators: false, debugMode: true),
+        AppCheckMode.debug,
+      );
+      expect(
+        chooseAppCheckMode(useEmulators: false, debugMode: false),
+        AppCheckMode.attested,
+      );
+    },
+  );
 }

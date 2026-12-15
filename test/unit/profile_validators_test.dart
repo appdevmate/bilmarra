@@ -38,7 +38,9 @@ void main() {
       ProfileValidators.bio('واتساب ٥٥٥١٢٣٤٥'),
       ProfileFieldError.contactInfo,
     );
-    expect(ProfileValidators.hasContactInfo('call 3344 5566'), isFalse);
+    expect(ProfileValidators.hasContactInfo('call 3344 5566'), isTrue);
+    expect(ProfileValidators.hasContactInfo('call 3344-55.66'), isTrue);
+    expect(ProfileValidators.hasContactInfo('Trip on 12/1'), isFalse);
   });
 
   test('address label and note limits', () {
@@ -116,14 +118,25 @@ void main() {
     expect(data['city'], 'al_wakrah');
   });
 
-  test('public profile never parses email or phone', () {
+  test('public profile keeps only public fields and safe defaults', () {
+    // Even if a document held private data by mistake, the model has no
+    // field for it, so the UI cannot show it.
     final PublicProfile p = PublicProfile.fromJson('u', <String, Object?>{
       'displayName': 'Sara',
-      'city': 'doha',
+      'city': 'riyadh',
       'verificationLevel': 1,
       'email': 'leak@example.com',
+      'phone': '+97455512345',
     });
     expect(p.verificationLevel, 1);
-    expect(p.city, QatarArea.doha);
+    expect(p.city, isNull, reason: 'unknown areas are ignored');
+    expect(p.isSuspended, isFalse);
+    expect(p.ratingCount, 0);
+    final PublicProfile empty = PublicProfile.fromJson(
+      'u',
+      <String, Object?>{},
+    );
+    expect(empty.displayName, '');
+    expect(empty.verificationLevel, 0);
   });
 }

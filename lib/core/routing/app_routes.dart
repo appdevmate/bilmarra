@@ -73,12 +73,14 @@ abstract final class AppRoutes {
           queryParameters: <String, String>{'from': from},
         ).toString();
 
-  /// Returns [from] only when it is a known app route.
+  /// Returns [from] only when it is a known app route. Its query (for
+  /// example a trips search) is kept; fragments are dropped.
   static String? safeReturnPath(String? from) {
     if (from == null) return null;
     final Uri? uri = Uri.tryParse(from);
     if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
-    return returnTargets.contains(uri.path) ? uri.path : null;
+    if (!returnTargets.contains(uri.path)) return null;
+    return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
   }
 
   /// Trips tab with a search text or category filter.

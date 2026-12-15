@@ -82,7 +82,10 @@ describe("validation", () => {
   });
 
   it("finds phone numbers in Western and Arabic digits, and emails", () => {
-    expect(hasContactInfo("call 3344 5566")).toBe(false);
+    expect(hasContactInfo("call 3344 5566")).toBe(true);
+    expect(hasContactInfo("call 3344-55.66")).toBe(true);
+    expect(hasContactInfo("+974 5555 1234")).toBe(true);
+    expect(hasContactInfo("1 2 3 4")).toBe(false);
     expect(hasContactInfo("call 33445566")).toBe(true);
     expect(hasContactInfo("اتصل ٣٣٤٤٥٥٦٦")).toBe(true);
     expect(hasContactInfo("me@site.qa")).toBe(true);
@@ -183,6 +186,14 @@ describe("rate limits", () => {
   });
 });
 
+describe("rate limits in the callables", () => {
+  it("refreshVerification stops after 10 calls in an hour", async () => {
+    await createProfileHandler(call("alice", validInput));
+    for (let i = 0; i < 10; i++) await refreshVerificationHandler(call("alice"));
+    await expectCode(refreshVerificationHandler(call("alice")), "resource-exhausted");
+  });
+});
+
 describe("deleteMyAccount", () => {
   async function seedAccount(): Promise<void> {
     await createProfileHandler(call("alice", validInput));
@@ -205,6 +216,19 @@ describe("deleteMyAccount", () => {
 
   it("refuses signed-out callers", async () => {
     await expectCode(deleteMyAccountHandler(call(null)), "unauthenticated");
+  });
+
+  it("accepts a sign-in exactly 5 minutes old, refuses one second more", async () => {
+    await seedAccount();
+    const fixedNow = 2_000_000_000;
+    await expectCode(
+      deleteMyAccountHandler(call("alice", {}, fixedNow - 301), fixedNow),
+      "failed-precondition",
+      "recent-sign-in-required",
+    );
+    await expect(deleteMyAccountHandler(call("alice", {}, fixedNow - 300), fixedNow)).resolves.toEqual({
+      deleted: true,
+    });
   });
 
   it("removes profile, private data, addresses, photos and the Auth user", async () => {

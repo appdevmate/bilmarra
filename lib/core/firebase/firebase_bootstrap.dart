@@ -63,11 +63,14 @@ Future<FirebaseServices> startFirebase(FirebaseEnvironment env) async {
   } else {
     // Real project (after owner approval): App Check with the debug provider
     // in debug builds only, Play Integrity / App Attest in release builds.
+    final bool debug =
+        chooseAppCheckMode(useEmulators: false, debugMode: kDebugMode) ==
+        AppCheckMode.debug;
     await FirebaseAppCheck.instanceFor(app: app).activate(
-      providerAndroid: kDebugMode
+      providerAndroid: debug
           ? const AndroidDebugProvider()
           : const AndroidPlayIntegrityProvider(),
-      providerApple: kDebugMode
+      providerApple: debug
           ? const AppleDebugProvider()
           : const AppleAppAttestWithDeviceCheckFallbackProvider(),
     );

@@ -8,6 +8,7 @@ import '../data/saved_location_repository.dart';
 import '../domain/policy.dart';
 import '../domain/saved_location.dart';
 import '../domain/user_profile.dart';
+import 'account_controller.dart';
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => FirebaseProfileRepository(
@@ -80,6 +81,9 @@ final sessionStatusProvider = Provider<SessionStatus>((ref) {
     return auth.hasError ? SessionStatus.signedOut : SessionStatus.loading;
   }
   if (auth.value == null) return SessionStatus.signedOut;
+  if (ref.watch(accountDeletionInProgressProvider)) {
+    return SessionStatus.loading;
+  }
   final AsyncValue<PublicProfile?> profile = ref.watch(myProfileProvider);
   if (profile.isLoading) return SessionStatus.loading;
   if (profile.hasError) return SessionStatus.unavailable;

@@ -75,7 +75,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 24),
           children: <Widget>[
             if (testMode) ...<Widget>[
               const TestServerBanner(),
