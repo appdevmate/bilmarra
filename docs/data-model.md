@@ -16,8 +16,8 @@ Conventions:
 
 | Collection | Purpose | Key fields | Client can write | Read access | Phase |
 |---|---|---|---|---|---|
-| users | Public profile | displayName, photoUrl, city, bio, ratingAvg, ratingCount, verificationLevel (server only), completedOrders (server only), isSuspended (server only) | own doc, public fields only | signed-in users | 2 |
-| user_private | Private profile (doc id = uid) | email, phone, country, preferredLanguage, acceptedPolicies[{type, version, acceptedAt}], ageConfirmed18, fcmTokens[] | own doc | owner only (admins via functions) | 2 |
+| users | Public profile | displayName, photoPath (= users/{uid}/avatar.jpg), city, bio, ratingAvg, ratingCount, verificationLevel (server only), completedOrders (server only), isSuspended (server only) | own doc, public fields only | signed-in users | 2 |
+| user_private | Private profile (doc id = uid) | email, phone, country (server only, from Auth / createProfile), preferredLanguage, acceptedPolicies[{type, version, acceptedAt}] (server only, append-only), ageConfirmed18 (server only), fcmTokens[] (Phase 8) | own doc: preferredLanguage only | owner only (admins via functions) | 2 |
 | traveler_verifications | Level 2 identity checks | uid, provider, providerRef, status (server only), reviewedBy, reviewedAt. No document images. | create request only | owner + admin | 9 |
 | trips | Published trips | travelerId, travelerSummary (denormalised), destination{placeId, name{ar,en}, category}, startArea{id, name{ar,en}}, approxGeohash (area level only), departureAt, expectedReturnAt, deliveryMethods[], capacity{maxRequests, smallItemsOnly, noFragile, maxWeightKg}, minServiceFeeQar, acceptedRequests (server only), status (server only), isInternational=false, notes | via callable function (publish, edit before commitments) | signed-in users (published/active only) | 4 |
 | trip_requests | Item requests on a trip | tripId, customerId, travelerId, item{name, description, quantity, brand, url, imagePath, altAllowed}, estimatedPriceQar, maxBudgetQar, status (server only). Offers live in the subcollection below. | create own; status via functions | customer + traveler of the trip | 5 |
@@ -31,11 +31,12 @@ Conventions:
 | disputes | Order disputes | orderId, openedBy, reason, status (server only), resolution | create own | parties + admin | 7/9 |
 | reports | Abuse reports (user, chat, trip) | reporterId, targetType, targetId, reason, status (server only) | create own | reporter + admin | 6/9 |
 | favorites | Followed travelers / saved destinations | uid, type(traveler/destination), targetId | own | owner only | 3 |
-| saved_locations | Saved delivery spots (22-J) | uid, label, area, exactLocation (private) | own | owner only | 2 |
+| saved_locations | Saved delivery spots (22-J). Doc id `{uid}_{0-9}` (max 10, enforced in rules) | uid, label, area{id, name{ar,en}}, details (private text; exact map point added in Phase 3) | own | owner only | 2 |
 | app_settings | Feature flags and limits | internationalTripsEnabled=false, restrictedCategoriesEnabled=false, limits | none | everyone (read) | 2 |
 | admin_audit_logs | Every admin change | adminUid, action, target, before, after, at | none | admins only | 9 |
 
-## Planned composite indexes (firestore.indexes.json, Phase 3-4)
+## Planned composite indexes (firestore.indexes.json, Phase 2-4)
+- saved_locations: uid ASC, createdAt DESC (Phase 2)
 - trips: status ASC, departureAt ASC
 - trips: status ASC, destination.category ASC, departureAt ASC
 - trips: status ASC, destination.placeId ASC, departureAt ASC
@@ -46,3 +47,8 @@ Conventions:
 ## Phase 1 note
 The app uses in-memory sample data (MOCK) that mirrors the `trips` shape.
 Model: lib/features/trips/domain/trip.dart.
+
+## Phase 2 plan note (15 Dec 2026, not built yet)
+Changes above follow the Phase 2 plan v2 (docs/plans/phase-2-plan.md),
+reviewed by flutter-architect and mobile-security-specialist. New server-only
+collection: rate_limits/{uid}. View mode (customer/traveler) stays on the device.

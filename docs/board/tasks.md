@@ -18,3 +18,4 @@
 | BLM-T-0014 | Release signing config | mobile-release-engineer | app-store-compliance-specialist | Backlog (Phase 11) |
 | BLM-T-0015 | Low test gaps: retry tap test, Arabic full publish test, past date via picker | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 4) |
 | BLM-T-0016 | Shrink "I'm Going" button to an icon while scrolling (optional polish) | flutter-ui-developer | mobile-product-designer | Backlog (Phase 3) |
+| BLM-T-0017 | Phase 2 plan (sign-in and accounts), docs/plans/phase-2-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (both CHANGES REQUESTED, all applied in v2), then Owner | Review (waiting for owner OK) |

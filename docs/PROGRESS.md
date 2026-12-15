@@ -3,7 +3,8 @@
 ## Current phase
 Phase 1 (setup and first milestone): DONE. Built, checked and
 company-reviewed on 14 Dec 2026; owner emulator check passed on 15 Dec 2026.
-Next: Phase 2 (authentication and onboarding), waiting for the plan OK.
+Next: Phase 2 (authentication and onboarding). Plan v2 written and
+company-reviewed on 15 Dec 2026 (docs/plans/phase-2-plan.md); waiting for the owner's OK.
 
 ## Phase 0 (environment check, cloud machine, 14 Dec 2026)
 | Tool | Result |
@@ -81,6 +82,8 @@ separate read-only agents. Open low items: see docs/board/tasks.md.
 - None for Phase 1. Android NDK 28.2.13676358 is needed on the build PC.
 
 ## Open questions for the owner
+- Phase 2 plan decisions D1-D3 (sign-in methods, browse without account,
+  when a phone number is needed): see docs/plans/phase-2-plan.md section 10.
 - Form limits (proposal, not yet a business rule): 1-10 requests per trip,
   1-50 kg, fee 0-1000 QAR, notes 300 characters.
 - Final app ID before the first store upload (temporary: com.bilmarra.app).

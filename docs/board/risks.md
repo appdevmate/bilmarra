@@ -8,3 +8,4 @@
 | BLM-R-0004 | Firestore region cannot change after creation | Latency / data residency | Owner | Confirm me-central1 before creating the project | Open |
 | BLM-R-0005 | Users arrange payment outside the app | Fraud, disputes | Product / legal | Safety tips in app, ToS wording, report/block, reviews | Open |
 | BLM-R-0006 | Company agents and skills are on Sami's PC, not in cloud sessions | Reviews use repo stand-in agents | Orchestrator | Sync .claude/agents with company versions | Open |
+| BLM-R-0007 | Real Google / Apple sign-in and real SMS untested until a real Firebase project exists | Sign-in bugs found late | mobile-integrations-specialist | Emulator tests now; real-device test right after the owner approves a project | Open |
