@@ -210,8 +210,9 @@ class _Toolbar extends StatelessWidget {
                         child: Text(s.label(l10n)),
                       ),
                   ],
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: ConstrainedBox(
+                    // 48 dp tap target.
+                    constraints: const BoxConstraints(minHeight: 48),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
@@ -306,6 +307,14 @@ class _ResultsList extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
+      if (state.placesCapped)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(top: 8),
+          child: Text(
+            l10n.searchPlacesCappedNote(TripSearchController.maxPlaces),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
       if (query.sort == TripSort.endingSoonest && trips.isNotEmpty)
         Padding(
           padding: const EdgeInsetsDirectional.only(top: 8),
@@ -323,65 +332,82 @@ class _ResultsList extends StatelessWidget {
           if (n.metrics.extentAfter < 400) controller.loadMore();
           return false;
         },
-        child: ListView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          children: <Widget>[
-            ...header,
-            const SizedBox(height: 12),
+          slivers: <Widget>[
+            SliverPadding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+              sliver: SliverList.list(children: header),
+            ),
             if (trips.isEmpty)
-              EmptyView(
-                icon: state.noPlaceMatch
-                    ? Icons.wrong_location_outlined
-                    : Icons.luggage_outlined,
-                title: state.noPlaceMatch
-                    ? l10n.searchNoPlaceTrips(query.text.trim())
-                    : query.isEmpty
-                    ? l10n.emptyTrips
-                    : l10n.searchNoResults,
-                message: query.isEmpty
-                    ? l10n.emptyTripsHint
-                    : l10n.searchNoResultsHint,
-                action: query.isEmpty
-                    ? null
-                    : OutlinedButton(
-                        onPressed: query.activeFilterCount > 0
-                            ? onClear
-                            : onClearAll,
-                        child: Text(
-                          query.activeFilterCount > 0
-                              ? l10n.clearFilters
-                              : l10n.clearAll,
-                        ),
-                      ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(child: _empty(l10n)),
               )
             else
-              for (final Trip trip in trips)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: 12),
-                  child: TripCard(
-                    trip: trip,
-                    onTap: () => context.push(AppRoutes.tripDetails(trip.id)),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList.builder(
+                  itemCount: trips.length,
+                  itemBuilder: (BuildContext context, int i) => Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: 12),
+                    child: TripCard(
+                      trip: trips[i],
+                      onTap: () =>
+                          context.push(AppRoutes.tripDetails(trips[i].id)),
+                    ),
                   ),
                 ),
-            if (state.loadingMore)
-              const Padding(padding: EdgeInsets.all(16), child: LoadingView())
-            else if (state.loadMoreFailed)
-              InlineRetry(
-                message: l10n.loadMoreFailed,
-                onRetry: controller.loadMore,
-              )
-            else if (state.hasMore)
-              Center(
-                child: TextButton(
-                  onPressed: controller.loadMore,
-                  child: Text(l10n.loadMore),
-                ),
               ),
+            SliverPadding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+              sliver: SliverToBoxAdapter(child: _footer(l10n)),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _empty(AppLocalizations l10n) => EmptyView(
+    icon: state.noPlaceMatch
+        ? Icons.wrong_location_outlined
+        : Icons.luggage_outlined,
+    title: state.noPlaceMatch
+        ? l10n.searchNoPlaceTrips(query.text.trim())
+        : query.isEmpty
+        ? l10n.emptyTrips
+        : l10n.searchNoResults,
+    message: query.isEmpty ? l10n.emptyTripsHint : l10n.searchNoResultsHint,
+    action: query.isEmpty
+        ? null
+        : OutlinedButton(
+            onPressed: query.activeFilterCount > 0 ? onClear : onClearAll,
+            child: Text(
+              query.activeFilterCount > 0 ? l10n.clearFilters : l10n.clearAll,
+            ),
+          ),
+  );
+
+  Widget _footer(AppLocalizations l10n) {
+    if (state.loadingMore) {
+      return const Padding(padding: EdgeInsets.all(16), child: LoadingView());
+    }
+    if (state.loadMoreFailed) {
+      return InlineRetry(
+        message: l10n.loadMoreFailed,
+        onRetry: () => controller.loadMore(retry: true),
+      );
+    }
+    if (state.hasMore) {
+      return Center(
+        child: TextButton(
+          onPressed: controller.loadMore,
+          child: Text(l10n.loadMore),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 }
 

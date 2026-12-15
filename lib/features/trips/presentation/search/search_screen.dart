@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../application/trips_providers.dart';
-import '../../data/recent_searches_repository.dart';
+import '../../domain/recent_search.dart';
 import '../../domain/place.dart';
 import '../../domain/place_search.dart';
 import '../../domain/trip_enums.dart';
@@ -46,8 +46,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Locale locale = Localizations.localeOf(context);
-    final List<Place> places =
-        ref.watch(placesProvider).value ?? const <Place>[];
+    final AsyncValue<List<Place>> placesAsync = ref.watch(placesProvider);
+    final List<Place> places = placesAsync.value ?? const <Place>[];
     final List<RecentSearch> recent = ref.watch(recentSearchesProvider);
     final String text = _text.text;
     final List<Place> suggestions = PlaceSearch.match(
@@ -83,7 +83,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         children: <Widget>[
           if (text.trim().isNotEmpty) ...<Widget>[
             _Header(l10n.searchPlaces),
-            if (suggestions.isEmpty)
+            if (!placesAsync.hasValue && placesAsync.isLoading)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (!placesAsync.hasValue && placesAsync.hasError)
+              ListTile(
+                leading: const Icon(Icons.error_outline),
+                title: Text(l10n.placesLoadFailed),
+                trailing: TextButton(
+                  onPressed: () => ref.invalidate(placesProvider),
+                  child: Text(l10n.retry),
+                ),
+              )
+            else if (suggestions.isEmpty)
               ListTile(
                 leading: const Icon(Icons.search_off),
                 title: Text(l10n.searchNoPlaces),
@@ -95,7 +109,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   leading: Icon(p.category.icon),
                   title: Text(p.name.resolve(locale)),
                   subtitle: Text(
-                    '${p.category.label(l10n)} · ${p.area.resolve(locale)}',
+                    l10n.joinDot(
+                      p.category.label(l10n),
+                      p.area.resolve(locale),
+                    ),
                   ),
                   onTap: () => _open(TripQuery(text: p.name.resolve(locale))),
                 ),
@@ -154,7 +171,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   String _recentLabel(AppLocalizations l10n, RecentSearch r) {
     if (r.category == null) return r.text;
     if (r.text.isEmpty) return r.category!.label(l10n);
-    return '${r.text} · ${r.category!.label(l10n)}';
+    return l10n.joinDot(r.text, r.category!.label(l10n));
   }
 }
 

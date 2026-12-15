@@ -93,9 +93,21 @@ export async function setFavoriteHandler(
     .collection("favorites")
     .doc(favoriteId(uid, input.type, input.targetId));
   const counterRef = firestore.collection("favorite_counts").doc(uid);
+  const profileRef = firestore.collection("users").doc(uid);
 
   await firestore.runTransaction(async (tx) => {
-    const [favorite, counter] = await Promise.all([tx.get(favoriteRef), tx.get(counterRef)]);
+    const [favorite, counter, profile] = await Promise.all([
+      tx.get(favoriteRef),
+      tx.get(counterRef),
+      tx.get(profileRef),
+    ]);
+    // Read again inside the transaction: an account deleted (or suspended)
+    // meanwhile makes this transaction retry and then fail, so no favorite
+    // is left behind for a user who no longer exists.
+    if (!profile.exists) throw new HttpsError("failed-precondition", "profile-required");
+    if (profile.get("isSuspended") === true) {
+      throw new HttpsError("permission-denied", "account-suspended");
+    }
     const count = Number(counter.get("count") ?? 0);
     if (input.saved) {
       if (favorite.exists) return;
@@ -109,6 +121,7 @@ export async function setFavoriteHandler(
         type: input.type,
         targetId: input.targetId,
         createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
       tx.set(counterRef, { count: count + 1 }, { merge: true });
     } else {

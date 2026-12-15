@@ -70,84 +70,97 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
         .firstOrNull;
     final String homeArea = ref.watch(homeAreaProvider);
 
-    return Column(
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
-          child: Column(
-            children: <Widget>[
-              if (widget.showSampleBanner) const SampleDataBanner(),
-              const SizedBox(height: 6),
-              Row(
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints outer) => Column(
+        children: <Widget>[
+          // Notes take at most a quarter of this view (they scroll with
+          // large text).
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: outer.maxHeight * 0.25),
+            child: SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
+              child: Column(
                 children: <Widget>[
-                  const Icon(Icons.info_outline, size: 16),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.mapSimpleNote,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                  if (widget.showSampleBanner) const SampleDataBanner(),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: <Widget>[
+                      const Icon(Icons.info_outline, size: 16),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          l10n.mapSimpleNote,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-        Expanded(
-          child: pins.isEmpty
-              ? EmptyView(icon: Icons.map_outlined, title: l10n.mapNoPlaces)
-              : LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints box) {
-                    final _Projection proj = _Projection.fit(<MapPoint>[
-                      for (final _PlacePin p in pins) p.place.point!,
-                    ], box.biggest);
-                    return ClipRect(
-                      child: Stack(
-                        children: <Widget>[
-                          Positioned.fill(
-                            child: InteractiveViewer(
-                              transformationController: _transform,
-                              maxScale: 8,
-                              child: CustomPaint(
-                                size: box.biggest,
-                                painter: _QatarPainter(
-                                  projection: proj,
-                                  scheme: Theme.of(context).colorScheme,
-                                  homeArea: AreaCentres.byId[homeArea],
+          Expanded(
+            child: pins.isEmpty
+                ? EmptyView(icon: Icons.map_outlined, title: l10n.mapNoPlaces)
+                : LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints box) {
+                      final _Projection proj = _Projection.fit(<MapPoint>[
+                        for (final _PlacePin p in pins) p.place.point!,
+                      ], box.biggest);
+                      return ClipRect(
+                        child: Stack(
+                          children: <Widget>[
+                            Positioned.fill(
+                              child: InteractiveViewer(
+                                transformationController: _transform,
+                                maxScale: 8,
+                                child: CustomPaint(
+                                  size: box.biggest,
+                                  painter: _QatarPainter(
+                                    projection: proj,
+                                    scheme: Theme.of(context).colorScheme,
+                                    homeArea: AreaCentres.byId[homeArea],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          AnimatedBuilder(
-                            animation: _transform,
-                            builder: (BuildContext context, _) => Stack(
-                              textDirection: TextDirection.ltr,
-                              children: <Widget>[
-                                for (final _PlacePin p in pins)
-                                  _pinWidget(
-                                    context,
-                                    p,
-                                    MatrixUtils.transformPoint(
-                                      _transform.value,
-                                      proj.offset(p.place.point!),
+                            AnimatedBuilder(
+                              animation: _transform,
+                              builder: (BuildContext context, _) => Stack(
+                                textDirection: TextDirection.ltr,
+                                children: <Widget>[
+                                  for (final _PlacePin p in pins)
+                                    _pinWidget(
+                                      context,
+                                      p,
+                                      MatrixUtils.transformPoint(
+                                        _transform.value,
+                                        proj.offset(p.place.point!),
+                                      ),
+                                      selected: p == selected,
+                                      locale: locale,
                                     ),
-                                    selected: p == selected,
-                                    locale: locale,
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-        ),
-        _SelectedPanel(
-          pin: selected,
-          onClose: () => setState(() => _selectedId = null),
-        ),
-      ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          // At most half of this view, so the map always keeps some room;
+          // with large text the panel scrolls.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: outer.maxHeight * 0.5),
+            child: _SelectedPanel(
+              pin: selected,
+              cardsHeight: outer.maxHeight * 0.35,
+              onClose: () => setState(() => _selectedId = null),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -161,10 +174,12 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
     const double size = 40;
+    // Tap area: 48 x 48 (accessibility minimum), the pin drawn at 40.
+    const double tap = 48;
     // A map is not mirrored in RTL: pins use physical left/top.
     return Positioned(
-      left: at.dx - size / 2,
-      top: at.dy - size,
+      left: at.dx - tap / 2,
+      top: at.dy - size - (tap - size) / 2,
       child: Semantics(
         button: true,
         selected: selected,
@@ -173,11 +188,11 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
         child: Tooltip(
           message: p.place.name.resolve(locale),
           child: InkResponse(
-            radius: size / 2,
+            radius: tap / 2,
             onTap: () => setState(() => _selectedId = p.place.id),
             child: SizedBox(
-              width: size,
-              height: size,
+              width: tap,
+              height: tap,
               child: Stack(
                 alignment: Alignment.center,
                 children: <Widget>[
@@ -209,9 +224,16 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
 }
 
 class _SelectedPanel extends StatelessWidget {
-  const _SelectedPanel({required this.pin, required this.onClose});
+  const _SelectedPanel({
+    required this.pin,
+    required this.cardsHeight,
+    required this.onClose,
+  });
 
   final _PlacePin? pin;
+
+  /// Most height for the row of cards.
+  final double cardsHeight;
   final VoidCallback onClose;
 
   @override
@@ -234,39 +256,53 @@ class _SelectedPanel extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            ListTile(
-              title: Text(
-                p.place.name.resolve(locale),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              subtitle: Text(l10n.mapTripsCount(p.trips.length)),
-              trailing: IconButton(
-                tooltip: l10n.close,
-                icon: const Icon(Icons.close),
-                onPressed: onClose,
-              ),
-            ),
-            SizedBox(
-              height: MediaQuery.textScalerOf(context)
-                  .scale(TripCard.rowHeight),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
-                itemCount: p.trips.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (BuildContext context, int i) => TripCard(
-                  trip: p.trips[i],
-                  width: math.min(300, MediaQuery.sizeOf(context).width - 48),
-                  onTap: () =>
-                      context.push(AppRoutes.tripDetails(p.trips[i].id)),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ListTile(
+                title: Text(
+                  p.place.name.resolve(locale),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text(l10n.mapTripsCount(p.trips.length)),
+                trailing: IconButton(
+                  tooltip: l10n.close,
+                  icon: const Icon(Icons.close),
+                  onPressed: onClose,
                 ),
               ),
-            ),
-          ],
+              SizedBox(
+                // Large text makes cards taller; a card taller than this
+                // scrolls inside its own space.
+                height: math.min(
+                  MediaQuery.textScalerOf(context).scale(TripCard.rowHeight),
+                  cardsHeight,
+                ),
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
+                  itemCount: p.trips.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (BuildContext context, int i) =>
+                      SingleChildScrollView(
+                        primary: false,
+                        child: TripCard(
+                          trip: p.trips[i],
+                          width: math.min(
+                            300,
+                            MediaQuery.sizeOf(context).width - 48,
+                          ),
+                          onTap: () => context.push(
+                            AppRoutes.tripDetails(p.trips[i].id),
+                          ),
+                        ),
+                      ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -276,6 +312,17 @@ class _SelectedPanel extends StatelessWidget {
 /// Equirectangular projection that fits a set of points into a box.
 class _Projection {
   _Projection(this._centre, this._scale, this._size);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Projection &&
+      other._centre.lat == _centre.lat &&
+      other._centre.lng == _centre.lng &&
+      other._scale == _scale &&
+      other._size == _size;
+
+  @override
+  int get hashCode => Object.hash(_centre.lat, _centre.lng, _scale, _size);
 
   factory _Projection.fit(List<MapPoint> points, Size size) {
     final double minLat = points.map((MapPoint p) => p.lat).reduce(math.min);
@@ -380,5 +427,7 @@ class _QatarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_QatarPainter old) =>
-      old.scheme != scheme || old.homeArea != homeArea;
+      old.scheme != scheme ||
+      old.homeArea != homeArea ||
+      old.projection != projection;
 }

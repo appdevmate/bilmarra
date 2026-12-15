@@ -38,7 +38,7 @@
   "navProfile": "Profile",
   "homeWelcome": "Where are you going today?",
   "homeSearchHint": "Search places, malls or shops",
-  "homeCurrentCity": "Current city",
+  "homeCurrentCity": "Your area",
   "cityDoha": "Doha",
   "homeNotifications": "Notifications",
   "homeCategories": "Categories",
@@ -128,7 +128,7 @@
       }
     }
   },
-  "newTraveler": "New",
+  "newTraveler": "New traveler",
   "verifiedLevel": "Verified level {level}",
   "@verifiedLevel": {
     "placeholders": {
@@ -746,5 +746,27 @@
         "type": "String"
       }
     }
-  }
+  },
+  "searchPlacesCappedNote": "Showing trips for the first {count} matching places. Type more to narrow it down.",
+  "@searchPlacesCappedNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "joinDot": "{first} · {second}",
+  "@joinDot": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "unfollowAction": "Unfollow",
+  "unsaveAction": "Remove from saved",
+  "placesLoadFailed": "Could not load places."
 }

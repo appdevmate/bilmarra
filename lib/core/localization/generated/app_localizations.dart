@@ -266,7 +266,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCurrentCity.
   ///
   /// In en, this message translates to:
-  /// **'Current city'**
+  /// **'Your area'**
   String get homeCurrentCity;
 
   /// No description provided for @cityDoha.
@@ -452,7 +452,7 @@ abstract class AppLocalizations {
   /// No description provided for @newTraveler.
   ///
   /// In en, this message translates to:
-  /// **'New'**
+  /// **'New traveler'**
   String get newTraveler;
 
   /// No description provided for @verifiedLevel.
@@ -2626,6 +2626,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From {area}'**
   String tripFromArea(String area);
+
+  /// No description provided for @searchPlacesCappedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing trips for the first {count} matching places. Type more to narrow it down.'**
+  String searchPlacesCappedNote(int count);
+
+  /// No description provided for @joinDot.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · {second}'**
+  String joinDot(String first, String second);
+
+  /// No description provided for @unfollowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow'**
+  String get unfollowAction;
+
+  /// No description provided for @unsaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get unsaveAction;
+
+  /// No description provided for @placesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load places.'**
+  String get placesLoadFailed;
 }
 
 class _AppLocalizationsDelegate

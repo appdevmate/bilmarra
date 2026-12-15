@@ -86,17 +86,21 @@ class TravelerAvatar extends ConsumerWidget {
     final String? url = signedIn && path != null
         ? ref.watch(photoUrlProvider(path)).value
         : null;
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: theme.colorScheme.primaryContainer,
-      foregroundImage: url == null ? null : NetworkImage(url),
-      child: Text(
-        traveler.isCurrentUser
-            ? l10n.travelerYou.characters.first
-            : traveler.initials,
-        style: TextStyle(
-          color: theme.colorScheme.onPrimaryContainer,
-          fontSize: radius * 0.75,
+    // The name is always shown next to the avatar: the initial is noise
+    // for screen readers.
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: theme.colorScheme.primaryContainer,
+        foregroundImage: url == null ? null : NetworkImage(url),
+        child: Text(
+          traveler.isCurrentUser
+              ? l10n.travelerYou.characters.first
+              : traveler.initials,
+          style: TextStyle(
+            color: theme.colorScheme.onPrimaryContainer,
+            fontSize: radius * 0.75,
+          ),
         ),
       ),
     );

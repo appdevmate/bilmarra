@@ -74,6 +74,13 @@ class _ReportTripSheetState extends ConsumerState<ReportTripSheet> {
           ReportFailure.unknown => l10n.errorGeneric,
         };
       });
+    } catch (e) {
+      debugPrint('Bilmarra report error: $e');
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = l10n.errorGeneric;
+      });
     }
   }
 

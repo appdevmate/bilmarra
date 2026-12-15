@@ -342,6 +342,23 @@ describe("trips (public read of visible trips)", () => {
     await assertFails(getDocs(query(collection(db("alice"), "trips"), limit(5))));
   });
 
+  it("a list that asks for hidden statuses is denied", async () => {
+    const trips = collection(db(), "trips");
+    await assertFails(getDocs(query(trips, where("status", "in", ["published", "draft"]), limit(20))));
+    await assertFails(getDocs(query(trips, where("status", "==", "draft"), limit(20))));
+    await assertFails(getDocs(query(collection(db("alice"), "trips"), where("status", "in", ["active", "cancelled"]), limit(5))));
+  });
+
+  it("the Home 'recently posted' query is allowed", async () => {
+    const q = query(
+      collection(db(), "trips"),
+      where("status", "in", ["published", "active"]),
+      orderBy("createdAt", "desc"),
+      limit(20),
+    );
+    await assertSucceeds(getDocs(q));
+  });
+
   it("a list over 20 or without a limit is denied", async () => {
     const visible = where("status", "in", ["published", "active"]);
     await assertFails(getDocs(query(collection(db(), "trips"), visible, limit(21))));
@@ -369,6 +386,8 @@ describe("places (read-only catalog)", () => {
     await assertFails(getDocs(collection(db(), "places")));
     await assertFails(setDoc(doc(db("alice"), "places/fake"), { category: "malls" }));
     await assertFails(updateDoc(doc(db("alice"), "places/villaggio"), { category: "other" }));
+    await assertFails(deleteDoc(doc(db("alice"), "places/villaggio")));
+    await assertFails(getDocs(query(collection(db(), "places"), limit(101))));
   });
 });
 
@@ -389,6 +408,9 @@ describe("favorites (owner reads; writes only through setFavorite)", () => {
     await assertFails(getDoc(doc(db("bob"), "favorites/alice_destination_villaggio")));
     await assertFails(getDocs(query(collection(db("bob"), "favorites"), where("uid", "==", "alice"))));
     await assertFails(getDoc(doc(db(), "favorites/alice_destination_villaggio")));
+    // A guest list, and an owner list without the uid filter, are denied.
+    await assertFails(getDocs(query(collection(db(), "favorites"), where("uid", "==", "alice"))));
+    await assertFails(getDocs(collection(db("alice"), "favorites")));
   });
 
   it("the app cannot write favorites directly", async () => {

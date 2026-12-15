@@ -146,8 +146,10 @@ class _Details extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      '${trip.category.label(l10n)} · '
-                      '${trip.destination.area.resolve(locale)}',
+                      l10n.joinDot(
+                        trip.category.label(l10n),
+                        trip.destination.area.resolve(locale),
+                      ),
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 8),

@@ -99,7 +99,7 @@ class _Body extends ConsumerWidget {
                   profile.ratingCount,
                 ),
               if (profile.city != null) l10n.area(profile.city!),
-            ].join(' · '),
+            ].reduce(l10n.joinDot),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium,
           ),

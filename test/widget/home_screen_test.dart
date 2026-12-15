@@ -106,16 +106,22 @@ void main() {
     expect(find.byType(TripCard), findsWidgets);
   });
 
-  testWidgets('home has no layout overflow with large text in Arabic', (
-    WidgetTester tester,
-  ) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await pumpBilmarraApp(tester, localeCode: 'ar');
-    await passSplash(tester);
-    expect(find.text('وين رايح اليوم؟'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  for (final bool signedIn in <bool>[false, true]) {
+    testWidgets('home has no layout overflow at 200% text in Arabic '
+        '(${signedIn ? 'signed in' : 'guest'})', (WidgetTester tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpBilmarraApp(tester, localeCode: 'ar', signedIn: signedIn);
+      await passSplash(tester);
+      expect(find.text('وين رايح اليوم؟'), findsOneWidget);
+      // Scroll through every section; any overflow throws.
+      for (int i = 0; i < 8; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
 
   testWidgets('home shows the empty state when there are no trips', (
     WidgetTester tester,

@@ -97,7 +97,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeSearchHint => 'ابحث عن أماكن، مولات أو محلات';
 
   @override
-  String get homeCurrentCity => 'المدينة الحالية';
+  String get homeCurrentCity => 'منطقتك';
 
   @override
   String get cityDoha => 'الدوحة';
@@ -168,12 +168,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String tripDeparts(String time) {
-    return 'يطلع $time';
+    return 'الطلعة $time';
   }
 
   @override
   String tripReturns(String time) {
-    return 'يرجع $time';
+    return 'الرجعة $time';
   }
 
   @override
@@ -207,7 +207,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get newTraveler => 'جديد';
+  String get newTraveler => 'مسافر جديد';
 
   @override
   String verifiedLevel(int level) {
@@ -1046,7 +1046,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'الطلبات تفتح في التحديث القادم. ستقدر تطلب من هذا المسافر يجيب غرضك وتتفقون على الأجرة في المحادثة.';
 
   @override
-  String get askToBring => 'اطلب منه يجيبلك';
+  String get askToBring => 'اطلب توصيل غرضك';
 
   @override
   String get availabilityAccepting => 'يستقبل طلبات';
@@ -1067,7 +1067,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get close => 'إغلاق';
 
   @override
-  String get detailsCapacity => 'ماذا يقدر يحمل';
+  String get detailsCapacity => 'وش يقدر يشيل';
 
   @override
   String get detailsDelivery => 'طريقة التسليم';
@@ -1081,7 +1081,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get detailsLocationPrivacy =>
-      'نعرض المنطقة التقريبية فقط. لا نشارك موقع المسافر الدقيق أبداً.';
+      'نعرض المنطقة التقريبية فقط. لا نشارك موقع المسافر الدقيق أبدًا.';
 
   @override
   String get detailsNotes => 'ملاحظات';
@@ -1094,10 +1094,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get detailsTraveler => 'المسافر';
 
   @override
-  String get detailsTripClosed => 'هذه الرحلة مغلقة';
+  String get detailsTripClosed => 'هذي الرحلة مغلقة';
 
   @override
-  String get detailsTripFull => 'هذه الرحلة مكتملة';
+  String get detailsTripFull => 'هذي الرحلة مكتملة';
 
   @override
   String get detailsWhen => 'متى';
@@ -1106,7 +1106,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get detailsWhere => 'وين';
 
   @override
-  String get detailsYourTrip => 'هذه رحلتك';
+  String get detailsYourTrip => 'هذي رحلتك';
 
   @override
   String get favoritesDestinations => 'الأماكن';
@@ -1115,7 +1115,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get favoritesLimit => 'تقدر تحفظ 100 مفضلة كحد أقصى. احذف وحدة أولاً.';
 
   @override
-  String get favoritesNoDestinations => 'ما في أماكن محفوظة بعد.';
+  String get favoritesNoDestinations => 'ما فيه أماكن محفوظة بعد.';
 
   @override
   String get favoritesNoDestinationsHint =>
@@ -1226,7 +1226,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loadMoreFailed => 'ما قدرنا نحمّل رحلات أكثر.';
 
   @override
-  String get mapNoPlaces => 'ما في رحلات نعرضها على الخريطة.';
+  String get mapNoPlaces => 'ما فيه رحلات نعرضها على الخريطة.';
 
   @override
   String get mapSimpleNote =>
@@ -1242,10 +1242,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ok => 'حسناً';
 
   @override
-  String get reportAlready => 'سبق وبلّغت عن هذه الرحلة. شكراً لك.';
+  String get reportAlready => 'سبق وبلّغت عن هذي الرحلة. شكرًا لك.';
 
   @override
-  String get reportChooseReason => 'اختر سبب.';
+  String get reportChooseReason => 'اختر السبب.';
 
   @override
   String get reportNoteLabel => 'تفاصيل إضافية (اختياري)';
@@ -1278,7 +1278,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reportTripBody => 'قل لنا وش المشكلة. المسافر ما بيعرف مين بلّغ.';
 
   @override
-  String get reportTripTitle => 'بلّغ عن هذه الرحلة';
+  String get reportTripTitle => 'بلّغ عن هذي الرحلة';
 
   @override
   String get saveDestination => 'احفظ المكان';
@@ -1290,14 +1290,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchClearText => 'مسح النص';
 
   @override
-  String get searchNoPlaces => 'ما في أماكن مطابقة';
+  String get searchNoPlaces => 'ما فيه أماكن مطابقة';
 
   @override
   String get searchNoPlacesHint =>
       'جرّب كتابة ثانية، أو ابحث عن المكان بالعربي أو الإنجليزي.';
 
   @override
-  String get searchNoResults => 'ما في رحلات مطابقة';
+  String get searchNoResults => 'ما فيه رحلات مطابقة';
 
   @override
   String get searchNoResultsHint => 'جرّب فلاتر أقل أو مكان ثاني.';
@@ -1318,7 +1318,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchTitle => 'بحث';
 
   @override
-  String get sectionForYou => 'لك';
+  String get sectionForYou => 'مختارة لك';
 
   @override
   String get sectionForYouHint =>
@@ -1346,7 +1346,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sortTitle => 'ترتيب';
 
   @override
-  String get travelerNoTrips => 'ما في رحلات قادمة.';
+  String get travelerNoTrips => 'ما فيه رحلات قادمة.';
 
   @override
   String get travelerNotFound => 'هذا الملف غير متاح.';
@@ -1361,7 +1361,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripDetailsTitle => 'تفاصيل الرحلة';
 
   @override
-  String get tripNotFound => 'هذه الرحلة غير متاحة.';
+  String get tripNotFound => 'هذي الرحلة غير متاحة.';
 
   @override
   String get tripNotFoundHint => 'يمكن انتهت أو انحذفت.';
@@ -1390,7 +1390,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String filterRatingAtLeast(int rating) {
-    return '$rating+ نجوم';
+    return '$rating نجوم أو أكثر';
   }
 
   @override
@@ -1450,7 +1450,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String searchNoPlaceTrips(String query) {
-    return 'ما في مكان يطابق \"$query\"';
+    return 'ما فيه مكان يطابق \"$query\"';
   }
 
   @override
@@ -1472,4 +1472,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String tripFromArea(String area) {
     return 'من $area';
   }
+
+  @override
+  String searchPlacesCappedNote(int count) {
+    return 'نعرض رحلات أول $count مكان مطابق. اكتب أكثر عشان تضيّق البحث.';
+  }
+
+  @override
+  String joinDot(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String get unfollowAction => 'إلغاء المتابعة';
+
+  @override
+  String get unsaveAction => 'إزالة من المحفوظات';
+
+  @override
+  String get placesLoadFailed => 'ما قدرنا نحمّل الأماكن.';
 }

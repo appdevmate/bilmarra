@@ -124,7 +124,13 @@ class TripCard extends ConsumerWidget {
         ),
       ),
     );
-    return width == null ? card : SizedBox(width: width, child: card);
+    // In a horizontal row the card keeps its own height, at the top.
+    return width == null
+        ? card
+        : SizedBox(
+            width: width,
+            child: Align(alignment: AlignmentDirectional.topStart, child: card),
+          );
   }
 }
 

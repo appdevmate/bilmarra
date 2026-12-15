@@ -100,7 +100,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSearchHint => 'Search places, malls or shops';
 
   @override
-  String get homeCurrentCity => 'Current city';
+  String get homeCurrentCity => 'Your area';
 
   @override
   String get cityDoha => 'Doha';
@@ -210,7 +210,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get newTraveler => 'New';
+  String get newTraveler => 'New traveler';
 
   @override
   String verifiedLevel(int level) {
@@ -1462,4 +1462,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String tripFromArea(String area) {
     return 'From $area';
   }
+
+  @override
+  String searchPlacesCappedNote(int count) {
+    return 'Showing trips for the first $count matching places. Type more to narrow it down.';
+  }
+
+  @override
+  String joinDot(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String get unfollowAction => 'Unfollow';
+
+  @override
+  String get unsaveAction => 'Remove from saved';
+
+  @override
+  String get placesLoadFailed => 'Could not load places.';
 }

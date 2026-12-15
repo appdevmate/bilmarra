@@ -44,13 +44,46 @@ final areasProvider = FutureProvider<List<Area>>(
   (ref) => ref.watch(tripRepositoryProvider).fetchAreas(),
 );
 
-/// Home screen trips: one small query of its own (not the Trips tab state).
-final homeTripsProvider = FutureProvider<List<Trip>>((ref) async {
-  final TripPage page = await ref
-      .watch(tripRepositoryProvider)
-      .searchTrips(const TripServerFilter());
-  return page.trips;
+/// Home screen trips (not the Trips tab state). Three small queries, run
+/// together: ending soonest, recently posted, and starting from the chosen
+/// area. Each is at most 20 trips (ADR 0006). Loads again when the user
+/// signs in or out, so "You" labels stay right.
+final homeTripsProvider = FutureProvider<HomeTrips>((ref) async {
+  ref.watch(currentUidProvider);
+  final String areaId = ref.watch(homeAreaProvider);
+  final TripRepository repo = ref.watch(tripRepositoryProvider);
+  final List<Object> results = await Future.wait<Object>(<Future<Object>>[
+    repo.searchTrips(const TripServerFilter()),
+    repo.newestTrips(),
+    repo.searchTrips(TripServerFilter(areaId: areaId)),
+  ]);
+  return HomeTrips(
+    soonest: (results[0] as TripPage).trips,
+    newest: results[1] as List<Trip>,
+    fromArea: (results[2] as TripPage).trips,
+  );
 });
+
+/// The three Home queries. [all] has each trip once.
+class HomeTrips {
+  const HomeTrips({
+    required this.soonest,
+    required this.newest,
+    required this.fromArea,
+  });
+
+  final List<Trip> soonest;
+  final List<Trip> newest;
+  final List<Trip> fromArea;
+
+  List<Trip> get all {
+    final Set<String> seen = <String>{};
+    return <Trip>[
+      for (final Trip t in <Trip>[...soonest, ...fromArea, ...newest])
+        if (seen.add(t.id)) t,
+    ];
+  }
+}
 
 /// One trip for the details page. Null: not found or no longer visible.
 final tripDetailsProvider = FutureProvider.autoDispose.family<Trip?, String>(
@@ -91,6 +124,12 @@ class HomeAreaController extends Notifier<String> {
   Future<void> choose(QatarArea area) async {
     state = area.id;
     await ref.read(sharedPreferencesProvider).setString(prefKey, area.id);
+  }
+
+  /// Forgets the chosen area (sign-out). Back to the default.
+  Future<void> reset() async {
+    await ref.read(sharedPreferencesProvider).remove(prefKey);
+    ref.invalidateSelf();
   }
 }
 
@@ -138,10 +177,13 @@ final recentSearchesProvider =
 
 /// Home screen groupings (SPEC section 7). Pure: unit tested.
 class HomeSections {
+  /// [trips]: every trip Home loaded. [newest]: the "recently posted"
+  /// query, when it ran (else [trips] sorted by posting time).
   HomeSections.from(
     List<Trip> trips,
     DateTime now, {
     required String areaId,
+    List<Trip>? newest,
     this.forYou = const <Trip>[],
   }) : nearYou = _nearYou(trips, now, areaId),
        today =
@@ -154,7 +196,7 @@ class HomeSections {
                .toList()
              ..sort((Trip a, Trip b) => a.departureAt.compareTo(b.departureAt)),
        recent =
-           (List<Trip>.of(trips)
+           (List<Trip>.of(newest ?? trips)
                  ..sort((Trip a, Trip b) => b.createdAt.compareTo(a.createdAt)))
                .take(_rowMax)
                .toList(),
@@ -168,7 +210,8 @@ class HomeSections {
   final List<Trip> recent;
   final List<Place> popularDestinations;
 
-  bool get isEmpty => recent.isEmpty;
+  bool get isEmpty =>
+      recent.isEmpty && nearYou.isEmpty && today.isEmpty && forYou.isEmpty;
 
   /// Accepting trips from the user's area first, then by distance from the
   /// area centre to the destination (approximate).

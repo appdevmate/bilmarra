@@ -5,7 +5,10 @@ import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_report.dart';
 import 'package:bilmarra/features/trips/presentation/details/trip_details_screen.dart';
+import 'package:bilmarra/features/trips/application/trip_search_controller.dart';
+import 'package:bilmarra/features/trips/domain/trip_query.dart';
 import 'package:bilmarra/features/trips/presentation/map/trip_map_view.dart';
+import 'package:bilmarra/features/trips/presentation/trips_screen.dart';
 import 'package:bilmarra/features/trips/presentation/widgets/trip_card.dart';
 import 'package:bilmarra/features/authentication/presentation/sign_in_screen.dart';
 import 'package:bilmarra/features/travelers/presentation/traveler_profile_screen.dart';
@@ -126,6 +129,17 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -20000));
       await tester.pumpAndSettle();
       expect(find.text('Load more'), findsNothing);
+      // Every trip once: read the list's state, not the (lazy) widgets.
+      final ProviderContainer c = ProviderScope.containerOf(
+        tester.element(find.byType(TripsScreen)),
+      );
+      final List<String> ids = c
+          .read(tripSearchProvider(const TripQuery()))
+          .trips
+          .map((Trip t) => t.id)
+          .toList();
+      expect(ids, hasLength(30));
+      expect(ids.toSet(), hasLength(30));
     });
 
     testWidgets('a capped sort says so', (WidgetTester tester) async {
@@ -191,6 +205,24 @@ void main() {
       expect(find.byType(TripMapView), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('map panel in Arabic at 2x text: pin selected, no overflow', (
+      WidgetTester tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpBilmarraApp(tester, localeCode: 'ar');
+      await passSplash(tester);
+      await go(tester, '/trips?view=map');
+      await tester.tap(find.bySemanticsLabel(RegExp('فيلاجيو')).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(TripCard), findsWidgets);
+      expect(tester.takeException(), isNull);
+      expect(
+        Directionality.of(tester.element(find.byType(TripMapView))),
+        TextDirection.rtl,
+      );
+    });
   });
 
   group('trip details', () {
@@ -253,23 +285,77 @@ void main() {
       expect(find.text('This trip is not available.'), findsOneWidget);
     });
 
-    testWidgets('no phone or email is shown anywhere on details', (
+    // All text on screen, including rich text and semantics-free spans.
+    List<String> allText(WidgetTester tester) => <String>[
+      for (final Text t in tester.widgetList<Text>(find.byType(Text)))
+        t.data ?? t.textSpan?.toPlainText() ?? '',
+      for (final RichText r in tester.widgetList<RichText>(
+        find.byType(RichText),
+      ))
+        r.text.toPlainText(),
+    ];
+
+    void expectNoContactDetails(WidgetTester tester) {
+      for (final String t in allText(tester)) {
+        final String digits = t.replaceAll(RegExp(r'[\s\-+()]'), '');
+        expect(RegExp(r'[0-9٠-٩]{8,}').hasMatch(digits), isFalse, reason: t);
+        expect(t.contains('@'), isFalse, reason: t);
+        // No coordinates (lat, lng) either.
+        expect(RegExp(r'\d{2}\.\d{3,}').hasMatch(t), isFalse, reason: t);
+      }
+    }
+
+    for (final bool signedIn in <bool>[false, true]) {
+      testWidgets('no phone, email or coordinates on details '
+          '(${signedIn ? 'signed in' : 'guest'})', (WidgetTester tester) async {
+        await pumpBilmarraApp(tester, signedIn: signedIn);
+        await passSplash(tester);
+        await go(tester, '/trips/sample_trip_1');
+        expectNoContactDetails(tester);
+        await scrollTo(tester, find.textContaining('does not handle money'));
+        expectNoContactDetails(tester);
+      });
+    }
+
+    testWidgets('guests see the hour, signed-in users the exact minutes', (
       WidgetTester tester,
     ) async {
-      await pumpBilmarraApp(tester, signedIn: true);
+      // Leaves at 12:40 -> guests see "about 1:00 PM".
+      final SampleTripRepository repo = SampleTripRepository(
+        clock: () => kTestNow,
+        trips: <Trip>[
+          buildTrip(
+            now: kTestNow,
+            id: 'odd',
+            departsIn: const Duration(hours: 2, minutes: 40),
+          ),
+        ],
+      );
+      await pumpBilmarraApp(tester, repository: repo);
       await passSplash(tester);
-      await go(tester, '/trips/sample_trip_1');
-      final Iterable<String> texts = tester
-          .widgetList<Text>(find.byType(Text))
-          .map((Text t) => t.data ?? '');
-      for (final String t in texts) {
-        expect(
-          RegExp(r'[0-9]{8,}').hasMatch(t.replaceAll(' ', '')),
-          isFalse,
-          reason: t,
-        );
-        expect(t.contains('@'), isFalse, reason: t);
-      }
+      await go(tester, '/trips/odd');
+      expect(find.textContaining('12:40'), findsNothing);
+      expect(find.textContaining(RegExp(r'about .*1:00')), findsWidgets);
+    });
+
+    testWidgets('signed-in users see the exact minutes', (
+      WidgetTester tester,
+    ) async {
+      final SampleTripRepository repo = SampleTripRepository(
+        clock: () => kTestNow,
+        trips: <Trip>[
+          buildTrip(
+            now: kTestNow,
+            id: 'odd',
+            departsIn: const Duration(hours: 2, minutes: 40),
+          ),
+        ],
+      );
+      await pumpBilmarraApp(tester, repository: repo, signedIn: true);
+      await passSplash(tester);
+      await go(tester, '/trips/odd');
+      expect(find.textContaining('12:40'), findsWidgets);
+      expect(find.textContaining(RegExp(r'about .*1:00')), findsNothing);
     });
 
     testWidgets(
@@ -369,7 +455,7 @@ void main() {
         Directionality.of(tester.element(find.byType(TripDetailsScreen))),
         TextDirection.rtl,
       );
-      expect(find.text('اطلب منه يجيبلك'), findsOneWidget);
+      expect(find.text('اطلب توصيل غرضك'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -416,6 +502,7 @@ void main() {
       expect(find.text('Upcoming trips'), findsOneWidget);
       expect(find.byType(TripCard), findsWidgets);
       expect(find.textContaining('@'), findsNothing);
+      expect(find.textContaining(RegExp(r'[0-9]{8,}')), findsNothing);
     });
   });
 

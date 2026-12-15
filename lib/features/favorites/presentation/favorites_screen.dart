@@ -81,12 +81,21 @@ class _TravelerTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final PublicProfile? p = ref.watch(travelerProfileProvider(uid)).value;
-    final String name = p?.displayName ?? l10n.loading;
+    final AsyncValue<PublicProfile?> profile = ref.watch(
+      travelerProfileProvider(uid),
+    );
+    final PublicProfile? p = profile.value;
+    // A deleted, suspended or unreadable profile: say so, never "Loading"
+    // for ever. The user can still unfollow.
+    final bool unavailable =
+        (profile.hasValue && p == null) ||
+        (profile.hasError && !profile.isLoading);
+    final String name =
+        p?.displayName ?? (unavailable ? l10n.travelerNotFound : l10n.loading);
     return ListTile(
       leading: ProfileAvatar(name: name, photoPath: p?.photoPath, radius: 20),
       title: Text(name),
-      onTap: () => context.push(AppRoutes.traveler(uid)),
+      onTap: unavailable ? null : () => context.push(AppRoutes.traveler(uid)),
       trailing: FavoriteButton(
         type: FavoriteType.traveler,
         targetId: uid,
@@ -114,6 +123,13 @@ class _Destinations extends ConsumerWidget {
       );
     }
     return switch (ref.watch(placesProvider)) {
+      AsyncData(:final List<Place> value)
+          when !value.any((Place p) => ids.contains(p.id)) =>
+        EmptyView(
+          icon: Icons.bookmark_border,
+          title: l10n.favoritesNoDestinations,
+          message: l10n.favoritesNoDestinationsHint,
+        ),
       AsyncData(:final List<Place> value) => ListView(
         children: <Widget>[
           for (final Place p in value.where((Place p) => ids.contains(p.id)))

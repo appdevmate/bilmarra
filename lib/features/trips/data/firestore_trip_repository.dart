@@ -8,6 +8,7 @@ import '../domain/trip.dart';
 import '../domain/trip_draft.dart';
 import '../domain/trip_enums.dart';
 import '../domain/trip_query.dart';
+import 'chunk_merge.dart';
 import 'sample_data.dart';
 import 'sample_trip_repository.dart';
 import 'trip_repository.dart';
@@ -58,31 +59,10 @@ class FirestoreTripRepository implements TripRepository {
       return const TripPage(trips: <Trip>[]);
     }
 
-    // More place ids than one query allows: two queries, merged, no paging.
+    // More place ids than one query allows: one query per chunk of ids,
+    // merged in order. The cursor keeps each chunk's own position.
     if (placeIds != null && placeIds.length > TripRepository.placeIdsPerQuery) {
-      final List<String> ids = placeIds
-          .take(TripRepository.maxPlaceIds)
-          .toList();
-      final List<List<Trip>> chunks = await Future.wait(<Future<List<Trip>>>[
-        for (int i = 0; i < ids.length; i += TripRepository.placeIdsPerQuery)
-          _run(
-            _visibleQuery()
-                .where(
-                  'destination.placeId',
-                  whereIn: ids.sublist(
-                    i,
-                    (i + TripRepository.placeIdsPerQuery).clamp(0, ids.length),
-                  ),
-                )
-                .orderBy('expectedReturnAt')
-                .limit(pageLimit),
-          ).then((QuerySnapshot<Map<String, dynamic>> s) => _parseAll(s.docs)),
-      ]);
-      final List<Trip> merged = <Trip>[for (final List<Trip> c in chunks) ...c]
-        ..sort(
-          (Trip a, Trip b) => a.expectedReturnAt.compareTo(b.expectedReturnAt),
-        );
-      return TripPage(trips: merged.take(pageLimit).toList());
+      return _searchChunked(placeIds, filter, after, pageLimit);
     }
 
     Query<Map<String, dynamic>> q = _visibleQuery();
@@ -107,6 +87,96 @@ class FirestoreTripRepository implements TripRepository {
     );
   }
 
+  Future<TripPage> _searchChunked(
+    List<String> placeIds,
+    TripServerFilter filter,
+    TripCursor? after,
+    int pageLimit,
+  ) async {
+    final Object? token = after?.token;
+    final List<_ChunkCursor> cursors = token is List<_ChunkCursor>
+        ? token
+        : <_ChunkCursor>[
+            for (
+              int i = 0;
+              i < placeIds.length && i < TripRepository.maxPlaceIds;
+              i += TripRepository.placeIdsPerQuery
+            )
+              _ChunkCursor(
+                placeIds.sublist(
+                  i,
+                  (i + TripRepository.placeIdsPerQuery).clamp(
+                    0,
+                    placeIds.length.clamp(0, TripRepository.maxPlaceIds),
+                  ),
+                ),
+              ),
+          ];
+    final List<List<QueryDocumentSnapshot<Map<String, dynamic>>>> fetched =
+        await Future.wait(
+          <Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>>>[
+            for (final _ChunkCursor c in cursors)
+              if (c.done)
+                Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>>.value(
+                  const <QueryDocumentSnapshot<Map<String, dynamic>>>[],
+                )
+              else
+                _run(_chunkQuery(c, pageLimit))
+                    .then((QuerySnapshot<Map<String, dynamic>> s) => s.docs),
+          ],
+        );
+    final ChunkMerge<QueryDocumentSnapshot<Map<String, dynamic>>> merged =
+        mergeSortedChunks(fetched, pageLimit, _compareDocs);
+    final List<_ChunkCursor> next = <_ChunkCursor>[
+      for (int i = 0; i < cursors.length; i++)
+        cursors[i].done
+            ? cursors[i]
+            : _ChunkCursor(
+                cursors[i].ids,
+                after: merged.takenPerChunk[i] > 0
+                    ? fetched[i][merged.takenPerChunk[i] - 1]
+                    : cursors[i].after,
+                done: !chunkHasMore(
+                  fetched: fetched[i].length,
+                  taken: merged.takenPerChunk[i],
+                  fetchLimit: pageLimit,
+                ),
+              ),
+    ];
+    final List<Trip> trips = _parseAll(merged.items);
+    if (after == null) trips.insertAll(0, _localMatching(filter));
+    return TripPage(
+      trips: trips,
+      next: next.every((_ChunkCursor c) => c.done)
+          ? null
+          : TripCursor(List<_ChunkCursor>.unmodifiable(next)),
+    );
+  }
+
+  Query<Map<String, dynamic>> _chunkQuery(_ChunkCursor c, int pageLimit) {
+    Query<Map<String, dynamic>> q = _visibleQuery()
+        .where('destination.placeId', whereIn: c.ids)
+        .orderBy('expectedReturnAt')
+        .limit(pageLimit);
+    final DocumentSnapshot<Map<String, dynamic>>? after = c.after;
+    if (after != null) q = q.startAfterDocument(after);
+    return q;
+  }
+
+  /// Firestore's order for `orderBy('expectedReturnAt')`: then document id.
+  static int _compareDocs(
+    QueryDocumentSnapshot<Map<String, dynamic>> a,
+    QueryDocumentSnapshot<Map<String, dynamic>> b,
+  ) {
+    final Object? ta = a.data()['expectedReturnAt'];
+    final Object? tb = b.data()['expectedReturnAt'];
+    if (ta is Timestamp && tb is Timestamp) {
+      final int byTime = ta.compareTo(tb);
+      if (byTime != 0) return byTime;
+    }
+    return a.id.compareTo(b.id);
+  }
+
   Future<QuerySnapshot<Map<String, dynamic>>> _run(
     Query<Map<String, dynamic>> q,
   ) => q.get();
@@ -129,6 +199,23 @@ class FirestoreTripRepository implements TripRepository {
       if (t != null && !t.isInternational) out.add(t);
     }
     return out;
+  }
+
+  @override
+  Future<List<Trip>> newestTrips() async {
+    // Ordered by createdAt, so the "not over yet" check runs here, on the
+    // device (index: status + createdAt desc).
+    final QuerySnapshot<Map<String, dynamic>> snap = await _trips
+        .where('status', whereIn: _visibleStatuses)
+        .orderBy('createdAt', descending: true)
+        .limit(TripRepository.pageSize)
+        .get();
+    final DateTime now = _clock();
+    return <Trip>[
+      ..._local.where((Trip t) => t.expectedReturnAt.isAfter(now)),
+      ..._parseAll(snap.docs)
+          .where((Trip t) => t.expectedReturnAt.isAfter(now)),
+    ];
   }
 
   @override
@@ -188,6 +275,15 @@ class FirestoreTripRepository implements TripRepository {
     _local.insert(0, trip);
     return trip;
   }
+}
+
+/// One chunk's position in a chunked place search.
+class _ChunkCursor {
+  const _ChunkCursor(this.ids, {this.after, this.done = false});
+
+  final List<String> ids;
+  final DocumentSnapshot<Map<String, dynamic>>? after;
+  final bool done;
 }
 
 // ---------- mapping (pure functions, unit tested) ----------

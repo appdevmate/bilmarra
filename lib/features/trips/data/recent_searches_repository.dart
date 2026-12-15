@@ -1,34 +1,20 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/recent_search.dart';
 import '../domain/trip_enums.dart';
 
-/// One past search: the text and/or a category.
-class RecentSearch {
-  const RecentSearch({this.text = '', this.category});
+export '../domain/recent_search.dart';
 
-  final String text;
-  final TripCategory? category;
+String _encode(RecentSearch e) => '${e.category?.name ?? ''}|${e.text}';
 
-  String _encode() => '${category?.name ?? ''}|$text';
-
-  static RecentSearch? _decode(String raw) {
-    final int bar = raw.indexOf('|');
-    if (bar < 0) return null;
-    final String text = raw.substring(bar + 1);
-    final TripCategory? category = TripCategory.values
-        .asNameMap()[raw.substring(0, bar)];
-    if (text.trim().isEmpty && category == null) return null;
-    return RecentSearch(text: text, category: category);
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is RecentSearch &&
-      other.text.trim().toLowerCase() == text.trim().toLowerCase() &&
-      other.category == category;
-
-  @override
-  int get hashCode => Object.hash(text.trim().toLowerCase(), category);
+RecentSearch? _decode(String raw) {
+  final int bar = raw.indexOf('|');
+  if (bar < 0) return null;
+  final String text = raw.substring(bar + 1);
+  final TripCategory? category = TripCategory.values
+      .asNameMap()[raw.substring(0, bar)];
+  if (text.trim().isEmpty && category == null) return null;
+  return RecentSearch(text: text, category: category);
 }
 
 /// Recent searches, kept ON THIS DEVICE ONLY (never sent to the backend
@@ -53,7 +39,7 @@ class PrefsRecentSearchesRepository implements RecentSearchesRepository {
   @override
   List<RecentSearch> load() => <RecentSearch>[
     for (final String raw in _prefs.getStringList(key) ?? const <String>[])
-      ?RecentSearch._decode(raw),
+      ?_decode(raw),
   ].take(RecentSearchesRepository.maxEntries).toList();
 
   @override
@@ -62,7 +48,7 @@ class PrefsRecentSearchesRepository implements RecentSearchesRepository {
         for (final RecentSearch e in entries.take(
           RecentSearchesRepository.maxEntries,
         ))
-          e._encode(),
+          _encode(e),
       ]);
 
   @override

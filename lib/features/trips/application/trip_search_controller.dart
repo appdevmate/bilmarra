@@ -23,6 +23,8 @@ class TripSearchState {
     this.loadMoreFailed = false,
     this.windowCapped = false,
     this.noPlaceMatch = false,
+    this.placesCapped = false,
+    this.refreshing = false,
   });
 
   /// Filtered and sorted.
@@ -46,6 +48,13 @@ class TripSearchState {
   /// The search text matched no place.
   final bool noPlaceMatch;
 
+  /// The search text matched more than [TripRepository.maxPlaceIds]
+  /// places; only the first ones are searched. The screen says so.
+  final bool placesCapped;
+
+  /// Pull-to-refresh is running: the current [trips] stay on screen.
+  final bool refreshing;
+
   TripSearchState copyWith({
     List<Trip>? trips,
     bool? loading,
@@ -55,6 +64,8 @@ class TripSearchState {
     bool? loadMoreFailed,
     bool? windowCapped,
     bool? noPlaceMatch,
+    bool? placesCapped,
+    bool? refreshing,
   }) => TripSearchState(
     trips: trips ?? this.trips,
     loading: loading ?? this.loading,
@@ -64,6 +75,8 @@ class TripSearchState {
     loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
     windowCapped: windowCapped ?? this.windowCapped,
     noPlaceMatch: noPlaceMatch ?? this.noPlaceMatch,
+    placesCapped: placesCapped ?? this.placesCapped,
+    refreshing: refreshing ?? this.refreshing,
   );
 }
 
@@ -82,12 +95,16 @@ class TripSearchController extends Notifier<TripSearchState> {
   static const int maxFetchesPerAction = 3;
   static const int sortWindow = 100;
 
+  /// Most matching places searched (see [TripSearchState.placesCapped]).
+  static const int maxPlaces = TripRepository.maxPlaceIds;
+
   final List<Trip> _raw = <Trip>[];
   final Set<String> _seen = <String>{};
   TripCursor? _cursor;
   bool _exhausted = false;
   TripServerFilter? _filter;
   Set<String>? _placeIds;
+  bool _placesCapped = false;
   int _generation = 0;
 
   bool get _serverSorted => query.sort == TripSort.endingSoonest;
@@ -95,15 +112,26 @@ class TripSearchController extends Notifier<TripSearchState> {
   @override
   TripSearchState build() {
     final int generation = ++_generation;
+    // The chosen home area changes the "nearest" order and distances.
+    ref.listen<String>(homeAreaProvider, (_, _) {
+      if (!state.loading && !state.refreshing && state.error == null) {
+        state = _view().copyWith(loadMoreFailed: state.loadMoreFailed);
+      }
+    });
     scheduleMicrotask(() => _loadFirst(generation));
     return const TripSearchState();
   }
 
   bool _stale(int generation) => !ref.mounted || generation != _generation;
 
+  /// Loads again from the first page. Trips already shown stay on screen
+  /// while it runs (pull-to-refresh); a first load or an error shows the
+  /// full-screen loading view.
   Future<void> refresh() async {
     final int generation = ++_generation;
-    state = const TripSearchState();
+    state = state.trips.isEmpty || state.error != null
+        ? const TripSearchState()
+        : state.copyWith(refreshing: true, loadMoreFailed: false);
     await _loadFirst(generation);
   }
 
@@ -114,6 +142,7 @@ class TripSearchController extends Notifier<TripSearchState> {
     _exhausted = false;
     try {
       _placeIds = null;
+      _placesCapped = false;
       if (query.text.trim().isNotEmpty) {
         final List<Place> places = await ref.read(placesProvider.future);
         final List<Place> matched = PlaceSearch.match(places, query.text);
@@ -122,6 +151,7 @@ class TripSearchController extends Notifier<TripSearchState> {
           state = const TripSearchState(loading: false, noPlaceMatch: true);
           return;
         }
+        _placesCapped = matched.length > TripRepository.maxPlaceIds;
         _placeIds = <String>{
           for (final Place p in matched.take(TripRepository.maxPlaceIds)) p.id,
         };
@@ -137,9 +167,12 @@ class TripSearchController extends Notifier<TripSearchState> {
     }
   }
 
-  /// Loads the next page (infinite scroll or "Load more").
-  Future<void> loadMore() async {
+  /// Loads the next page. Infinite scroll passes [retry] false, so a failed
+  /// page is not fetched again on every scroll; the "Try again" button
+  /// passes true.
+  Future<void> loadMore({bool retry = false}) async {
     if (state.loading || state.loadingMore || !state.hasMore) return;
+    if (state.loadMoreFailed && !retry) return;
     final int generation = _generation;
     state = state.copyWith(loadingMore: true, loadMoreFailed: false);
     try {
@@ -196,6 +229,7 @@ class TripSearchController extends Notifier<TripSearchState> {
       loading: false,
       hasMore: _serverSorted && !_exhausted,
       windowCapped: !_serverSorted && !_exhausted,
+      placesCapped: _placesCapped,
     );
   }
 }

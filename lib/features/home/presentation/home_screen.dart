@@ -14,7 +14,7 @@ import '../../profile/domain/qatar_area.dart';
 import '../../profile/domain/user_profile.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../../trips/application/trips_providers.dart';
-import '../../trips/data/recent_searches_repository.dart';
+import '../../trips/domain/recent_search.dart';
 import '../../trips/domain/place.dart';
 import '../../trips/domain/recommendations.dart';
 import '../../trips/domain/trip.dart';
@@ -50,7 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<List<Trip>> trips = ref.watch(homeTripsProvider);
+    final AsyncValue<HomeTrips> trips = ref.watch(homeTripsProvider);
     return Scaffold(
       body: SafeArea(
         child: NotificationListener<ScrollNotification>(
@@ -61,9 +61,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               slivers: <Widget>[
                 const SliverToBoxAdapter(child: _HomeHeader()),
                 const SliverToBoxAdapter(child: _CategoryStrip()),
+                // A refresh keeps the current sections on screen.
                 ...switch (trips) {
-                  AsyncData(:final List<Trip> value) => _sections(value),
-                  AsyncError() => <Widget>[
+                  AsyncValue(hasError: true, isLoading: false) => <Widget>[
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: ErrorView(
@@ -71,6 +71,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                   ],
+                  AsyncValue(hasValue: true, :final HomeTrips value) =>
+                    _sections(value),
                   _ => <Widget>[
                     const SliverFillRemaining(
                       hasScrollBody: false,
@@ -95,7 +97,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  List<Widget> _sections(List<Trip> trips) {
+  List<Widget> _sections(HomeTrips home) {
+    final List<Trip> trips = home.all;
     final AppLocalizations l10n = AppLocalizations.of(context);
     final DateTime now = ref.watch(clockProvider)();
     final String areaId = ref.watch(homeAreaProvider);
@@ -118,6 +121,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       trips,
       now,
       areaId: areaId,
+      newest: home.newest,
       forYou: forYou,
     );
     if (s.isEmpty) {
@@ -239,20 +243,27 @@ class _HomeHeader extends ConsumerWidget {
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: () => context.go(AppRoutes.profile),
-                  child: me == null
-                      ? CircleAvatar(
-                          radius: 18,
-                          backgroundColor: theme.colorScheme.primaryContainer,
-                          child: Icon(
-                            Icons.person,
-                            color: theme.colorScheme.onPrimaryContainer,
-                          ),
-                        )
-                      : ProfileAvatar(
-                          name: me.displayName,
-                          photoPath: me.photoPath,
-                          radius: 18,
-                        ),
+                  // 48 x 48 tap area around the 36 avatar.
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Center(
+                      child: me == null
+                          ? CircleAvatar(
+                              radius: 18,
+                              backgroundColor:
+                                  theme.colorScheme.primaryContainer,
+                              child: Icon(
+                                Icons.person,
+                                color: theme.colorScheme.onPrimaryContainer,
+                              ),
+                            )
+                          : ProfileAvatar(
+                              name: me.displayName,
+                              photoPath: me.photoPath,
+                              radius: 18,
+                            ),
+                    ),
+                  ),
                 ),
               ),
             ],

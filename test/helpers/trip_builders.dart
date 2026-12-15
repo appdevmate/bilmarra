@@ -14,6 +14,7 @@ Trip buildTrip({
   Place? place,
   String area = 'doha',
   int departsInHours = 2,
+  Duration? departsIn,
   int durationHours = 3,
   int maxRequests = 3,
   int accepted = 0,
@@ -26,7 +27,9 @@ Trip buildTrip({
   bool isSample = false,
 }) {
   final Place p = place ?? SamplePlaces.villaggio;
-  final DateTime departure = now.add(Duration(hours: departsInHours));
+  final DateTime departure = now.add(
+    departsIn ?? Duration(hours: departsInHours),
+  );
   return Trip(
     id: id,
     traveler: TravelerSummary(

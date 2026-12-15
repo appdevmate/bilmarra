@@ -63,6 +63,11 @@ class _FavoriteButtonState extends ConsumerState<FavoriteButton> {
             }),
           ),
         );
+    } catch (e) {
+      debugPrint('Bilmarra favorite error: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -81,23 +86,38 @@ class _FavoriteButtonState extends ConsumerState<FavoriteButton> {
     final String label = traveler
         ? (saved ? l10n.unfollowTraveler : l10n.followTraveler)
         : (saved ? l10n.unsaveDestination : l10n.saveDestination);
+    // Visible text says the state ("Following"); the tooltip and screen
+    // reader say what a tap does ("Unfollow").
+    final String action = saved
+        ? (traveler ? l10n.unfollowAction : l10n.unsaveAction)
+        : label;
     final IconData icon = traveler
         ? (saved ? Icons.person_remove_outlined : Icons.person_add_alt)
         : (saved ? Icons.bookmark : Icons.bookmark_border);
     final VoidCallback? onPressed = _busy ? null : () => _toggle(saved);
     if (widget.compact) {
       return IconButton(
-        tooltip: label,
+        tooltip: action,
         isSelected: saved,
         onPressed: onPressed,
         icon: Icon(icon),
       );
     }
     return saved
-        ? OutlinedButton.icon(
-            onPressed: onPressed,
-            icon: Icon(icon),
-            label: Text(label),
+        ? Tooltip(
+            message: action,
+            excludeFromSemantics: true,
+            child: Semantics(
+              label: action,
+              button: true,
+              excludeSemantics: true,
+              onTap: onPressed,
+              child: OutlinedButton.icon(
+                onPressed: onPressed,
+                icon: Icon(icon),
+                label: Text(label),
+              ),
+            ),
           )
         : FilledButton.tonalIcon(
             onPressed: onPressed,

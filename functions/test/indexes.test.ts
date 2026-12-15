@@ -1,0 +1,47 @@
+/**
+ * The emulator never checks composite indexes, so this test checks that
+ * firestore.indexes.json has one for every query the app makes
+ * (ADR 0006). A real project still needs a manual check after deploy.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+interface IndexField {
+  fieldPath: string;
+  order?: "ASCENDING" | "DESCENDING";
+}
+interface Index {
+  collectionGroup: string;
+  fields: IndexField[];
+}
+
+const indexes = (
+  JSON.parse(readFileSync(join(__dirname, "..", "..", "firestore.indexes.json"), "utf8")) as {
+    indexes: Index[];
+  }
+).indexes;
+
+const has = (group: string, fields: string[]): boolean =>
+  indexes.some(
+    (i) =>
+      i.collectionGroup === group &&
+      i.fields.map((f) => `${f.fieldPath} ${f.order ?? "ASCENDING"}`).join(",") === fields.join(","),
+  );
+
+describe("firestore.indexes.json covers the app's queries", () => {
+  it.each([
+    ["all visible trips", ["status ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["by place", ["status ASCENDING", "destination.placeId ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["by category", ["status ASCENDING", "category ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["by start area", ["status ASCENDING", "startArea.id ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["by traveler", ["travelerId ASCENDING", "status ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["recently posted", ["status ASCENDING", "createdAt DESCENDING"]],
+  ])("trips: %s", (_name, fields) => {
+    expect(has("trips", fields)).toBe(true);
+  });
+
+  it("saved addresses (Phase 2)", () => {
+    expect(has("saved_locations", ["uid ASCENDING", "createdAt DESCENDING"])).toBe(true);
+  });
+});

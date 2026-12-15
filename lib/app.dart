@@ -17,11 +17,12 @@ class BilmarraApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final GoRouter router = ref.watch(routerProvider);
     final Locale? locale = ref.watch(localeControllerProvider);
-    // Recent searches are personal: clear them on sign-out and after
-    // account deletion (which signs the user out).
+    // Recent searches and the chosen home area are personal: clear them on
+    // sign-out and after account deletion (which signs the user out).
     ref.listen<String?>(currentUidProvider, (String? before, String? now) {
       if (before != null && now == null) {
         ref.read(recentSearchesProvider.notifier).clear();
+        ref.read(homeAreaProvider.notifier).reset();
       }
     });
     return MaterialApp.router(

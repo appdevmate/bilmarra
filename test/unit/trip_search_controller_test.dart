@@ -7,10 +7,13 @@ import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/features/trips/data/recent_searches_repository.dart';
 import 'package:bilmarra/features/trips/data/sample_data.dart';
 import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+import 'package:bilmarra/features/trips/domain/place.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_enums.dart';
 import 'package:bilmarra/features/trips/domain/trip_query.dart';
+import 'package:bilmarra/shared/utils/localized_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,7 +25,10 @@ void main() {
   late SampleTripRepository repo;
   late ProviderContainer container;
 
-  Future<ProviderContainer> make(List<Trip> trips) async {
+  Future<ProviderContainer> make(
+    List<Trip> trips, {
+    List<Override> extra = const <Override>[],
+  }) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     repo = SampleTripRepository(clock: () => now, trips: trips);
@@ -33,6 +39,7 @@ void main() {
         tripRepositoryProvider.overrideWithValue(repo),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        ...extra,
       ],
     );
     addTearDown(container.dispose);
@@ -171,9 +178,79 @@ void main() {
     TripSearchState s = container.read(tripSearchProvider(q));
     expect(s.loadMoreFailed, isTrue);
     expect(s.trips, hasLength(20));
-    await c.loadMore();
+    await c.loadMore(retry: true);
     s = container.read(tripSearchProvider(q));
     expect(s.trips, hasLength(30));
+  });
+
+  test(
+    'more than 30 matching places: first 30 searched, and it says so',
+    () async {
+      final List<Place> places = <Place>[
+        for (int i = 0; i < 35; i++)
+          Place(
+            id: 'mall$i',
+            name: LocalizedText(ar: 'مول $i', en: 'Mall $i'),
+            category: TripCategory.malls,
+            area: const LocalizedText(ar: 'الدوحة', en: 'Doha'),
+          ),
+      ];
+      await make(
+        <Trip>[
+          for (int i = 0; i < 35; i++)
+            buildTrip(now: now, id: 't$i', place: places[i], departsInHours: i),
+        ],
+        extra: <Override>[
+          placesProvider.overrideWith((Ref ref) async => places),
+        ],
+      );
+      final TripSearchState s = await settle(const TripQuery(text: 'mall'));
+      expect(s.placesCapped, isTrue);
+      final List<Trip> all = <Trip>[...s.trips];
+      expect(all, hasLength(20));
+      final TripSearchController c = container.read(
+        tripSearchProvider(const TripQuery(text: 'mall')).notifier,
+      );
+      await c.loadMore();
+      final TripSearchState s2 = container.read(
+        tripSearchProvider(const TripQuery(text: 'mall')),
+      );
+      expect(s2.trips, hasLength(30));
+      expect(s2.trips.map((Trip t) => t.id).toSet(), hasLength(30));
+      expect(s2.hasMore, isFalse);
+    },
+  );
+
+  test('infinite scroll does not repeat a failed page; retry does', () async {
+    await make(many(45));
+    const TripQuery q = TripQuery();
+    await settle(q);
+    final TripSearchController c = container.read(
+      tripSearchProvider(q).notifier,
+    );
+    repo.failNext = StateError('offline');
+    await c.loadMore();
+    final int calls = repo.searchCalls;
+    await c.loadMore();
+    expect(repo.searchCalls, calls, reason: 'no request without retry');
+    await c.loadMore(retry: true);
+    expect(container.read(tripSearchProvider(q)).trips, hasLength(40));
+  });
+
+  test('pull-to-refresh keeps the list on screen while it loads', () async {
+    await make(many(25));
+    const TripQuery q = TripQuery();
+    await settle(q);
+    final TripSearchController c = container.read(
+      tripSearchProvider(q).notifier,
+    );
+    final Future<void> running = c.refresh();
+    final TripSearchState during = container.read(tripSearchProvider(q));
+    expect(during.refreshing, isTrue);
+    expect(during.loading, isFalse);
+    expect(during.trips, hasLength(20));
+    await running;
+    expect(container.read(tripSearchProvider(q)).refreshing, isFalse);
   });
 
   group('recent searches (device only)', () {

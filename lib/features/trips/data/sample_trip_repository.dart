@@ -48,6 +48,16 @@ class SampleTripRepository implements TripRepository {
       !t.isInternational;
 
   @override
+  Future<List<Trip>> newestTrips() async {
+    _maybeFail();
+    final DateTime now = _clock();
+    return (_trips.where((Trip t) => _visible(t, now)).toList()
+          ..sort((Trip a, Trip b) => b.createdAt.compareTo(a.createdAt)))
+        .take(TripRepository.pageSize)
+        .toList();
+  }
+
+  @override
   Future<TripPage> searchTrips(
     TripServerFilter filter, {
     TripCursor? after,

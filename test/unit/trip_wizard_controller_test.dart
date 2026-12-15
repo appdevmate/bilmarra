@@ -1,4 +1,7 @@
 import 'package:bilmarra/core/config/clock_provider.dart';
+import 'package:bilmarra/core/preferences/preferences_provider.dart';
+import 'package:bilmarra/features/authentication/application/auth_providers.dart';
+import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/features/trips/application/trip_wizard_controller.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/features/trips/data/sample_data.dart';
@@ -8,16 +11,24 @@ import 'package:bilmarra/features/trips/domain/trip_enums.dart';
 import 'package:bilmarra/features/trips/domain/trip_validator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/fakes.dart';
 
 void main() {
   final DateTime now = DateTime(2026, 12, 14, 10);
   late ProviderContainer container;
   late TripWizardController wizard;
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
     container = ProviderContainer(
       overrides: [
         clockProvider.overrideWithValue(() => now),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+        profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         tripRepositoryProvider.overrideWithValue(
           SampleTripRepository(clock: () => now),
         ),
@@ -77,7 +88,9 @@ void main() {
   });
 
   test('a full walk through all 10 steps publishes a trip', () async {
-    final int before = (await container.read(homeTripsProvider.future)).length;
+    final int before = (await container.read(homeTripsProvider.future))
+        .all
+        .length;
     wizard.setDestination(SamplePlaces.villaggio);
     expect(wizard.next(), isTrue);
     expect(wizard.next(), isTrue); // category came from destination
@@ -102,7 +115,8 @@ void main() {
     expect(trip!.status, TripStatus.published);
     expect(trip.capacity.maxRequests, 4);
     expect(trip.notes, 'Ground floor only');
-    final List<Trip> after = await container.read(homeTripsProvider.future);
+    final List<Trip> after = (await container.read(homeTripsProvider.future))
+        .all;
     expect(after, hasLength(before + 1));
     expect(state().isPublishing, isFalse);
   });

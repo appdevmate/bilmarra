@@ -19,7 +19,8 @@ abstract interface class TripRepository {
   /// Firestore's limit.
   static const int placeIdsPerQuery = 15;
 
-  /// Most place ids searched at all (two queries, merged, no paging).
+  /// Most place ids searched at all (two queries, merged, each with its
+  /// own cursor). The search screen says when more places matched.
   static const int maxPlaceIds = 30;
 
   /// Visible trips (published or active, not yet back), ordered by
@@ -29,6 +30,10 @@ abstract interface class TripRepository {
     TripCursor? after,
     int limit = pageSize,
   });
+
+  /// The most recently posted visible trips that are not over yet
+  /// (Home "Recently posted"), newest first, at most [pageSize].
+  Future<List<Trip>> newestTrips();
 
   /// One visible trip, or null when it does not exist or is hidden.
   Future<Trip?> fetchTrip(String id);
