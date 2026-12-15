@@ -28,7 +28,7 @@
 | BLM-T-0024 | Arabic/English strings and RTL for Phase 2 | flutter-ui-developer | mobile-product-designer | Completed |
 | BLM-T-0025 | Tests: unit, widget, Arabic large text, rules, functions, client e2e | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Completed |
 | BLM-T-0026 | Company review round 2 and fixes | Orchestrator | 5 reviewers | Completed (all APPROVE) |
-| BLM-T-0027 | Owner emulator check of Phase 2 (incl. integration_test on device) | Owner | mobile-qa-automation-engineer | Assigned |
+| BLM-T-0027 | Owner emulator check of Phase 2 (incl. integration_test on device) | Owner | mobile-qa-automation-engineer | Completed (passed 15 Dec 2026 after 2 fixes) |
 | BLM-T-0028 | Official Google / Apple sign-in button styles | flutter-ui-developer | app-store-compliance-specialist | Backlog (before store release) |
 | BLM-T-0029 | Arabic InfoPlist.strings for iOS permission texts | ios-native-developer | mobile-product-designer | Backlog (Phase 11) |
 | BLM-T-0030 | Clear the Firestore offline cache after account deletion | senior-flutter-developer | code-review-specialist | Backlog (Phase 10) |

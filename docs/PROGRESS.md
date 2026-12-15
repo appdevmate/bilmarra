@@ -5,7 +5,7 @@ Phase 2 (sign-in and accounts): BUILT and company-reviewed on 15 Dec 2026,
 on the Firebase Emulator Suite (project demo-bilmarra). Owner approved the
 plan on 15 Dec 2026 (D1 email + phone + Google + Apple, D2 browse without an
 account, D3 phone needed before the first trip or request).
-Waiting for: the owner's emulator check on his PC (see below).
+Owner emulator check PASSED on 15 Dec 2026 (see below). Phase 2 is DONE.
 Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 
 ## Phase 0 (environment check, cloud machine, 14 Dec 2026)
@@ -92,7 +92,27 @@ $ npm --prefix functions run test:e2e  (client SDK against all emulators)
 Not run here: `flutter test integration_test` (needs a device: manual on the
 owner's PC), Android or iOS builds (no Android SDK in the cloud, no Mac).
 
-## Owner emulator check (15 Dec 2026)
+## Owner emulator check, Phase 2 (15 Dec 2026)
+- Sami's Windows PC: Firebase emulators (firebase-tools, Java 21, Node 24),
+  Android emulator Pixel 10 Pro XL. Result: PASSED after 2 fixes.
+- Checked by the owner, with screenshots: email sign-up, email link,
+  complete profile, profile tab, add phone with SMS code, Verified level 1
+  set by the backend, saved address, delete account (two confirmations,
+  "account deleted", back at home signed out).
+- Bugs found and fixed: (1) the fake demo API key was refused by Android's
+  Functions SDK ("Please set a valid API key"), so createProfile failed;
+  now a Google-format fake key, with a test. (2) Callable results are read
+  as plain maps (Android returns Map<Object?, Object?>), with a test.
+  Debug builds now print backend errors ("Bilmarra backend error").
+- Normal noise in test mode: "Firebase Installations ... API key not valid",
+  "No AppCheckProvider installed", Firestore "too_many_pings".
+- Where test codes are: SMS codes at
+  http://127.0.0.1:9099/emulator/v1/projects/demo-bilmarra/verificationCodes,
+  email links at .../oobCodes.
+- Not checked yet: Arabic run-through on the device, photo upload,
+  `flutter test integration_test` on the device, iOS (needs a Mac).
+
+## Owner emulator check, Phase 1 (15 Dec 2026)
 - Sami ran `flutter run` on his Windows PC: Android emulator Pixel 10 Pro XL,
   Android 17. The app built and launched. Language screen and Home with sample
   trips looked right (owner screenshot). Result: PASSED.
