@@ -477,9 +477,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileGuest => 'زائر';
 
   @override
-  String get profileSignInLater => 'تسجيل الدخول يجي في المرحلة 2.';
-
-  @override
   String get settingsLanguage => 'اللغة';
 
   @override
@@ -508,4 +505,502 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get keepEditing => 'كمّل';
+
+  @override
+  String get testServerBanner =>
+      'وضع التجربة: خوادم تجريبية محلية. الحسابات هنا مو حقيقية وما ينرسل شي.';
+
+  @override
+  String get startupNotConfigured =>
+      'هذي النسخة مو مربوطة بخادم للحين. استخدم نسخة التجربة.';
+
+  @override
+  String get fieldRequired => 'مطلوب';
+
+  @override
+  String fieldTooLong(int max) {
+    return 'طويل وايد (الحد $max حرف)';
+  }
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get saved => 'تم الحفظ';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get add => 'إضافة';
+
+  @override
+  String get later => 'لاحقاً';
+
+  @override
+  String get signOut => 'تسجيل الخروج';
+
+  @override
+  String resendIn(int seconds) {
+    return 'إعادة الإرسال بعد $seconds ث';
+  }
+
+  @override
+  String get stepDone => 'تم';
+
+  @override
+  String get stepNotDone => 'ما تم للحين';
+
+  @override
+  String get authWelcomeTitle => 'سجّل دخولك في بالمرّة';
+
+  @override
+  String get authWelcomeBody =>
+      'سجّل دخولك عشان تنشر رحلات وتطلب أغراض وتدردش. تقدر تتصفح بدون حساب.';
+
+  @override
+  String get authContinuePhone => 'المتابعة برقم الجوال';
+
+  @override
+  String get authContinueEmail => 'المتابعة بالإيميل';
+
+  @override
+  String get authContinueGoogle => 'المتابعة بحساب Google';
+
+  @override
+  String get authContinueApple => 'المتابعة بحساب Apple';
+
+  @override
+  String get authProviderGoogle => 'Google';
+
+  @override
+  String get authProviderApple => 'Apple';
+
+  @override
+  String get authContinue => 'متابعة';
+
+  @override
+  String get authBrowseAsGuest => 'تصفّح بدون حساب';
+
+  @override
+  String get authPoliciesNote => 'بالمتابعة أنت توافق على:';
+
+  @override
+  String get authSignIn => 'تسجيل الدخول';
+
+  @override
+  String get authCreateAccount => 'إنشاء حساب';
+
+  @override
+  String get authSignInOrCreate => 'سجّل دخولك أو أنشئ حساب';
+
+  @override
+  String get authEmailLabel => 'الإيميل';
+
+  @override
+  String get authPasswordLabel => 'كلمة المرور';
+
+  @override
+  String get authPasswordRule => '8 أحرف على الأقل، فيها حرف ورقم.';
+
+  @override
+  String get authShowPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get authHidePassword => 'إخفاء كلمة المرور';
+
+  @override
+  String get authForgotPassword => 'نسيت كلمة المرور؟';
+
+  @override
+  String get authResetTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get authResetBody =>
+      'اكتب إيميلك ونرسل لك رابط لتعيين كلمة مرور جديدة.';
+
+  @override
+  String get authResetSend => 'أرسل الرابط';
+
+  @override
+  String get authResetSentTitle => 'شيّك إيميلك';
+
+  @override
+  String get authResetSentBody =>
+      'إذا فيه حساب بهذا الإيميل، رابط إعادة التعيين في الطريق.';
+
+  @override
+  String authTestAccountTitle(String provider) {
+    return 'حساب $provider تجريبي';
+  }
+
+  @override
+  String get authTestAccountBody =>
+      'وضع التجربة: الدخول الحقيقي يتفعّل لاحقاً. اكتب أي إيميل عشان نسوي حساب تجريبي.';
+
+  @override
+  String get authErrorInvalidCredentials => 'الإيميل أو كلمة المرور غلط.';
+
+  @override
+  String get authErrorEmailInUse =>
+      'ما قدرنا ننشئ الحساب. إذا عندك حساب، سجّل دخولك.';
+
+  @override
+  String get authErrorWeakPassword => 'اختار كلمة مرور أقوى.';
+
+  @override
+  String get authErrorInvalidEmail => 'اكتب إيميل صحيح.';
+
+  @override
+  String get authErrorInvalidPhone => 'اكتب رقم جوال قطري (8 أرقام).';
+
+  @override
+  String get authErrorInvalidCode => 'الرمز مو صحيح.';
+
+  @override
+  String get authErrorCodeExpired => 'الرمز انتهى. اطلب رمز جديد.';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'محاولات وايد. انتظر شوي وحاول مرة ثانية.';
+
+  @override
+  String get authErrorNetwork =>
+      'ما فيه اتصال. تأكد من الإنترنت وحاول مرة ثانية.';
+
+  @override
+  String get authErrorRecentSignIn => 'لسلامتك، سجّل دخولك مرة ثانية أول.';
+
+  @override
+  String get authErrorCredentialInUse => 'هذا مربوط بحساب ثاني.';
+
+  @override
+  String get authErrorCancelled => 'تم إلغاء الدخول.';
+
+  @override
+  String get authErrorNotAvailable => 'هذا الخيار مو متوفر للحين.';
+
+  @override
+  String get authErrorPolicyOutdated =>
+      'الشروط تحدّثت. اقرأها ووافق عليها مرة ثانية.';
+
+  @override
+  String get authErrorProfileExists => 'ملفك موجود من قبل.';
+
+  @override
+  String get phoneLabel => 'رقم الجوال';
+
+  @override
+  String get phoneEnterBody => 'بنرسل رمز من 6 أرقام لرقم جوالك القطري.';
+
+  @override
+  String get phoneSendCode => 'أرسل الرمز';
+
+  @override
+  String phoneCodeSentTo(String phone) {
+    return 'اكتب الرمز المكوّن من 6 أرقام اللي انرسل إلى $phone.';
+  }
+
+  @override
+  String get phoneTestCodeHint =>
+      'وضع التجربة: ما ينرسل SMS. تلقى الرمز في واجهة Firebase Emulator (Authentication) أو في السجل.';
+
+  @override
+  String get phoneCodeLabel => 'الرمز';
+
+  @override
+  String get phoneConfirm => 'تأكيد';
+
+  @override
+  String get phoneChangeNumber => 'تغيير الرقم';
+
+  @override
+  String get phoneResendCode => 'إعادة إرسال الرمز';
+
+  @override
+  String get phoneAddTitle => 'إضافة رقم الجوال';
+
+  @override
+  String get phoneAdded => 'تمت إضافة رقم الجوال وتوثيقه.';
+
+  @override
+  String get verifyEmailTitle => 'وثّق إيميلك';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'أرسلنا رابط إلى $email. افتحه وارجع هنا.';
+  }
+
+  @override
+  String get verifyEmailTestHint =>
+      'وضع التجربة: الرابط موجود في سجل Firebase Emulator.';
+
+  @override
+  String get verifyEmailDone => 'وثّقته';
+
+  @override
+  String get verifyEmailResend => 'أرسل الرابط مرة ثانية';
+
+  @override
+  String get verifyEmailSent => 'انرسل إيميل التوثيق.';
+
+  @override
+  String get verifyEmailNotYet => 'ما توثّق للحين. افتح الرابط في الإيميل أول.';
+
+  @override
+  String get completeProfileTitle => 'ملفك';
+
+  @override
+  String get completeProfileBody =>
+      'كم معلومة عشان الناس يعرفون مع منو يتعاملون. إيميلك ورقمك يظلون خاصين.';
+
+  @override
+  String get completeProfileSubmit => 'حفظ ومتابعة';
+
+  @override
+  String get profileNameLabel => 'الاسم الكامل';
+
+  @override
+  String get profileNameHelper => 'يظهر للمستخدمين.';
+
+  @override
+  String get profileNameTooShort => 'قصير وايد';
+
+  @override
+  String get profileNoContactInfo =>
+      'لا تكتب أرقام جوال أو إيميلات هنا. تظل خاصة.';
+
+  @override
+  String get profileCityLabel => 'المدينة / المنطقة';
+
+  @override
+  String get profileCountry => 'الدولة: قطر';
+
+  @override
+  String get profileBioLabel => 'نبذة قصيرة (اختياري)';
+
+  @override
+  String get profileBioHelper => 'مثلاً: أروح لوسيل كل جمعة.';
+
+  @override
+  String get profileAgeConfirm => 'عمري 18 سنة أو أكثر.';
+
+  @override
+  String get profileAgeRequired =>
+      'لازم يكون عمرك 18 أو أكثر عشان تستخدم بالمرّة.';
+
+  @override
+  String get profilePoliciesConfirm =>
+      'أوافق على شروط الخدمة وسياسة الخصوصية وإرشادات المجتمع.';
+
+  @override
+  String get profilePoliciesRequired => 'لازم توافق عشان تكمّل.';
+
+  @override
+  String policyTitle(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'terms': 'شروط الخدمة',
+      'privacy': 'سياسة الخصوصية',
+      'guidelines': 'إرشادات المجتمع',
+      'other': 'السياسة',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get policyDraftBanner =>
+      'مسودة للتجربة. لازم محامي يراجع هذا النص قبل الإطلاق.';
+
+  @override
+  String policyBody(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'terms': 'بالمرّة تربط ناس رايحين مكان مع ناس يبون أحد يجيب لهم شي. بالمرّة ما تتعامل مع الدفع. سعر الغرض والأجرة وطريقة الدفع يتفق عليها المستخدمين بينهم، وبالمرّة مو طرف في هذا الاتفاق. لازم يكون عمرك 18 أو أكثر. لا تطلب ولا تحمل أغراض ممنوعة. تقابلوا في أماكن عامة، احتفظ بالفواتير، واتفقوا قبل الشراء. ممكن نوقف الحسابات اللي تخالف هذي الشروط.',
+      'privacy': 'نجمع اسمك وإيميلك ورقم جوالك ومدينتك وصورتك والمحتوى اللي تضيفه. إيميلك ورقمك خاصين: ما يشوفهم أي مستخدم، إلا إذا اخترت تشارك رقمك في محادثة طلب. ما نعرض موقعك المباشر. نشيل معلومات الموقع من الصور قبل الرفع. تقدر تحذف حسابك في أي وقت من الحساب والأمان، وهذا يحذف ملفك ومعلوماتك الخاصة وعناوينك وصورتك.',
+      'guidelines': 'كن صادق ومحترم. وصّف الأغراض بصدق. لا أغراض ممنوعة أو خطرة أو مقلّدة أو مقيّدة. لا معلومات تواصل في الملف العام أو ملاحظات الرحلة. تقابلوا في أماكن عامة. بلّغ عن أي شي مريب. المخالفات المتكررة أو الكبيرة تسبب إيقاف الحساب.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get profileGuestBody =>
+      'سجّل دخولك عشان تنشر رحلات وتطلب أغراض وتشوف طلباتك.';
+
+  @override
+  String get profileEdit => 'تعديل الملف';
+
+  @override
+  String get viewModeTitle => 'أستخدم بالمرّة كـ';
+
+  @override
+  String get viewModeCustomer => 'عميل';
+
+  @override
+  String get viewModeTraveler => 'مسافر';
+
+  @override
+  String get viewModeHelp => 'حساب واحد للثنين. بدّل متى ما تبي.';
+
+  @override
+  String get photoChange => 'تغيير الصورة';
+
+  @override
+  String get photoFromGallery => 'اختيار من المعرض';
+
+  @override
+  String get photoFromCamera => 'التقاط صورة';
+
+  @override
+  String get photoRemove => 'حذف الصورة';
+
+  @override
+  String get photoInvalid => 'ما نقدر نستخدم هذي الصورة. جرّب صورة ثانية.';
+
+  @override
+  String get photoPrivacyNote => 'نشيل معلومات الموقع من الصور قبل الرفع.';
+
+  @override
+  String get addressesTitle => 'العناوين المحفوظة';
+
+  @override
+  String get addressesAdd => 'إضافة عنوان';
+
+  @override
+  String get addressesEdit => 'تعديل العنوان';
+
+  @override
+  String addressesFull(int max) {
+    return 'وصلت الحد ($max)';
+  }
+
+  @override
+  String get addressesEmptyTitle => 'ما فيه عناوين محفوظة';
+
+  @override
+  String get addressesEmptyBody =>
+      'احفظ الأماكن اللي عادةً توصلك فيها الأغراض.';
+
+  @override
+  String get addressesPrivacyNote => 'عناوينك المحفوظة ما يشوفها أحد غيرك.';
+
+  @override
+  String get addressesDeleteTitle => 'تحذف العنوان؟';
+
+  @override
+  String addressesDeleteBody(String label) {
+    return 'بينحذف \"$label\".';
+  }
+
+  @override
+  String get addressLabel => 'الاسم';
+
+  @override
+  String get addressLabelHint => 'مثلاً: البيت، الدوام';
+
+  @override
+  String get addressArea => 'المنطقة';
+
+  @override
+  String get addressDetails => 'ملاحظة (اختياري)';
+
+  @override
+  String get addressDetailsHint => 'مثلاً: قريب البوابة الرئيسية';
+
+  @override
+  String areaName(String area) {
+    String _temp0 = intl.Intl.selectLogic(area, {
+      'doha': 'الدوحة',
+      'al_rayyan': 'الريان',
+      'al_wakrah': 'الوكرة',
+      'al_khor': 'الخور',
+      'al_shamal': 'الشمال',
+      'umm_salal': 'أم صلال',
+      'al_daayen': 'الضعاين',
+      'al_shahaniya': 'الشحانية',
+      'other': 'قطر',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get accountTitle => 'الحساب والأمان';
+
+  @override
+  String get accountPrivateNote =>
+      'إيميلك ورقم جوالك خاصين. ما يشوفهم أي مستخدم.';
+
+  @override
+  String get accountNotAdded => 'ما انضاف';
+
+  @override
+  String get accountVerified => 'موثّق';
+
+  @override
+  String get accountNotVerified => 'غير موثّق';
+
+  @override
+  String get accountVerify => 'توثيق';
+
+  @override
+  String get emailAddTitle => 'إضافة إيميل';
+
+  @override
+  String get passwordChangeTitle => 'تغيير كلمة المرور';
+
+  @override
+  String get passwordCurrent => 'كلمة المرور الحالية';
+
+  @override
+  String get passwordNew => 'كلمة المرور الجديدة';
+
+  @override
+  String get passwordChanged => 'تم تغيير كلمة المرور.';
+
+  @override
+  String get verificationLevel1Help =>
+      'المستوى 1 يحتاج إيميل موثّق ورقم جوال موثّق.';
+
+  @override
+  String get verificationStepEmail => 'الإيميل موثّق';
+
+  @override
+  String get verificationStepPhone => 'رقم الجوال موثّق';
+
+  @override
+  String get verificationCheckAgain => 'حدّث مستواي';
+
+  @override
+  String get deleteAccountTitle => 'حذف الحساب';
+
+  @override
+  String get deleteAccountBody =>
+      'يحذف ملفك ومعلوماتك الخاصة وعناوينك المحفوظة وصورتك. ما تقدر ترجعه.';
+
+  @override
+  String get deleteAccountButton => 'احذف حسابي';
+
+  @override
+  String get deleteAccountConfirmTitle => 'تحذف حسابك؟';
+
+  @override
+  String get deleteAccountConfirmBody => 'كل شي مربوط بحسابك بينحذف نهائياً.';
+
+  @override
+  String get deleteAccountUnderstand => 'فاهم إن هذا ما يرجع.';
+
+  @override
+  String get deleteAccountWorking => 'جاري حذف حسابك…';
+
+  @override
+  String get deleteAccountDone => 'انحذف حسابك.';
+
+  @override
+  String get deleteAccountSignInAgainTitle => 'سجّل دخولك مرة ثانية';
+
+  @override
+  String get deleteAccountSignInAgainBody =>
+      'لسلامتك، سجّل دخولك مرة ثانية وبعدين احذف حسابك.';
 }

@@ -125,3 +125,110 @@ class SampleDataBanner extends StatelessWidget {
     );
   }
 }
+
+/// Marks screens that talk to the local test servers (Firebase emulators),
+/// so nobody mistakes test accounts for real ones.
+class TestServerBanner extends StatelessWidget {
+  const TestServerBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 12,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: scheme.tertiaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              Icons.science_outlined,
+              size: 18,
+              color: scheme.onTertiaryContainer,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context).testServerBanner,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onTertiaryContainer),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A filled button that shows a spinner and ignores taps while [busy].
+class BusyButton extends StatelessWidget {
+  const BusyButton({
+    required this.label,
+    required this.onPressed,
+    this.busy = false,
+    this.icon,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool busy;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget child = busy
+        ? const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Text(label);
+    return SizedBox(
+      width: double.infinity,
+      child: icon == null || busy
+          ? FilledButton(onPressed: busy ? null : onPressed, child: child)
+          : FilledButton.icon(
+              onPressed: onPressed,
+              icon: Icon(icon),
+              label: child,
+            ),
+    );
+  }
+}
+
+/// Inline error text for a failed action. Announced by screen readers.
+class InlineError extends StatelessWidget {
+  const InlineError(this.message, {super.key});
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    if (message == null) return const SizedBox.shrink();
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(top: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(Icons.error_outline, size: 20, color: scheme.error),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(message!, style: TextStyle(color: scheme.error)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

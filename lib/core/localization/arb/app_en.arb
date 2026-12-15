@@ -282,7 +282,6 @@
   "ordersComingLater": "Requests and orders come in Phases 5 to 7.",
   "profileTitle": "My account",
   "profileGuest": "Guest",
-  "profileSignInLater": "Sign-in comes in Phase 2.",
   "settingsLanguage": "Language",
   "settingsTheme": "Theme",
   "themeSystem": "System",
@@ -292,5 +291,219 @@
   "discardTitle": "Discard this trip?",
   "discardBody": "What you entered will be lost.",
   "discardConfirm": "Discard",
-  "keepEditing": "Keep editing"
+  "keepEditing": "Keep editing",
+  "testServerBanner": "Test mode: local test servers. Accounts here are not real and nothing is sent.",
+  "startupNotConfigured": "This build is not connected to a server yet. Please use a test build.",
+  "fieldRequired": "Required",
+  "fieldTooLong": "Too long (max {max} characters)",
+  "@fieldTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "save": "Save",
+  "saved": "Saved",
+  "delete": "Delete",
+  "add": "Add",
+  "later": "Later",
+  "signOut": "Sign out",
+  "resendIn": "Resend in {seconds}s",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "stepDone": "done",
+  "stepNotDone": "not done yet",
+  "authWelcomeTitle": "Sign in to Bilmarra",
+  "authWelcomeBody": "Sign in to post trips, request items and chat. You can browse without an account.",
+  "authContinuePhone": "Continue with phone",
+  "authContinueEmail": "Continue with email",
+  "authContinueGoogle": "Continue with Google",
+  "authContinueApple": "Continue with Apple",
+  "authProviderGoogle": "Google",
+  "authProviderApple": "Apple",
+  "authContinue": "Continue",
+  "authBrowseAsGuest": "Browse without an account",
+  "authPoliciesNote": "By continuing you agree to:",
+  "authSignIn": "Sign in",
+  "authCreateAccount": "Create account",
+  "authSignInOrCreate": "Sign in or create an account",
+  "authEmailLabel": "Email",
+  "authPasswordLabel": "Password",
+  "authPasswordRule": "At least 8 characters, with a letter and a number.",
+  "authShowPassword": "Show password",
+  "authHidePassword": "Hide password",
+  "authForgotPassword": "Forgot password?",
+  "authResetTitle": "Reset password",
+  "authResetBody": "Enter your email. We will send you a link to set a new password.",
+  "authResetSend": "Send link",
+  "authResetSentTitle": "Check your email",
+  "authResetSentBody": "If an account uses this email, a reset link is on its way.",
+  "authTestAccountTitle": "Test {provider} account",
+  "@authTestAccountTitle": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "authTestAccountBody": "Test mode: real sign-in is switched on later. Type any email to make a test account.",
+  "authErrorInvalidCredentials": "Wrong email or password.",
+  "authErrorEmailInUse": "Could not create the account. If you already have one, sign in instead.",
+  "authErrorWeakPassword": "Choose a stronger password.",
+  "authErrorInvalidEmail": "Enter a valid email.",
+  "authErrorInvalidPhone": "Enter a Qatar mobile number (8 digits).",
+  "authErrorInvalidCode": "The code is not correct.",
+  "authErrorCodeExpired": "The code expired. Ask for a new one.",
+  "authErrorTooManyRequests": "Too many tries. Wait a little and try again.",
+  "authErrorNetwork": "No connection. Check the internet and try again.",
+  "authErrorRecentSignIn": "For your safety, sign in again first.",
+  "authErrorCredentialInUse": "This is already linked to another account.",
+  "authErrorCancelled": "Sign-in was cancelled.",
+  "authErrorNotAvailable": "This option is not available yet.",
+  "authErrorPolicyOutdated": "The terms were updated. Please read and accept them again.",
+  "authErrorProfileExists": "Your profile already exists.",
+  "phoneLabel": "Mobile number",
+  "phoneEnterBody": "We will send a 6-digit code to your Qatar mobile number.",
+  "phoneSendCode": "Send code",
+  "phoneCodeSentTo": "Enter the 6-digit code sent to {phone}.",
+  "@phoneCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneTestCodeHint": "Test mode: no SMS is sent. Find the code in the Firebase Emulator UI (Authentication) or its log.",
+  "phoneCodeLabel": "Code",
+  "phoneConfirm": "Confirm",
+  "phoneChangeNumber": "Change number",
+  "phoneResendCode": "Resend code",
+  "phoneAddTitle": "Add mobile number",
+  "phoneAdded": "Mobile number added and verified.",
+  "verifyEmailTitle": "Verify your email",
+  "verifyEmailBody": "We sent a link to {email}. Open it, then come back here.",
+  "@verifyEmailBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyEmailTestHint": "Test mode: the link is in the Firebase Emulator log.",
+  "verifyEmailDone": "I have verified",
+  "verifyEmailResend": "Send the link again",
+  "verifyEmailSent": "Verification email sent.",
+  "verifyEmailNotYet": "Not verified yet. Open the link in the email first.",
+  "completeProfileTitle": "Your profile",
+  "completeProfileBody": "A few details so people know who they deal with. Your email and phone stay private.",
+  "completeProfileSubmit": "Save and continue",
+  "profileNameLabel": "Full name",
+  "profileNameHelper": "Shown to other users.",
+  "profileNameTooShort": "Too short",
+  "profileNoContactInfo": "Do not add phone numbers or emails here. They stay private.",
+  "profileCityLabel": "City / area",
+  "profileCountry": "Country: Qatar",
+  "profileBioLabel": "Short bio (optional)",
+  "profileBioHelper": "For example: I drive to Lusail every Friday.",
+  "profileAgeConfirm": "I am 18 years old or older.",
+  "profileAgeRequired": "You must be 18 or older to use Bilmarra.",
+  "profilePoliciesConfirm": "I accept the Terms of Service, Privacy Policy and Community Guidelines.",
+  "profilePoliciesRequired": "Please accept to continue.",
+  "policyTitle": "{type, select, terms{Terms of Service} privacy{Privacy Policy} guidelines{Community Guidelines} other{Policy}}",
+  "@policyTitle": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "policyDraftBanner": "DRAFT for testing. A lawyer must review this text before launch.",
+  "policyBody": "{type, select, terms{Bilmarra connects people who are already going somewhere with people who need something brought. Bilmarra does not handle payments. The item price, the fee and how to pay are agreed privately between users, and Bilmarra is not a party to that agreement. You must be 18 or older. Do not request or carry prohibited items. Meet in public places, keep receipts, and agree before buying. We may suspend accounts that break these terms.} privacy{We collect your name, email, phone number, city, profile photo and the content you add. Your email and phone number are private: other users never see them, unless you choose to share your number in an order chat. We do not show your live location. Photos are cleaned of location data before upload. You can delete your account at any time in Account and security; this deletes your profile, private details, saved addresses and photo.} guidelines{Be honest and respectful. Describe items truthfully. No illegal, dangerous, counterfeit or restricted items. No contact details in public profiles or trip notes. Meet in public places. Report anything suspicious. Repeated or serious breaches lead to suspension.} other{}}",
+  "@policyBody": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "profileGuestBody": "Sign in to post trips, request items and see your orders.",
+  "profileEdit": "Edit profile",
+  "viewModeTitle": "I am using Bilmarra as",
+  "viewModeCustomer": "Customer",
+  "viewModeTraveler": "Traveler",
+  "viewModeHelp": "One account does both. Switch any time.",
+  "photoChange": "Change photo",
+  "photoFromGallery": "Choose from gallery",
+  "photoFromCamera": "Take a photo",
+  "photoRemove": "Remove photo",
+  "photoInvalid": "This photo cannot be used. Try another one.",
+  "photoPrivacyNote": "Location data is removed from photos before upload.",
+  "addressesTitle": "Saved addresses",
+  "addressesAdd": "Add address",
+  "addressesEdit": "Edit address",
+  "addressesFull": "Limit reached ({max})",
+  "@addressesFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "addressesEmptyTitle": "No saved addresses",
+  "addressesEmptyBody": "Save places you often get items delivered to.",
+  "addressesPrivacyNote": "Only you can see your saved addresses.",
+  "addressesDeleteTitle": "Delete address?",
+  "addressesDeleteBody": "\"{label}\" will be removed.",
+  "@addressesDeleteBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "addressLabel": "Name",
+  "addressLabelHint": "For example: Home, Work",
+  "addressArea": "Area",
+  "addressDetails": "Note (optional)",
+  "addressDetailsHint": "For example: near the main gate",
+  "areaName": "{area, select, doha{Doha} al_rayyan{Al Rayyan} al_wakrah{Al Wakrah} al_khor{Al Khor} al_shamal{Al Shamal} umm_salal{Umm Salal} al_daayen{Al Daayen} al_shahaniya{Al Shahaniya} other{Qatar}}",
+  "@areaName": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "accountTitle": "Account and security",
+  "accountPrivateNote": "Your email and phone number are private. Other users never see them.",
+  "accountNotAdded": "Not added",
+  "accountVerified": "Verified",
+  "accountNotVerified": "Not verified",
+  "accountVerify": "Verify",
+  "emailAddTitle": "Add email",
+  "passwordChangeTitle": "Change password",
+  "passwordCurrent": "Current password",
+  "passwordNew": "New password",
+  "passwordChanged": "Password changed.",
+  "verificationLevel1Help": "Level 1 needs a verified email and a verified mobile number.",
+  "verificationStepEmail": "Email verified",
+  "verificationStepPhone": "Mobile number verified",
+  "verificationCheckAgain": "Update my level",
+  "deleteAccountTitle": "Delete account",
+  "deleteAccountBody": "Deletes your profile, private details, saved addresses and photo. This cannot be undone.",
+  "deleteAccountButton": "Delete my account",
+  "deleteAccountConfirmTitle": "Delete your account?",
+  "deleteAccountConfirmBody": "Everything linked to your account will be deleted for good.",
+  "deleteAccountUnderstand": "I understand this cannot be undone.",
+  "deleteAccountWorking": "Deleting your account…",
+  "deleteAccountDone": "Your account was deleted.",
+  "deleteAccountSignInAgainTitle": "Sign in again",
+  "deleteAccountSignInAgainBody": "For your safety, sign in again, then delete your account."
 }

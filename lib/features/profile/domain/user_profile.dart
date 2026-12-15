@@ -1,0 +1,94 @@
+import 'qatar_area.dart';
+
+/// Public profile (users/{uid}). Readable by signed-in users. Never holds
+/// email or phone. verificationLevel, ratings and suspension are set only
+/// by the backend.
+class PublicProfile {
+  const PublicProfile({
+    required this.uid,
+    required this.displayName,
+    required this.city,
+    this.photoPath,
+    this.bio,
+    this.verificationLevel = 0,
+    this.ratingAvg = 0,
+    this.ratingCount = 0,
+    this.completedOrders = 0,
+    this.isSuspended = false,
+  });
+
+  final String uid;
+  final String displayName;
+  final QatarArea? city;
+  final String? photoPath;
+  final String? bio;
+  final int verificationLevel;
+  final double ratingAvg;
+  final int ratingCount;
+  final int completedOrders;
+  final bool isSuspended;
+
+  static PublicProfile fromJson(String uid, Map<String, Object?> json) =>
+      PublicProfile(
+        uid: uid,
+        displayName: (json['displayName'] as String?) ?? '',
+        city: QatarArea.fromId(json['city'] as String?),
+        photoPath: json['photoPath'] as String?,
+        bio: json['bio'] as String?,
+        verificationLevel: (json['verificationLevel'] as num?)?.toInt() ?? 0,
+        ratingAvg: (json['ratingAvg'] as num?)?.toDouble() ?? 0,
+        ratingCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
+        completedOrders: (json['completedOrders'] as num?)?.toInt() ?? 0,
+        isSuspended: json['isSuspended'] == true,
+      );
+}
+
+/// Private profile (user_private/{uid}). Only the owner can read it.
+class PrivateProfile {
+  const PrivateProfile({
+    required this.preferredLanguage,
+    this.email,
+    this.phone,
+    this.ageConfirmed18 = false,
+  });
+
+  final String preferredLanguage;
+  final String? email;
+  final String? phone;
+  final bool ageConfirmed18;
+
+  static PrivateProfile fromJson(Map<String, Object?> json) => PrivateProfile(
+    preferredLanguage: (json['preferredLanguage'] as String?) ?? 'ar',
+    email: json['email'] as String?,
+    phone: json['phone'] as String?,
+    ageConfirmed18: json['ageConfirmed18'] == true,
+  );
+}
+
+/// What the "complete profile" form sends to the createProfile function.
+class NewProfile {
+  const NewProfile({
+    required this.displayName,
+    required this.city,
+    required this.preferredLanguage,
+    required this.ageConfirmed18,
+    required this.acceptedPolicies,
+    this.bio,
+  });
+
+  final String displayName;
+  final QatarArea city;
+  final String preferredLanguage;
+  final String? bio;
+  final bool ageConfirmed18;
+  final Map<String, String> acceptedPolicies;
+
+  Map<String, Object?> toCallableData() => <String, Object?>{
+    'displayName': displayName.trim(),
+    'city': city.id,
+    'preferredLanguage': preferredLanguage,
+    'bio': bio?.trim(),
+    'ageConfirmed18': ageConfirmed18,
+    'acceptedPolicyVersions': acceptedPolicies,
+  };
+}

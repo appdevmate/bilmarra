@@ -30,3 +30,31 @@ class BilmarraApp extends ConsumerWidget {
     );
   }
 }
+
+/// Shown instead of the app when the build has no Firebase project (a
+/// release build before the owner approves one). Not reachable in debug.
+class StartupErrorApp extends StatelessWidget {
+  const StartupErrorApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: Builder(
+        builder: (BuildContext context) => Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                AppLocalizations.of(context).startupNotConfigured,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

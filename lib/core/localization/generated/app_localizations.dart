@@ -923,12 +923,6 @@ abstract class AppLocalizations {
   /// **'Guest'**
   String get profileGuest;
 
-  /// No description provided for @profileSignInLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in comes in Phase 2.'**
-  String get profileSignInLater;
-
   /// No description provided for @settingsLanguage.
   ///
   /// In en, this message translates to:
@@ -988,6 +982,870 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get keepEditing;
+
+  /// No description provided for @testServerBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode: local test servers. Accounts here are not real and nothing is sent.'**
+  String get testServerBanner;
+
+  /// No description provided for @startupNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This build is not connected to a server yet. Please use a test build.'**
+  String get startupNotConfigured;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get fieldRequired;
+
+  /// No description provided for @fieldTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long (max {max} characters)'**
+  String fieldTooLong(int max);
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get add;
+
+  /// No description provided for @later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get later;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @resendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend in {seconds}s'**
+  String resendIn(int seconds);
+
+  /// No description provided for @stepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'done'**
+  String get stepDone;
+
+  /// No description provided for @stepNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'not done yet'**
+  String get stepNotDone;
+
+  /// No description provided for @authWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Bilmarra'**
+  String get authWelcomeTitle;
+
+  /// No description provided for @authWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to post trips, request items and chat. You can browse without an account.'**
+  String get authWelcomeBody;
+
+  /// No description provided for @authContinuePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with phone'**
+  String get authContinuePhone;
+
+  /// No description provided for @authContinueEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with email'**
+  String get authContinueEmail;
+
+  /// No description provided for @authContinueGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authContinueGoogle;
+
+  /// No description provided for @authContinueApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get authContinueApple;
+
+  /// No description provided for @authProviderGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google'**
+  String get authProviderGoogle;
+
+  /// No description provided for @authProviderApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple'**
+  String get authProviderApple;
+
+  /// No description provided for @authContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get authContinue;
+
+  /// No description provided for @authBrowseAsGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse without an account'**
+  String get authBrowseAsGuest;
+
+  /// No description provided for @authPoliciesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to:'**
+  String get authPoliciesNote;
+
+  /// No description provided for @authSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authSignIn;
+
+  /// No description provided for @authCreateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authCreateAccount;
+
+  /// No description provided for @authSignInOrCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account'**
+  String get authSignInOrCreate;
+
+  /// No description provided for @authEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmailLabel;
+
+  /// No description provided for @authPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordLabel;
+
+  /// No description provided for @authPasswordRule.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters, with a letter and a number.'**
+  String get authPasswordRule;
+
+  /// No description provided for @authShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get authShowPassword;
+
+  /// No description provided for @authHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get authHidePassword;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get authResetTitle;
+
+  /// No description provided for @authResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email. We will send you a link to set a new password.'**
+  String get authResetBody;
+
+  /// No description provided for @authResetSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get authResetSend;
+
+  /// No description provided for @authResetSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get authResetSentTitle;
+
+  /// No description provided for @authResetSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account uses this email, a reset link is on its way.'**
+  String get authResetSentBody;
+
+  /// No description provided for @authTestAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test {provider} account'**
+  String authTestAccountTitle(String provider);
+
+  /// No description provided for @authTestAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode: real sign-in is switched on later. Type any email to make a test account.'**
+  String get authTestAccountBody;
+
+  /// No description provided for @authErrorInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get authErrorInvalidCredentials;
+
+  /// No description provided for @authErrorEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the account. If you already have one, sign in instead.'**
+  String get authErrorEmailInUse;
+
+  /// No description provided for @authErrorWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a stronger password.'**
+  String get authErrorWeakPassword;
+
+  /// No description provided for @authErrorInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email.'**
+  String get authErrorInvalidEmail;
+
+  /// No description provided for @authErrorInvalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a Qatar mobile number (8 digits).'**
+  String get authErrorInvalidPhone;
+
+  /// No description provided for @authErrorInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is not correct.'**
+  String get authErrorInvalidCode;
+
+  /// No description provided for @authErrorCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The code expired. Ask for a new one.'**
+  String get authErrorCodeExpired;
+
+  /// No description provided for @authErrorTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a little and try again.'**
+  String get authErrorTooManyRequests;
+
+  /// No description provided for @authErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check the internet and try again.'**
+  String get authErrorNetwork;
+
+  /// No description provided for @authErrorRecentSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'For your safety, sign in again first.'**
+  String get authErrorRecentSignIn;
+
+  /// No description provided for @authErrorCredentialInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already linked to another account.'**
+  String get authErrorCredentialInUse;
+
+  /// No description provided for @authErrorCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled.'**
+  String get authErrorCancelled;
+
+  /// No description provided for @authErrorNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This option is not available yet.'**
+  String get authErrorNotAvailable;
+
+  /// No description provided for @authErrorPolicyOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The terms were updated. Please read and accept them again.'**
+  String get authErrorPolicyOutdated;
+
+  /// No description provided for @authErrorProfileExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile already exists.'**
+  String get authErrorProfileExists;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get phoneLabel;
+
+  /// No description provided for @phoneEnterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will send a 6-digit code to your Qatar mobile number.'**
+  String get phoneEnterBody;
+
+  /// No description provided for @phoneSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get phoneSendCode;
+
+  /// No description provided for @phoneCodeSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code sent to {phone}.'**
+  String phoneCodeSentTo(String phone);
+
+  /// No description provided for @phoneTestCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode: no SMS is sent. Find the code in the Firebase Emulator UI (Authentication) or its log.'**
+  String get phoneTestCodeHint;
+
+  /// No description provided for @phoneCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get phoneCodeLabel;
+
+  /// No description provided for @phoneConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get phoneConfirm;
+
+  /// No description provided for @phoneChangeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Change number'**
+  String get phoneChangeNumber;
+
+  /// No description provided for @phoneResendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get phoneResendCode;
+
+  /// No description provided for @phoneAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add mobile number'**
+  String get phoneAddTitle;
+
+  /// No description provided for @phoneAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number added and verified.'**
+  String get phoneAdded;
+
+  /// No description provided for @verifyEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email'**
+  String get verifyEmailTitle;
+
+  /// No description provided for @verifyEmailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to {email}. Open it, then come back here.'**
+  String verifyEmailBody(String email);
+
+  /// No description provided for @verifyEmailTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode: the link is in the Firebase Emulator log.'**
+  String get verifyEmailTestHint;
+
+  /// No description provided for @verifyEmailDone.
+  ///
+  /// In en, this message translates to:
+  /// **'I have verified'**
+  String get verifyEmailDone;
+
+  /// No description provided for @verifyEmailResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the link again'**
+  String get verifyEmailResend;
+
+  /// No description provided for @verifyEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification email sent.'**
+  String get verifyEmailSent;
+
+  /// No description provided for @verifyEmailNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified yet. Open the link in the email first.'**
+  String get verifyEmailNotYet;
+
+  /// No description provided for @completeProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile'**
+  String get completeProfileTitle;
+
+  /// No description provided for @completeProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few details so people know who they deal with. Your email and phone stay private.'**
+  String get completeProfileBody;
+
+  /// No description provided for @completeProfileSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and continue'**
+  String get completeProfileSubmit;
+
+  /// No description provided for @profileNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get profileNameLabel;
+
+  /// No description provided for @profileNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to other users.'**
+  String get profileNameHelper;
+
+  /// No description provided for @profileNameTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Too short'**
+  String get profileNameTooShort;
+
+  /// No description provided for @profileNoContactInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not add phone numbers or emails here. They stay private.'**
+  String get profileNoContactInfo;
+
+  /// No description provided for @profileCityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'City / area'**
+  String get profileCityLabel;
+
+  /// No description provided for @profileCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country: Qatar'**
+  String get profileCountry;
+
+  /// No description provided for @profileBioLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Short bio (optional)'**
+  String get profileBioLabel;
+
+  /// No description provided for @profileBioHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: I drive to Lusail every Friday.'**
+  String get profileBioHelper;
+
+  /// No description provided for @profileAgeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I am 18 years old or older.'**
+  String get profileAgeConfirm;
+
+  /// No description provided for @profileAgeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'You must be 18 or older to use Bilmarra.'**
+  String get profileAgeRequired;
+
+  /// No description provided for @profilePoliciesConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I accept the Terms of Service, Privacy Policy and Community Guidelines.'**
+  String get profilePoliciesConfirm;
+
+  /// No description provided for @profilePoliciesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please accept to continue.'**
+  String get profilePoliciesRequired;
+
+  /// No description provided for @policyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, terms{Terms of Service} privacy{Privacy Policy} guidelines{Community Guidelines} other{Policy}}'**
+  String policyTitle(String type);
+
+  /// No description provided for @policyDraftBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'DRAFT for testing. A lawyer must review this text before launch.'**
+  String get policyDraftBanner;
+
+  /// No description provided for @policyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, terms{Bilmarra connects people who are already going somewhere with people who need something brought. Bilmarra does not handle payments. The item price, the fee and how to pay are agreed privately between users, and Bilmarra is not a party to that agreement. You must be 18 or older. Do not request or carry prohibited items. Meet in public places, keep receipts, and agree before buying. We may suspend accounts that break these terms.} privacy{We collect your name, email, phone number, city, profile photo and the content you add. Your email and phone number are private: other users never see them, unless you choose to share your number in an order chat. We do not show your live location. Photos are cleaned of location data before upload. You can delete your account at any time in Account and security; this deletes your profile, private details, saved addresses and photo.} guidelines{Be honest and respectful. Describe items truthfully. No illegal, dangerous, counterfeit or restricted items. No contact details in public profiles or trip notes. Meet in public places. Report anything suspicious. Repeated or serious breaches lead to suspension.} other{}}'**
+  String policyBody(String type);
+
+  /// No description provided for @profileGuestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to post trips, request items and see your orders.'**
+  String get profileGuestBody;
+
+  /// No description provided for @profileEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEdit;
+
+  /// No description provided for @viewModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'I am using Bilmarra as'**
+  String get viewModeTitle;
+
+  /// No description provided for @viewModeCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get viewModeCustomer;
+
+  /// No description provided for @viewModeTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'Traveler'**
+  String get viewModeTraveler;
+
+  /// No description provided for @viewModeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One account does both. Switch any time.'**
+  String get viewModeHelp;
+
+  /// No description provided for @photoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get photoChange;
+
+  /// No description provided for @photoFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get photoFromGallery;
+
+  /// No description provided for @photoFromCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get photoFromCamera;
+
+  /// No description provided for @photoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get photoRemove;
+
+  /// No description provided for @photoInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo cannot be used. Try another one.'**
+  String get photoInvalid;
+
+  /// No description provided for @photoPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Location data is removed from photos before upload.'**
+  String get photoPrivacyNote;
+
+  /// No description provided for @addressesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved addresses'**
+  String get addressesTitle;
+
+  /// No description provided for @addressesAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add address'**
+  String get addressesAdd;
+
+  /// No description provided for @addressesEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit address'**
+  String get addressesEdit;
+
+  /// No description provided for @addressesFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit reached ({max})'**
+  String addressesFull(int max);
+
+  /// No description provided for @addressesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved addresses'**
+  String get addressesEmptyTitle;
+
+  /// No description provided for @addressesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save places you often get items delivered to.'**
+  String get addressesEmptyBody;
+
+  /// No description provided for @addressesPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see your saved addresses.'**
+  String get addressesPrivacyNote;
+
+  /// No description provided for @addressesDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete address?'**
+  String get addressesDeleteTitle;
+
+  /// No description provided for @addressesDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{label}\" will be removed.'**
+  String addressesDeleteBody(String label);
+
+  /// No description provided for @addressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get addressLabel;
+
+  /// No description provided for @addressLabelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Home, Work'**
+  String get addressLabelHint;
+
+  /// No description provided for @addressArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get addressArea;
+
+  /// No description provided for @addressDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get addressDetails;
+
+  /// No description provided for @addressDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: near the main gate'**
+  String get addressDetailsHint;
+
+  /// No description provided for @areaName.
+  ///
+  /// In en, this message translates to:
+  /// **'{area, select, doha{Doha} al_rayyan{Al Rayyan} al_wakrah{Al Wakrah} al_khor{Al Khor} al_shamal{Al Shamal} umm_salal{Umm Salal} al_daayen{Al Daayen} al_shahaniya{Al Shahaniya} other{Qatar}}'**
+  String areaName(String area);
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account and security'**
+  String get accountTitle;
+
+  /// No description provided for @accountPrivateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email and phone number are private. Other users never see them.'**
+  String get accountPrivateNote;
+
+  /// No description provided for @accountNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added'**
+  String get accountNotAdded;
+
+  /// No description provided for @accountVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get accountVerified;
+
+  /// No description provided for @accountNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified'**
+  String get accountNotVerified;
+
+  /// No description provided for @accountVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get accountVerify;
+
+  /// No description provided for @emailAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add email'**
+  String get emailAddTitle;
+
+  /// No description provided for @passwordChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get passwordChangeTitle;
+
+  /// No description provided for @passwordCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get passwordCurrent;
+
+  /// No description provided for @passwordNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get passwordNew;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed.'**
+  String get passwordChanged;
+
+  /// No description provided for @verificationLevel1Help.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 1 needs a verified email and a verified mobile number.'**
+  String get verificationLevel1Help;
+
+  /// No description provided for @verificationStepEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email verified'**
+  String get verificationStepEmail;
+
+  /// No description provided for @verificationStepPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number verified'**
+  String get verificationStepPhone;
+
+  /// No description provided for @verificationCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Update my level'**
+  String get verificationCheckAgain;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes your profile, private details, saved addresses and photo. This cannot be undone.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get deleteAccountButton;
+
+  /// No description provided for @deleteAccountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountConfirmTitle;
+
+  /// No description provided for @deleteAccountConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything linked to your account will be deleted for good.'**
+  String get deleteAccountConfirmBody;
+
+  /// No description provided for @deleteAccountUnderstand.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand this cannot be undone.'**
+  String get deleteAccountUnderstand;
+
+  /// No description provided for @deleteAccountWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account…'**
+  String get deleteAccountWorking;
+
+  /// No description provided for @deleteAccountDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted.'**
+  String get deleteAccountDone;
+
+  /// No description provided for @deleteAccountSignInAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get deleteAccountSignInAgainTitle;
+
+  /// No description provided for @deleteAccountSignInAgainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For your safety, sign in again, then delete your account.'**
+  String get deleteAccountSignInAgainBody;
 }
 
 class _AppLocalizationsDelegate

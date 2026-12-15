@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../helpers/test_app.dart';
 
 Future<void> openWizard(WidgetTester tester, {String localeCode = 'en'}) async {
-  await pumpBilmarraApp(tester, localeCode: localeCode);
+  await pumpBilmarraApp(tester, localeCode: localeCode, signedIn: true);
   await passSplash(tester);
   await tester.tap(find.byType(FloatingActionButton));
   await tester.pumpAndSettle();

@@ -1,3 +1,5 @@
+import '../../features/profile/domain/policy.dart';
+
 /// Route paths. Use these constants, never string literals in widgets.
 abstract final class AppRoutes {
   static const String splash = '/splash';
@@ -9,6 +11,75 @@ abstract final class AppRoutes {
   static const String orders = '/orders';
   static const String profile = '/profile';
   static const String tripWizard = '/trip-wizard';
+
+  // Sign-in and account (Phase 2).
+  static const String signIn = '/sign-in';
+  static const String signInEmail = '/sign-in/email';
+  static const String signInPhone = '/sign-in/phone';
+  static const String forgotPassword = '/sign-in/forgot-password';
+  static const String verifyEmail = '/verify-email';
+  static const String completeProfile = '/complete-profile';
+  static const String policyBase = '/policy';
+  static const String profileEdit = '/profile/edit';
+  static const String savedAddresses = '/profile/addresses';
+  static const String account = '/profile/account';
+  static const String addPhone = '/profile/account/phone';
+  static const String addEmail = '/profile/account/email';
+  static const String changePassword = '/profile/account/password';
+
+  static String policy(PolicyType type) => '$policyBase/${type.name}';
+
+  /// Sign-in screens: no account needed, signed-in users are sent on.
+  static const Set<String> signInFlow = <String>{
+    signIn,
+    signInEmail,
+    signInPhone,
+    forgotPassword,
+  };
+
+  /// Need a signed-in user with a completed profile (owner decision D2:
+  /// browse freely, sign in to post, request or chat).
+  static const Set<String> protected = <String>{
+    postTrip,
+    tripWizard,
+    orders,
+    profileEdit,
+    savedAddresses,
+    account,
+    addPhone,
+    addEmail,
+    changePassword,
+  };
+
+  /// Places a signed-in user may return to after signing in. Anything else
+  /// in a `from` parameter is ignored (no open redirects).
+  static const Set<String> returnTargets = <String>{
+    home,
+    trips,
+    postTrip,
+    orders,
+    profile,
+    tripWizard,
+    profileEdit,
+    savedAddresses,
+    account,
+  };
+
+  /// Adds `?from=` to [path] when [from] is set.
+  static String withFrom(String path, String? from) => from == null
+      ? path
+      : Uri(
+          path: path,
+          queryParameters: <String, String>{'from': from},
+        ).toString();
+
+  /// Returns [from] only when it is a known app route.
+  static String? safeReturnPath(String? from) {
+    if (from == null) return null;
+    final Uri? uri = Uri.tryParse(from);
+    if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
+    return returnTargets.contains(uri.path) ? uri.path : null;
+  }
 
   /// Trips tab with a search text or category filter.
   static String tripsFiltered({String? query, String? category}) => Uri(

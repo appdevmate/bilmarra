@@ -2,23 +2,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/authentication/application/auth_providers.dart';
+import '../../features/authentication/domain/phone_verification.dart';
+import '../../features/authentication/presentation/email_auth_screen.dart';
+import '../../features/authentication/presentation/forgot_password_screen.dart';
+import '../../features/authentication/presentation/phone_auth_screen.dart';
+import '../../features/authentication/presentation/sign_in_screen.dart';
+import '../../features/authentication/presentation/verify_email_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/onboarding/application/onboarding_controller.dart';
 import '../../features/onboarding/presentation/language_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
+import '../../features/profile/application/profile_providers.dart';
+import '../../features/profile/domain/policy.dart';
+import '../../features/profile/presentation/account_forms.dart';
+import '../../features/profile/presentation/account_screen.dart';
+import '../../features/profile/presentation/complete_profile_screen.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/profile/presentation/policy_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/profile/presentation/saved_addresses_screen.dart';
 import '../../features/trips/domain/trip_enums.dart';
 import '../../features/trips/presentation/post_trip_screen.dart';
 import '../../features/trips/presentation/trips_screen.dart';
 import '../../features/trips/presentation/wizard/trip_wizard_screen.dart';
 import '../localization/locale_controller.dart';
 import 'app_routes.dart';
+import 'auth_redirect.dart';
 import 'main_shell.dart';
 
 /// App navigation. Redirects send first-time users through language choice
-/// and onboarding. Auth guards are added in Phase 2.
+/// and onboarding, then apply the sign-in guard (see auth_redirect.dart).
 final routerProvider = Provider<GoRouter>((ref) {
   final GlobalKey<NavigatorState> rootKey = GlobalKey<NavigatorState>(
     debugLabel: 'root',
@@ -26,6 +42,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   final ValueNotifier<int> refresh = ValueNotifier<int>(0);
   ref.listen(localeControllerProvider, (_, _) => refresh.value++);
   ref.listen(onboardingControllerProvider, (_, _) => refresh.value++);
+  ref.listen(sessionStatusProvider, (_, _) => refresh.value++);
+  ref.listen(
+    authStateProvider.select((a) => a.value?.needsEmailVerification),
+    (_, _) => refresh.value++,
+  );
 
   final GoRouter router = GoRouter(
     navigatorKey: rootKey,
@@ -45,7 +66,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (path == AppRoutes.language || path == AppRoutes.onboarding) {
         return AppRoutes.home;
       }
-      return null;
+      return authRedirect(
+        ref.read(sessionStatusProvider),
+        state.uri,
+        needsEmailVerification:
+            ref.read(authStateProvider).value?.needsEmailVerification ?? false,
+      );
     },
     routes: <RouteBase>[
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
@@ -56,6 +82,41 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (_, _) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signIn,
+        builder: (_, GoRouterState state) =>
+            SignInScreen(from: state.uri.queryParameters['from']),
+      ),
+      GoRoute(
+        path: AppRoutes.signInEmail,
+        builder: (_, GoRouterState state) =>
+            EmailAuthScreen(from: state.uri.queryParameters['from']),
+      ),
+      GoRoute(
+        path: AppRoutes.signInPhone,
+        builder: (_, _) => const PhoneAuthScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (_, _) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        builder: (_, GoRouterState state) =>
+            VerifyEmailScreen(from: state.uri.queryParameters['from']),
+      ),
+      GoRoute(
+        path: AppRoutes.completeProfile,
+        builder: (_, _) => const CompleteProfileScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.policyBase}/:type',
+        builder: (_, GoRouterState state) => PolicyScreen(
+          type:
+              PolicyType.values.asNameMap()[state.pathParameters['type']] ??
+              PolicyType.terms,
+        ),
       ),
       GoRoute(
         path: AppRoutes.tripWizard,
@@ -112,6 +173,41 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.profile,
                 builder: (_, _) => const ProfileScreen(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'edit',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'addresses',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const SavedAddressesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'account',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const AccountScreen(),
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: 'phone',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, _) =>
+                            const PhoneAuthScreen(flow: PhoneFlow.link),
+                      ),
+                      GoRoute(
+                        path: 'email',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, _) => const AddEmailScreen(),
+                      ),
+                      GoRoute(
+                        path: 'password',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, _) => const ChangePasswordScreen(),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

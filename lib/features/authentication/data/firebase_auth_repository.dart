@@ -1,0 +1,309 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:firebase_auth/firebase_auth.dart' hide PhoneCodeSent;
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../domain/auth_failure.dart';
+import '../domain/auth_user.dart';
+import '../domain/phone_verification.dart';
+import 'auth_repository.dart';
+
+/// [AuthRepository] on Firebase Auth.
+class FirebaseAuthRepository implements AuthRepository {
+  FirebaseAuthRepository(this._auth, {required this.usesTestAccounts});
+
+  final FirebaseAuth _auth;
+
+  @override
+  final bool usesTestAccounts;
+
+  /// OAuth web client ID for Google sign-in on Android. Comes from the real
+  /// Firebase project after owner approval. Empty means "not configured".
+  static const String _googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
+
+  static AuthUser? _map(User? user) => user == null
+      ? null
+      : AuthUser(
+          uid: user.uid,
+          email: user.email,
+          emailVerified: user.emailVerified,
+          phoneNumber: user.phoneNumber,
+          providerIds: user.providerData
+              .map((UserInfo i) => i.providerId)
+              .toSet(),
+        );
+
+  @override
+  Stream<AuthUser?> authStateChanges() =>
+      _auth.userChanges().map(_map).distinct();
+
+  @override
+  AuthUser? get currentUser => _map(_auth.currentUser);
+
+  User get _user {
+    final User? user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure(AuthFailureCode.requiresRecentSignIn);
+    }
+    return user;
+  }
+
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on FirebaseAuthException catch (e) {
+      throw mapFirebaseAuthError(e.code);
+    } on AuthFailure {
+      rethrow;
+    } on GoogleSignInException catch (e) {
+      throw AuthFailure(
+        e.code == GoogleSignInExceptionCode.canceled
+            ? AuthFailureCode.cancelled
+            : AuthFailureCode.unknown,
+        e.code.name,
+      );
+    }
+  }
+
+  @override
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) => _guard(
+    () => _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    ),
+  );
+
+  @override
+  Future<void> signUpWithEmail({
+    required String email,
+    required String password,
+  }) => _guard(() async {
+    final UserCredential cred = await _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    await cred.user?.sendEmailVerification();
+  });
+
+  @override
+  Future<void> sendPasswordReset(String email) =>
+      _guard(() => _auth.sendPasswordResetEmail(email: email.trim()));
+
+  @override
+  Future<void> sendEmailVerification() =>
+      _guard(() => _user.sendEmailVerification());
+
+  @override
+  Future<void> reloadUser() => _guard(() async {
+    await _user.reload();
+    // reload() does not always emit on userChanges(); force a token refresh.
+    await _user.getIdToken(true);
+  });
+
+  @override
+  Future<PhoneVerificationStart> startPhoneVerification({
+    required String phoneE164,
+    required PhoneFlow flow,
+    int? resendToken,
+  }) => _guard(() {
+    final Completer<PhoneVerificationStart> done =
+        Completer<PhoneVerificationStart>();
+    unawaited(
+      _auth.verifyPhoneNumber(
+        phoneNumber: phoneE164,
+        forceResendingToken: resendToken,
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          // Android auto-retrieval. Finish the flow with the credential.
+          try {
+            await _applyPhoneCredential(credential, flow);
+            if (!done.isCompleted) done.complete(const PhoneAutoVerified());
+          } on FirebaseAuthException catch (e) {
+            if (!done.isCompleted) {
+              done.completeError(mapFirebaseAuthError(e.code));
+            }
+          }
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          if (!done.isCompleted) {
+            done.completeError(mapFirebaseAuthError(e.code));
+          }
+        },
+        codeSent: (String verificationId, int? token) {
+          if (!done.isCompleted) {
+            done.complete(
+              PhoneCodeSent(verificationId: verificationId, resendToken: token),
+            );
+          }
+        },
+        codeAutoRetrievalTimeout: (_) {},
+      ),
+    );
+    return done.future;
+  });
+
+  Future<void> _applyPhoneCredential(
+    PhoneAuthCredential credential,
+    PhoneFlow flow,
+  ) async {
+    switch (flow) {
+      case PhoneFlow.signIn:
+        await _auth.signInWithCredential(credential);
+      case PhoneFlow.link:
+        await _user.linkWithCredential(credential);
+        await _user.getIdToken(true);
+    }
+  }
+
+  @override
+  Future<void> confirmPhoneCode({
+    required String verificationId,
+    required String smsCode,
+    required PhoneFlow flow,
+  }) => _guard(
+    () => _applyPhoneCredential(
+      PhoneAuthProvider.credential(
+        verificationId: verificationId,
+        smsCode: smsCode,
+      ),
+      flow,
+    ),
+  );
+
+  @override
+  Future<void> signInWithProvider(SocialProvider provider) => _guard(() async {
+    switch (provider) {
+      case SocialProvider.apple:
+        // Firebase handles the Apple flow (native on iOS, web on Android).
+        // Needs an Apple Developer account and a real project (owner step).
+        await _auth.signInWithProvider(
+          AppleAuthProvider()
+            ..addScope('email')
+            ..addScope('name'),
+        );
+      case SocialProvider.google:
+        if (_googleServerClientId.isEmpty) {
+          throw const AuthFailure(
+            AuthFailureCode.notAvailable,
+            'google-not-configured',
+          );
+        }
+        final GoogleSignIn google = GoogleSignIn.instance;
+        await google.initialize(serverClientId: _googleServerClientId);
+        final GoogleSignInAccount account = await google.authenticate();
+        final String? idToken = account.authentication.idToken;
+        if (idToken == null) {
+          throw const AuthFailure(AuthFailureCode.unknown, 'no-id-token');
+        }
+        await _auth.signInWithCredential(
+          GoogleAuthProvider.credential(idToken: idToken),
+        );
+    }
+  });
+
+  @override
+  Future<void> signInWithTestAccount({
+    required SocialProvider provider,
+    required String email,
+  }) => _guard(() async {
+    if (!usesTestAccounts) {
+      throw const AuthFailure(
+        AuthFailureCode.notAvailable,
+        'test-accounts-off',
+      );
+    }
+    // The Auth emulator accepts unsigned ID tokens: a JSON object with the
+    // identity claims. This never reaches a real project (see
+    // FirebaseEnvironment: release builds cannot use the emulators).
+    final String fakeIdToken = jsonEncode(<String, Object>{
+      'sub': 'test-${provider.name}-${email.toLowerCase()}',
+      'email': email.trim().toLowerCase(),
+      'email_verified': true,
+    });
+    final AuthCredential credential = switch (provider) {
+      SocialProvider.google => GoogleAuthProvider.credential(
+        idToken: fakeIdToken,
+      ),
+      SocialProvider.apple => OAuthProvider(
+        'apple.com',
+      ).credential(idToken: fakeIdToken),
+    };
+    await _auth.signInWithCredential(credential);
+  });
+
+  @override
+  Future<void> linkEmailPassword({
+    required String email,
+    required String password,
+  }) => _guard(() async {
+    final UserCredential cred = await _user.linkWithCredential(
+      EmailAuthProvider.credential(email: email.trim(), password: password),
+    );
+    await cred.user?.sendEmailVerification();
+    await _user.getIdToken(true);
+  });
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => _guard(() async {
+    final User user = _user;
+    final String? email = user.email;
+    if (email == null) {
+      throw const AuthFailure(AuthFailureCode.notAvailable, 'no-email');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: currentPassword),
+    );
+    await user.updatePassword(newPassword);
+  });
+
+  @override
+  Future<bool> hasAdminClaim() => _guard(() async {
+    final User? user = _auth.currentUser;
+    if (user == null) return false;
+    final IdTokenResult token = await user.getIdTokenResult();
+    return token.claims?['admin'] == true;
+  });
+
+  @override
+  Future<void> signOut() => _guard(() async {
+    await _auth.signOut();
+  });
+}
+
+/// Maps Firebase Auth error codes to [AuthFailure]. Public for tests.
+AuthFailure mapFirebaseAuthError(String code) {
+  final AuthFailureCode mapped = switch (code) {
+    'user-not-found' ||
+    'wrong-password' ||
+    'invalid-credential' ||
+    'invalid-login-credentials' ||
+    'user-disabled' => AuthFailureCode.invalidCredentials,
+    'email-already-in-use' => AuthFailureCode.emailInUse,
+    'credential-already-in-use' ||
+    'provider-already-linked' ||
+    'account-exists-with-different-credential' =>
+      AuthFailureCode.credentialInUse,
+    'weak-password' => AuthFailureCode.weakPassword,
+    'invalid-email' => AuthFailureCode.invalidEmail,
+    'invalid-phone-number' => AuthFailureCode.invalidPhone,
+    'invalid-verification-code' => AuthFailureCode.invalidCode,
+    'session-expired' || 'code-expired' => AuthFailureCode.codeExpired,
+    'too-many-requests' || 'quota-exceeded' => AuthFailureCode.tooManyRequests,
+    'network-request-failed' => AuthFailureCode.network,
+    'requires-recent-login' => AuthFailureCode.requiresRecentSignIn,
+    'web-context-canceled' ||
+    'canceled' ||
+    'cancelled' => AuthFailureCode.cancelled,
+    'operation-not-allowed' => AuthFailureCode.notAvailable,
+    _ => AuthFailureCode.unknown,
+  };
+  return AuthFailure(mapped, code);
+}

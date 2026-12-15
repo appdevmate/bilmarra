@@ -53,7 +53,7 @@ void main() {
   });
 
   testWidgets('bottom tabs open each main screen', (WidgetTester tester) async {
-    await pumpBilmarraApp(tester);
+    await pumpBilmarraApp(tester, signedIn: true);
     await passSplash(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
 

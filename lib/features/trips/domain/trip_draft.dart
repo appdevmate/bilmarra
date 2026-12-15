@@ -1,20 +1,11 @@
+import '../../../shared/utils/digits.dart';
 import 'place.dart';
 import 'trip_enums.dart';
 
 /// Parses a whole number typed with Western (0-9), Arabic-Indic (٠-٩) or
 /// Eastern Arabic-Indic (۰-۹) digits. Arabic keyboards type the last two.
 int? parseWholeNumber(String text) {
-  final StringBuffer out = StringBuffer();
-  for (final int c in text.trim().runes) {
-    if (c >= 0x0660 && c <= 0x0669) {
-      out.writeCharCode(0x30 + c - 0x0660);
-    } else if (c >= 0x06F0 && c <= 0x06F9) {
-      out.writeCharCode(0x30 + c - 0x06F0);
-    } else {
-      out.writeCharCode(c);
-    }
-  }
-  final String digits = out.toString();
+  final String digits = normalizeDigits(text.trim());
   // Only plain digits: no sign, no hex, no spaces inside.
   if (!RegExp(r'^[0-9]+$').hasMatch(digits)) return null;
   return int.parse(digits);

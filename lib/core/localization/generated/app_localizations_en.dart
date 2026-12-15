@@ -479,9 +479,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileGuest => 'Guest';
 
   @override
-  String get profileSignInLater => 'Sign-in comes in Phase 2.';
-
-  @override
   String get settingsLanguage => 'Language';
 
   @override
@@ -510,4 +507,507 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keepEditing => 'Keep editing';
+
+  @override
+  String get testServerBanner =>
+      'Test mode: local test servers. Accounts here are not real and nothing is sent.';
+
+  @override
+  String get startupNotConfigured =>
+      'This build is not connected to a server yet. Please use a test build.';
+
+  @override
+  String get fieldRequired => 'Required';
+
+  @override
+  String fieldTooLong(int max) {
+    return 'Too long (max $max characters)';
+  }
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get later => 'Later';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String resendIn(int seconds) {
+    return 'Resend in ${seconds}s';
+  }
+
+  @override
+  String get stepDone => 'done';
+
+  @override
+  String get stepNotDone => 'not done yet';
+
+  @override
+  String get authWelcomeTitle => 'Sign in to Bilmarra';
+
+  @override
+  String get authWelcomeBody =>
+      'Sign in to post trips, request items and chat. You can browse without an account.';
+
+  @override
+  String get authContinuePhone => 'Continue with phone';
+
+  @override
+  String get authContinueEmail => 'Continue with email';
+
+  @override
+  String get authContinueGoogle => 'Continue with Google';
+
+  @override
+  String get authContinueApple => 'Continue with Apple';
+
+  @override
+  String get authProviderGoogle => 'Google';
+
+  @override
+  String get authProviderApple => 'Apple';
+
+  @override
+  String get authContinue => 'Continue';
+
+  @override
+  String get authBrowseAsGuest => 'Browse without an account';
+
+  @override
+  String get authPoliciesNote => 'By continuing you agree to:';
+
+  @override
+  String get authSignIn => 'Sign in';
+
+  @override
+  String get authCreateAccount => 'Create account';
+
+  @override
+  String get authSignInOrCreate => 'Sign in or create an account';
+
+  @override
+  String get authEmailLabel => 'Email';
+
+  @override
+  String get authPasswordLabel => 'Password';
+
+  @override
+  String get authPasswordRule =>
+      'At least 8 characters, with a letter and a number.';
+
+  @override
+  String get authShowPassword => 'Show password';
+
+  @override
+  String get authHidePassword => 'Hide password';
+
+  @override
+  String get authForgotPassword => 'Forgot password?';
+
+  @override
+  String get authResetTitle => 'Reset password';
+
+  @override
+  String get authResetBody =>
+      'Enter your email. We will send you a link to set a new password.';
+
+  @override
+  String get authResetSend => 'Send link';
+
+  @override
+  String get authResetSentTitle => 'Check your email';
+
+  @override
+  String get authResetSentBody =>
+      'If an account uses this email, a reset link is on its way.';
+
+  @override
+  String authTestAccountTitle(String provider) {
+    return 'Test $provider account';
+  }
+
+  @override
+  String get authTestAccountBody =>
+      'Test mode: real sign-in is switched on later. Type any email to make a test account.';
+
+  @override
+  String get authErrorInvalidCredentials => 'Wrong email or password.';
+
+  @override
+  String get authErrorEmailInUse =>
+      'Could not create the account. If you already have one, sign in instead.';
+
+  @override
+  String get authErrorWeakPassword => 'Choose a stronger password.';
+
+  @override
+  String get authErrorInvalidEmail => 'Enter a valid email.';
+
+  @override
+  String get authErrorInvalidPhone => 'Enter a Qatar mobile number (8 digits).';
+
+  @override
+  String get authErrorInvalidCode => 'The code is not correct.';
+
+  @override
+  String get authErrorCodeExpired => 'The code expired. Ask for a new one.';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'Too many tries. Wait a little and try again.';
+
+  @override
+  String get authErrorNetwork =>
+      'No connection. Check the internet and try again.';
+
+  @override
+  String get authErrorRecentSignIn => 'For your safety, sign in again first.';
+
+  @override
+  String get authErrorCredentialInUse =>
+      'This is already linked to another account.';
+
+  @override
+  String get authErrorCancelled => 'Sign-in was cancelled.';
+
+  @override
+  String get authErrorNotAvailable => 'This option is not available yet.';
+
+  @override
+  String get authErrorPolicyOutdated =>
+      'The terms were updated. Please read and accept them again.';
+
+  @override
+  String get authErrorProfileExists => 'Your profile already exists.';
+
+  @override
+  String get phoneLabel => 'Mobile number';
+
+  @override
+  String get phoneEnterBody =>
+      'We will send a 6-digit code to your Qatar mobile number.';
+
+  @override
+  String get phoneSendCode => 'Send code';
+
+  @override
+  String phoneCodeSentTo(String phone) {
+    return 'Enter the 6-digit code sent to $phone.';
+  }
+
+  @override
+  String get phoneTestCodeHint =>
+      'Test mode: no SMS is sent. Find the code in the Firebase Emulator UI (Authentication) or its log.';
+
+  @override
+  String get phoneCodeLabel => 'Code';
+
+  @override
+  String get phoneConfirm => 'Confirm';
+
+  @override
+  String get phoneChangeNumber => 'Change number';
+
+  @override
+  String get phoneResendCode => 'Resend code';
+
+  @override
+  String get phoneAddTitle => 'Add mobile number';
+
+  @override
+  String get phoneAdded => 'Mobile number added and verified.';
+
+  @override
+  String get verifyEmailTitle => 'Verify your email';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'We sent a link to $email. Open it, then come back here.';
+  }
+
+  @override
+  String get verifyEmailTestHint =>
+      'Test mode: the link is in the Firebase Emulator log.';
+
+  @override
+  String get verifyEmailDone => 'I have verified';
+
+  @override
+  String get verifyEmailResend => 'Send the link again';
+
+  @override
+  String get verifyEmailSent => 'Verification email sent.';
+
+  @override
+  String get verifyEmailNotYet =>
+      'Not verified yet. Open the link in the email first.';
+
+  @override
+  String get completeProfileTitle => 'Your profile';
+
+  @override
+  String get completeProfileBody =>
+      'A few details so people know who they deal with. Your email and phone stay private.';
+
+  @override
+  String get completeProfileSubmit => 'Save and continue';
+
+  @override
+  String get profileNameLabel => 'Full name';
+
+  @override
+  String get profileNameHelper => 'Shown to other users.';
+
+  @override
+  String get profileNameTooShort => 'Too short';
+
+  @override
+  String get profileNoContactInfo =>
+      'Do not add phone numbers or emails here. They stay private.';
+
+  @override
+  String get profileCityLabel => 'City / area';
+
+  @override
+  String get profileCountry => 'Country: Qatar';
+
+  @override
+  String get profileBioLabel => 'Short bio (optional)';
+
+  @override
+  String get profileBioHelper => 'For example: I drive to Lusail every Friday.';
+
+  @override
+  String get profileAgeConfirm => 'I am 18 years old or older.';
+
+  @override
+  String get profileAgeRequired => 'You must be 18 or older to use Bilmarra.';
+
+  @override
+  String get profilePoliciesConfirm =>
+      'I accept the Terms of Service, Privacy Policy and Community Guidelines.';
+
+  @override
+  String get profilePoliciesRequired => 'Please accept to continue.';
+
+  @override
+  String policyTitle(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'terms': 'Terms of Service',
+      'privacy': 'Privacy Policy',
+      'guidelines': 'Community Guidelines',
+      'other': 'Policy',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get policyDraftBanner =>
+      'DRAFT for testing. A lawyer must review this text before launch.';
+
+  @override
+  String policyBody(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'terms': 'Bilmarra connects people who are already going somewhere with people who need something brought. Bilmarra does not handle payments. The item price, the fee and how to pay are agreed privately between users, and Bilmarra is not a party to that agreement. You must be 18 or older. Do not request or carry prohibited items. Meet in public places, keep receipts, and agree before buying. We may suspend accounts that break these terms.',
+      'privacy': 'We collect your name, email, phone number, city, profile photo and the content you add. Your email and phone number are private: other users never see them, unless you choose to share your number in an order chat. We do not show your live location. Photos are cleaned of location data before upload. You can delete your account at any time in Account and security; this deletes your profile, private details, saved addresses and photo.',
+      'guidelines': 'Be honest and respectful. Describe items truthfully. No illegal, dangerous, counterfeit or restricted items. No contact details in public profiles or trip notes. Meet in public places. Report anything suspicious. Repeated or serious breaches lead to suspension.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get profileGuestBody =>
+      'Sign in to post trips, request items and see your orders.';
+
+  @override
+  String get profileEdit => 'Edit profile';
+
+  @override
+  String get viewModeTitle => 'I am using Bilmarra as';
+
+  @override
+  String get viewModeCustomer => 'Customer';
+
+  @override
+  String get viewModeTraveler => 'Traveler';
+
+  @override
+  String get viewModeHelp => 'One account does both. Switch any time.';
+
+  @override
+  String get photoChange => 'Change photo';
+
+  @override
+  String get photoFromGallery => 'Choose from gallery';
+
+  @override
+  String get photoFromCamera => 'Take a photo';
+
+  @override
+  String get photoRemove => 'Remove photo';
+
+  @override
+  String get photoInvalid => 'This photo cannot be used. Try another one.';
+
+  @override
+  String get photoPrivacyNote =>
+      'Location data is removed from photos before upload.';
+
+  @override
+  String get addressesTitle => 'Saved addresses';
+
+  @override
+  String get addressesAdd => 'Add address';
+
+  @override
+  String get addressesEdit => 'Edit address';
+
+  @override
+  String addressesFull(int max) {
+    return 'Limit reached ($max)';
+  }
+
+  @override
+  String get addressesEmptyTitle => 'No saved addresses';
+
+  @override
+  String get addressesEmptyBody =>
+      'Save places you often get items delivered to.';
+
+  @override
+  String get addressesPrivacyNote => 'Only you can see your saved addresses.';
+
+  @override
+  String get addressesDeleteTitle => 'Delete address?';
+
+  @override
+  String addressesDeleteBody(String label) {
+    return '\"$label\" will be removed.';
+  }
+
+  @override
+  String get addressLabel => 'Name';
+
+  @override
+  String get addressLabelHint => 'For example: Home, Work';
+
+  @override
+  String get addressArea => 'Area';
+
+  @override
+  String get addressDetails => 'Note (optional)';
+
+  @override
+  String get addressDetailsHint => 'For example: near the main gate';
+
+  @override
+  String areaName(String area) {
+    String _temp0 = intl.Intl.selectLogic(area, {
+      'doha': 'Doha',
+      'al_rayyan': 'Al Rayyan',
+      'al_wakrah': 'Al Wakrah',
+      'al_khor': 'Al Khor',
+      'al_shamal': 'Al Shamal',
+      'umm_salal': 'Umm Salal',
+      'al_daayen': 'Al Daayen',
+      'al_shahaniya': 'Al Shahaniya',
+      'other': 'Qatar',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get accountTitle => 'Account and security';
+
+  @override
+  String get accountPrivateNote =>
+      'Your email and phone number are private. Other users never see them.';
+
+  @override
+  String get accountNotAdded => 'Not added';
+
+  @override
+  String get accountVerified => 'Verified';
+
+  @override
+  String get accountNotVerified => 'Not verified';
+
+  @override
+  String get accountVerify => 'Verify';
+
+  @override
+  String get emailAddTitle => 'Add email';
+
+  @override
+  String get passwordChangeTitle => 'Change password';
+
+  @override
+  String get passwordCurrent => 'Current password';
+
+  @override
+  String get passwordNew => 'New password';
+
+  @override
+  String get passwordChanged => 'Password changed.';
+
+  @override
+  String get verificationLevel1Help =>
+      'Level 1 needs a verified email and a verified mobile number.';
+
+  @override
+  String get verificationStepEmail => 'Email verified';
+
+  @override
+  String get verificationStepPhone => 'Mobile number verified';
+
+  @override
+  String get verificationCheckAgain => 'Update my level';
+
+  @override
+  String get deleteAccountTitle => 'Delete account';
+
+  @override
+  String get deleteAccountBody =>
+      'Deletes your profile, private details, saved addresses and photo. This cannot be undone.';
+
+  @override
+  String get deleteAccountButton => 'Delete my account';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Everything linked to your account will be deleted for good.';
+
+  @override
+  String get deleteAccountUnderstand => 'I understand this cannot be undone.';
+
+  @override
+  String get deleteAccountWorking => 'Deleting your account…';
+
+  @override
+  String get deleteAccountDone => 'Your account was deleted.';
+
+  @override
+  String get deleteAccountSignInAgainTitle => 'Sign in again';
+
+  @override
+  String get deleteAccountSignInAgainBody =>
+      'For your safety, sign in again, then delete your account.';
 }

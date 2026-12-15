@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/firebase/firebase_bootstrap.dart';
+import 'core/firebase/firebase_environment.dart';
+import 'core/firebase/firebase_providers.dart';
 import 'core/preferences/preferences_provider.dart';
 import 'shared/utils/formatters.dart';
 
@@ -10,9 +13,25 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Formatters.init();
   final SharedPreferences prefs = await SharedPreferences.getInstance();
+  final FirebaseEnvironment env = FirebaseEnvironment.fromDefines();
+  final FirebaseServices firebase;
+  try {
+    firebase = await startFirebase(env);
+  } on FirebaseNotConfiguredException {
+    // Release build without a real Firebase project: refuse to start.
+    runApp(const StartupErrorApp());
+    return;
+  }
   runApp(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        firebaseEnvironmentProvider.overrideWithValue(env),
+        firebaseAuthProvider.overrideWithValue(firebase.auth),
+        firestoreProvider.overrideWithValue(firebase.firestore),
+        functionsProvider.overrideWithValue(firebase.functions),
+        storageProvider.overrideWithValue(firebase.storage),
+      ],
       child: const BilmarraApp(),
     ),
   );
