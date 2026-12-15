@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -68,8 +68,10 @@ class FirebaseProfileRepository implements ProfileRepository {
     try {
       return await action();
     } on FirebaseFunctionsException catch (e) {
+      _logFailure(e);
       throw mapFunctionsError(e);
     } on FirebaseException catch (e) {
+      _logFailure(e);
       throw AuthFailure(
         e.code == 'unavailable'
             ? AuthFailureCode.network
@@ -79,6 +81,7 @@ class FirebaseProfileRepository implements ProfileRepository {
     } on AuthFailure {
       rethrow;
     } on Exception catch (e) {
+      _logFailure(e);
       throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
     }
   }
@@ -114,10 +117,10 @@ class FirebaseProfileRepository implements ProfileRepository {
 
   @override
   Future<int> createProfile(NewProfile profile) => _guard(() async {
-    final HttpsCallableResult<Map<String, dynamic>> result = await _fn
+    final HttpsCallableResult<Object?> result = await _fn
         .httpsCallable('createProfile')
-        .call<Map<String, dynamic>>(profile.toCallableData());
-    return (result.data['verificationLevel'] as num?)?.toInt() ?? 0;
+        .call<Object?>(profile.toCallableData());
+    return verificationLevelFrom(result.data);
   });
 
   @override
@@ -185,14 +188,31 @@ class FirebaseProfileRepository implements ProfileRepository {
 
   @override
   Future<int> refreshVerification() => _guard(() async {
-    final HttpsCallableResult<Map<String, dynamic>> result = await _fn
+    final HttpsCallableResult<Object?> result = await _fn
         .httpsCallable('refreshVerification')
-        .call<Map<String, dynamic>>();
-    return (result.data['verificationLevel'] as num?)?.toInt() ?? 0;
+        .call<Object?>();
+    return verificationLevelFrom(result.data);
   });
 
   @override
   Future<void> deleteMyAccount() => _guard(() async {
-    await _fn.httpsCallable('deleteMyAccount').call<Map<String, dynamic>>();
+    await _fn.httpsCallable('deleteMyAccount').call<Object?>();
   });
+}
+
+/// Reads `verificationLevel` from a callable result. On Android and iOS the
+/// result map arrives as `Map<Object?, Object?>`, so it must not be cast to
+/// `Map<String, dynamic>` (that cast throws at run time).
+int verificationLevelFrom(Object? data) {
+  if (data is Map) {
+    final Object? level = data['verificationLevel'];
+    if (level is num) return level.toInt();
+  }
+  return 0;
+}
+
+/// Debug builds print the real error, so a failed call can be diagnosed from
+/// the `flutter run` window. Release builds print nothing.
+void _logFailure(Object error) {
+  if (kDebugMode) debugPrint('Bilmarra backend error: $error');
 }

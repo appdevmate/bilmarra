@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -55,10 +57,12 @@ class FirebaseAuthRepository implements AuthRepository {
     try {
       return await action();
     } on FirebaseAuthException catch (e) {
+      _logFailure(e);
       throw mapFirebaseAuthError(e.code);
     } on AuthFailure {
       rethrow;
     } on GoogleSignInException catch (e) {
+      _logFailure(e);
       throw AuthFailure(
         e.code == GoogleSignInExceptionCode.canceled
             ? AuthFailureCode.cancelled
@@ -68,6 +72,7 @@ class FirebaseAuthRepository implements AuthRepository {
     } on TimeoutException {
       throw const AuthFailure(AuthFailureCode.network, 'timeout');
     } on Exception catch (e) {
+      _logFailure(e);
       // Never let a platform error escape as something screens cannot show.
       throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
     }
@@ -344,4 +349,10 @@ AuthFailure mapFirebaseAuthError(String code) {
     _ => AuthFailureCode.unknown,
   };
   return AuthFailure(mapped, code);
+}
+
+/// Debug builds print the real error, so a failed call can be diagnosed from
+/// the `flutter run` window. Release builds print nothing.
+void _logFailure(Object error) {
+  if (kDebugMode) debugPrint('Bilmarra backend error: $error');
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../authentication/domain/auth_failure.dart';
@@ -57,6 +58,7 @@ class FirestoreSavedLocationRepository implements SavedLocationRepository {
     try {
       return await action();
     } on FirebaseException catch (e) {
+      _logFailure(e);
       throw AuthFailure(
         e.code == 'unavailable'
             ? AuthFailureCode.network
@@ -66,6 +68,7 @@ class FirestoreSavedLocationRepository implements SavedLocationRepository {
     } on SavedLocationLimitReached {
       rethrow;
     } on Exception catch (e) {
+      _logFailure(e);
       throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
     }
   }
@@ -138,4 +141,10 @@ class FirestoreSavedLocationRepository implements SavedLocationRepository {
 
   @override
   Future<void> delete(String id) => _guard(() => _col.doc(id).delete());
+}
+
+/// Debug builds print the real error, so a failed call can be diagnosed from
+/// the `flutter run` window. Release builds print nothing.
+void _logFailure(Object error) {
+  if (kDebugMode) debugPrint('Bilmarra backend error: $error');
 }
