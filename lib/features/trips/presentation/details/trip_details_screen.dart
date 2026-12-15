@@ -300,7 +300,7 @@ class _Details extends ConsumerWidget {
   Future<void> _report(BuildContext context, WidgetRef ref, String here) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (ref.read(sessionStatusProvider) != SessionStatus.ready) {
-      unawaited(context.push(AppRoutes.withFrom(AppRoutes.signIn, here)));
+      context.go(AppRoutes.signInFrom(here));
       return;
     }
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -350,9 +350,7 @@ class _AskButton extends ConsumerWidget {
       label: Text(l10n.askToBring),
       onPressed: () {
         if (ref.read(sessionStatusProvider) != SessionStatus.ready) {
-          unawaited(
-            context.push(AppRoutes.withFrom(AppRoutes.signIn, returnPath)),
-          );
+          context.go(AppRoutes.signInFrom(returnPath));
           return;
         }
         showDialog<void>(

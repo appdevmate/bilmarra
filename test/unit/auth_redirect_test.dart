@@ -184,4 +184,13 @@ void main() {
       );
     });
   });
+
+  test('guestReturnPath: public places only, else home', () {
+    expect(AppRoutes.guestReturnPath('/trips/abc'), '/trips/abc');
+    expect(AppRoutes.guestReturnPath('/trips?view=map'), '/trips?view=map');
+    expect(AppRoutes.guestReturnPath(AppRoutes.postTrip), AppRoutes.home);
+    expect(AppRoutes.guestReturnPath('/travelers/u1'), AppRoutes.home);
+    expect(AppRoutes.guestReturnPath('https://evil.example'), AppRoutes.home);
+    expect(AppRoutes.guestReturnPath(null), AppRoutes.home);
+  });
 }

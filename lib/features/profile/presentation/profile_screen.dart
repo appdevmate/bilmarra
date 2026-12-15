@@ -117,9 +117,8 @@ class _GuestCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             FilledButton(
-              onPressed: () => context.push(
-                AppRoutes.withFrom(AppRoutes.signIn, AppRoutes.profile),
-              ),
+              onPressed: () =>
+                  context.go(AppRoutes.signInFrom(AppRoutes.profile)),
               child: Text(l10n.authSignInOrCreate),
             ),
           ],

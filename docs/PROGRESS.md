@@ -133,7 +133,18 @@ Not run here: `flutter test integration_test` and any Android or iOS build
 indexes: `functions/test/indexes.test.ts` checks the list instead; a real
 project needs a check after the first deploy.
 
-## Owner emulator check, Phase 3 (to do)
+## Owner emulator check, Phase 3 (in progress, 15 Dec 2026)
+- Passed so far (owner screenshots): Home sections and banner, search
+  "mall" to results, map with pins and trip panel, trip details as a guest
+  (rounded times, area only, fee information only, full trip button off).
+- Bug found and fixed: a guest who tapped Follow and signed up landed on
+  the Trips map, not the trip. Cause: sign-in was opened with
+  `context.push`, so the sign-in guard saw the old location and lost
+  `from`. Now opened with `go` (`AppRoutes.signInFrom`); leaving sign-in as
+  a guest returns to the trip (`guestReturnPath`). Tests added (failed
+  before the fix). Code review: APPROVE. Known side effect: after sign-in
+  the screen under the trip is the plain Trips list (filters reset).
+- Steps:
 1. Pull branch `claude/project-thread-ol6jm7`, run `flutter pub get`.
 2. Start the emulators, then seed: `npm --prefix functions run seed`.
 3. `flutter run`. Check, in English and then Arabic:

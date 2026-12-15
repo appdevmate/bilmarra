@@ -88,6 +88,22 @@ abstract final class AppRoutes {
     search,
   };
 
+  /// Where a guest goes to sign in, coming back to [from] afterwards.
+  ///
+  /// Open it with `context.go`, never `context.push`: GoRouter runs the
+  /// sign-in guard on the base location, which a push does not change, so a
+  /// pushed sign-in screen loses its `from` (bug found in the Phase 3 owner
+  /// check: sign-up from a trip landed on the Trips tab).
+  static String signInFrom(String from) => withFrom(signIn, from);
+
+  /// Where a guest goes when they leave sign-in without signing in: back to
+  /// [from] if a guest may see it (a trip, the Trips tab), else Home.
+  static String guestReturnPath(String? from) {
+    final String? back = safeReturnPath(from);
+    if (back == null || isProtected(Uri.parse(back).path)) return home;
+    return back;
+  }
+
   /// Adds `?from=` to [path] when [from] is set.
   static String withFrom(String path, String? from) => from == null
       ? path

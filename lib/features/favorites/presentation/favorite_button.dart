@@ -38,9 +38,7 @@ class _FavoriteButtonState extends ConsumerState<FavoriteButton> {
   Future<void> _toggle(bool saved) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (ref.read(sessionStatusProvider) != SessionStatus.ready) {
-      unawaited(
-        context.push(AppRoutes.withFrom(AppRoutes.signIn, widget.returnPath)),
-      );
+      context.go(AppRoutes.signInFrom(widget.returnPath));
       return;
     }
     setState(() => _busy = true);

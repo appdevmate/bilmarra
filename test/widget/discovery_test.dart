@@ -225,6 +225,59 @@ void main() {
     });
   });
 
+  group('sign in from a trip comes back to it', () {
+    Future<String> openTripAsGuest(WidgetTester tester) async {
+      await go(tester, '/trips?view=map');
+      await go(tester, '/trips');
+      await tester.tap(find.byType(TripCard).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(TripDetailsScreen), findsOneWidget);
+      return tester
+          .widget<TripDetailsScreen>(find.byType(TripDetailsScreen))
+          .tripId;
+    }
+
+    String location(WidgetTester tester) =>
+        GoRouter.of(tester.element(find.byType(Scaffold).last))
+            .routeInformationProvider
+            .value
+            .uri
+            .toString();
+
+    testWidgets('existing account: back on the same trip', (
+      WidgetTester tester,
+    ) async {
+      final ({FakeAuthRepository auth, FakeProfileRepository profiles}) f =
+          signedInFakes();
+      f.auth.emit(null);
+      await pumpBilmarraApp(tester, auth: f.auth, profiles: f.profiles);
+      await passSplash(tester);
+      final String id = await openTripAsGuest(tester);
+      await tester.tap(find.text('Follow'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInScreen), findsOneWidget);
+      f.auth.emit(kTestUser);
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInScreen), findsNothing);
+      expect(find.byType(TripDetailsScreen), findsOneWidget);
+      expect(location(tester), '/trips/$id');
+    });
+
+    testWidgets('new account: profile setup keeps the way back to the trip', (
+      WidgetTester tester,
+    ) async {
+      final FakeAuthRepository auth = FakeAuthRepository();
+      await pumpBilmarraApp(tester, auth: auth);
+      await passSplash(tester);
+      final String id = await openTripAsGuest(tester);
+      await tester.tap(find.text('Follow'));
+      await tester.pumpAndSettle();
+      auth.emit(kTestUser); // signed in, no profile yet
+      await tester.pumpAndSettle();
+      expect(Uri.parse(location(tester)).queryParameters['from'], '/trips/$id');
+    });
+  });
+
   group('trip details', () {
     testWidgets('a guest sees rounded times and signs in to ask', (
       WidgetTester tester,

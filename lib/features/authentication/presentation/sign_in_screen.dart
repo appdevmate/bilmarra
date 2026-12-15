@@ -69,8 +69,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         leading: IconButton(
           tooltip: l10n.authBrowseAsGuest,
           icon: const Icon(Icons.close),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(AppRoutes.home),
+          // Back to where the guest came from (sign-in is opened with go).
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(AppRoutes.guestReturnPath(widget.from)),
         ),
       ),
       body: SafeArea(
@@ -146,7 +148,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               ],
             ),
             TextButton(
-              onPressed: () => context.go(AppRoutes.home),
+              onPressed: () =>
+                  context.go(AppRoutes.guestReturnPath(widget.from)),
               child: Text(l10n.authBrowseAsGuest),
             ),
           ],
