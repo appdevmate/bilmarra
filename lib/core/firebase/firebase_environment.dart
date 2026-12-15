@@ -54,7 +54,9 @@ class FirebaseEnvironment {
   /// Demo options for the emulators. These values are placeholders that the
   /// emulators accept; they are not keys and grant no access to anything.
   static const FirebaseOptions demoOptions = FirebaseOptions(
-    apiKey: 'demo-api-key',
+    // Not a real key. Android's Functions SDK rejects keys that do not look
+    // like a Google API key (AIza + 35 characters), even on the emulators.
+    apiKey: 'AIzaDemoKeyForLocalEmulatorsOnlyNotReal',
     appId: '1:000000000000:android:0000000000000000000000',
     messagingSenderId: '000000000000',
     projectId: demoProjectId,

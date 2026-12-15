@@ -43,4 +43,14 @@ void main() {
       );
     },
   );
+
+  test('demo API key has the Google key format Android needs', () {
+    // Android's Functions SDK refuses other formats ("Please set a valid
+    // API key"), found in the owner's emulator check.
+    expect(
+      RegExp(r'^AIza[0-9A-Za-z_-]{35}$')
+          .hasMatch(FirebaseEnvironment.demoOptions.apiKey),
+      isTrue,
+    );
+  });
 }
