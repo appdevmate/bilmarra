@@ -1,0 +1,114 @@
+rules_version = '2';
+
+// Bilmarra Firestore security rules (Phase 2: users, user_private,
+// saved_locations, app_settings). Everything not listed is denied.
+// Server-only fields are written by Cloud Functions (Admin SDK), which
+// bypass these rules. See docs/data-model.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Qatar municipalities (launch market). Keep in sync with
+    // lib/features/profile/domain/qatar_areas.dart and functions/src/config.ts.
+    function isArea(value) {
+      return value in ['doha', 'al_rayyan', 'al_wakrah', 'al_khor',
+                       'al_shamal', 'umm_salal', 'al_daayen', 'al_shahaniya'];
+    }
+
+    // Soft block: no phone numbers or emails in public text.
+    function hasContactInfo(text) {
+      return text.matches('.*[0-9٠-٩۰-۹]{7,}.*')
+          || text.matches('.*[^\\s@]+@[^\\s@]+\\.[^\\s@]+.*');
+    }
+
+    function isText(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function stampsUpdate() {
+      return request.resource.data.updatedAt == request.time;
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ---------- users: public profile ----------
+    // Created and deleted only by functions (createProfile, deleteMyAccount).
+    // Never holds email or phone.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, delete: if false;
+      allow update: if isOwner(uid)
+        && resource.data.isSuspended != true
+        && changedOnly(['displayName', 'photoPath', 'city', 'bio', 'updatedAt'])
+        && stampsUpdate()
+        && isText(request.resource.data.displayName, 2, 50)
+        && !hasContactInfo(request.resource.data.displayName)
+        && isArea(request.resource.data.city)
+        && (request.resource.data.get('bio', null) == null
+            || (isText(request.resource.data.bio, 0, 300)
+                && !hasContactInfo(request.resource.data.bio)))
+        && (request.resource.data.get('photoPath', null) == null
+            || request.resource.data.photoPath == 'users/' + uid + '/avatar.jpg');
+    }
+
+    // ---------- user_private: owner only ----------
+    // Email, phone, policies and the 18+ flag are written by functions only.
+    match /user_private/{uid} {
+      allow read: if isOwner(uid);
+      allow create, delete: if false;
+      allow update: if isOwner(uid)
+        && changedOnly(['preferredLanguage', 'updatedAt'])
+        && stampsUpdate()
+        && request.resource.data.preferredLanguage in ['ar', 'en'];
+    }
+
+    // ---------- saved_locations: owner only, max 10 ----------
+    // Document IDs are {uid}_{0-9}, so a user can never hold more than 10.
+    match /saved_locations/{locationId} {
+      function isOwnSlot() {
+        return signedIn() && locationId.matches(request.auth.uid + '_[0-9]');
+      }
+
+      function validLocation(data) {
+        return isText(data.label, 1, 40)
+          && isArea(data.areaId)
+          && (data.get('details', null) == null || isText(data.details, 0, 200));
+      }
+
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isOwnSlot()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasAll(['uid', 'label', 'areaId', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'label', 'areaId', 'details', 'createdAt', 'updatedAt'])
+        && request.resource.data.createdAt == request.time
+        && stampsUpdate()
+        && validLocation(request.resource.data);
+      allow update: if isOwnSlot()
+        && resource.data.uid == request.auth.uid
+        && changedOnly(['label', 'areaId', 'details', 'updatedAt'])
+        && stampsUpdate()
+        && validLocation(request.resource.data);
+      allow delete: if isOwnSlot() && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- app_settings: read-only config ----------
+    match /app_settings/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // rate_limits, account_deletions and every other path: no client access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

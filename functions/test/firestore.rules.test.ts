@@ -1,0 +1,255 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import {
+  RulesTestEnvironment,
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import {
+  Firestore,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+
+let env: RulesTestEnvironment;
+
+const publicProfile = {
+  displayName: "Sara",
+  photoPath: null,
+  city: "doha",
+  bio: null,
+  verificationLevel: 0,
+  ratingAvg: 0,
+  ratingCount: 0,
+  completedOrders: 0,
+  isSuspended: false,
+};
+
+const privateProfile = {
+  email: "sara@example.com",
+  phone: "+97455512345",
+  country: "QA",
+  preferredLanguage: "en",
+  ageConfirmed18: true,
+  acceptedPolicies: [],
+};
+
+function db(uid?: string): Firestore {
+  const ctx = uid ? env.authenticatedContext(uid) : env.unauthenticatedContext();
+  // rules-unit-testing returns the compat type; the modular API accepts it.
+  return ctx.firestore() as unknown as Firestore;
+}
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "demo-bilmarra",
+    firestore: { rules: readFileSync(resolve(__dirname, "../../firestore.rules"), "utf8") },
+  });
+});
+
+afterAll(async () => {
+  await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const admin = ctx.firestore();
+    await setDoc(doc(admin, "users/alice"), publicProfile);
+    await setDoc(doc(admin, "user_private/alice"), privateProfile);
+    await setDoc(doc(admin, "users/bob"), { ...publicProfile, displayName: "Bob" });
+    await setDoc(doc(admin, "user_private/bob"), privateProfile);
+    await setDoc(doc(admin, "app_settings/public"), { internationalTripsEnabled: false });
+    await setDoc(doc(admin, "rate_limits/alice"), { createProfile: { count: 1 } });
+  });
+});
+
+describe("users (public profile)", () => {
+  it("signed-in users can read any profile", async () => {
+    await assertSucceeds(getDoc(doc(db("bob"), "users/alice")));
+  });
+
+  it("signed-out users cannot read profiles", async () => {
+    await assertFails(getDoc(doc(db(), "users/alice")));
+  });
+
+  it("the app cannot create or delete a profile", async () => {
+    await assertFails(setDoc(doc(db("carol"), "users/carol"), publicProfile));
+    await assertFails(deleteDoc(doc(db("alice"), "users/alice")));
+  });
+
+  it("owner can edit public fields with server time", async () => {
+    await assertSucceeds(
+      updateDoc(doc(db("alice"), "users/alice"), {
+        displayName: "Sara A.",
+        city: "al_rayyan",
+        bio: "I drive to Lusail every Friday.",
+        photoPath: "users/alice/avatar.jpg",
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it("owner cannot set verificationLevel, rating or suspension", async () => {
+    const ref = doc(db("alice"), "users/alice");
+    for (const field of ["verificationLevel", "ratingAvg", "ratingCount", "completedOrders", "isSuspended"]) {
+      await assertFails(updateDoc(ref, { [field]: 3, updatedAt: serverTimestamp() }));
+    }
+  });
+
+  it("owner cannot add email or phone fields to the public profile", async () => {
+    const ref = doc(db("alice"), "users/alice");
+    await assertFails(updateDoc(ref, { email: "a@b.co", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { phone: "+97455512345", updatedAt: serverTimestamp() }));
+  });
+
+  it("rejects contact details hidden in name or bio", async () => {
+    const ref = doc(db("alice"), "users/alice");
+    await assertFails(updateDoc(ref, { bio: "call 55512345", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { bio: "call ٥٥٥١٢٣٤٥", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { displayName: "sara@mail.com", updatedAt: serverTimestamp() }));
+  });
+
+  it("rejects bad values and missing server time", async () => {
+    const ref = doc(db("alice"), "users/alice");
+    await assertFails(updateDoc(ref, { displayName: "S", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { city: "riyadh", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { bio: "x".repeat(301), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { photoPath: "users/bob/avatar.jpg", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { displayName: "Sara B." }));
+  });
+
+  it("users cannot edit someone else's profile", async () => {
+    await assertFails(
+      updateDoc(doc(db("bob"), "users/alice"), { displayName: "Hacked", updatedAt: serverTimestamp() }),
+    );
+  });
+
+  it("a suspended user cannot edit their profile", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), "users/alice"), { isSuspended: true });
+    });
+    await assertFails(
+      updateDoc(doc(db("alice"), "users/alice"), { displayName: "Sara", updatedAt: serverTimestamp() }),
+    );
+  });
+});
+
+describe("user_private (owner only)", () => {
+  it("owner can read own private data", async () => {
+    await assertSucceeds(getDoc(doc(db("alice"), "user_private/alice")));
+  });
+
+  it("other users and signed-out users cannot read it", async () => {
+    await assertFails(getDoc(doc(db("bob"), "user_private/alice")));
+    await assertFails(getDoc(doc(db(), "user_private/alice")));
+  });
+
+  it("nobody can list private data", async () => {
+    await assertFails(getDocs(collection(db("alice"), "user_private")));
+  });
+
+  it("owner can change only the preferred language", async () => {
+    const ref = doc(db("alice"), "user_private/alice");
+    await assertSucceeds(updateDoc(ref, { preferredLanguage: "ar", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { preferredLanguage: "fr", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { phone: "+97400000000", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { ageConfirmed18: false, updatedAt: serverTimestamp() }));
+    await assertFails(
+      updateDoc(ref, { acceptedPolicies: [{ type: "terms", version: "fake" }], updatedAt: serverTimestamp() }),
+    );
+  });
+
+  it("the app cannot create or delete private data", async () => {
+    await assertFails(setDoc(doc(db("carol"), "user_private/carol"), privateProfile));
+    await assertFails(deleteDoc(doc(db("alice"), "user_private/alice")));
+  });
+});
+
+describe("saved_locations (owner only, max 10)", () => {
+  const location = (uid: string): Record<string, unknown> => ({
+    uid,
+    label: "Home",
+    areaId: "al_wakrah",
+    details: "Near the corniche",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  it("owner can create, read, edit and delete a slot", async () => {
+    const alice = db("alice");
+    const ref = doc(alice, "saved_locations/alice_0");
+    await assertSucceeds(setDoc(ref, location("alice")));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(
+      getDocs(query(collection(alice, "saved_locations"), where("uid", "==", "alice"))),
+    );
+    await assertSucceeds(updateDoc(ref, { label: "Work", updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it("details are optional", async () => {
+    const withoutDetails = location("alice");
+    delete withoutDetails.details;
+    await assertSucceeds(setDoc(doc(db("alice"), "saved_locations/alice_1"), withoutDetails));
+  });
+
+  it("an 11th address is impossible (only slots 0-9)", async () => {
+    await assertFails(setDoc(doc(db("alice"), "saved_locations/alice_10"), location("alice")));
+    await assertFails(setDoc(doc(db("alice"), "saved_locations/alice_x"), location("alice")));
+    await assertFails(setDoc(doc(db("alice"), "saved_locations/random"), location("alice")));
+  });
+
+  it("users cannot write into or read another user's addresses", async () => {
+    await assertFails(setDoc(doc(db("bob"), "saved_locations/alice_0"), location("bob")));
+    await assertFails(setDoc(doc(db("bob"), "saved_locations/bob_0"), location("alice")));
+    await setDoc(doc(db("alice"), "saved_locations/alice_0"), location("alice"));
+    await assertFails(getDoc(doc(db("bob"), "saved_locations/alice_0")));
+    await assertFails(getDocs(collection(db("bob"), "saved_locations")));
+    await assertFails(deleteDoc(doc(db("bob"), "saved_locations/alice_0")));
+  });
+
+  it("rejects bad fields", async () => {
+    const ref = doc(db("alice"), "saved_locations/alice_2");
+    await assertFails(setDoc(ref, { ...location("alice"), label: "" }));
+    await assertFails(setDoc(ref, { ...location("alice"), areaId: "dubai" }));
+    await assertFails(setDoc(ref, { ...location("alice"), details: "x".repeat(201) }));
+    await assertFails(setDoc(ref, { ...location("alice"), lat: 25.2 }));
+    await assertFails(setDoc(ref, { ...location("alice"), createdAt: new Date(0) }));
+  });
+
+  it("owner cannot move a slot to another user", async () => {
+    const ref = doc(db("alice"), "saved_locations/alice_3");
+    await setDoc(ref, location("alice"));
+    await assertFails(updateDoc(ref, { uid: "bob", updatedAt: serverTimestamp() }));
+  });
+});
+
+describe("other collections", () => {
+  it("anyone can read app_settings, nobody can write it", async () => {
+    await assertSucceeds(getDoc(doc(db(), "app_settings/public")));
+    await assertFails(setDoc(doc(db("alice"), "app_settings/public"), { internationalTripsEnabled: true }));
+  });
+
+  it("rate_limits and account_deletions are closed to the app", async () => {
+    await assertFails(getDoc(doc(db("alice"), "rate_limits/alice")));
+    await assertFails(setDoc(doc(db("alice"), "rate_limits/alice"), { createProfile: { count: 0 } }));
+    await assertFails(getDocs(collection(db("alice"), "account_deletions")));
+  });
+
+  it("unknown collections are denied", async () => {
+    await assertFails(setDoc(doc(db("alice"), "trips/t1"), { title: "x" }));
+    await assertFails(getDoc(doc(db("alice"), "orders/o1")));
+  });
+});

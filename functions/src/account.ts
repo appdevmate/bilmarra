@@ -1,0 +1,55 @@
+import { FieldValue } from "firebase-admin/firestore";
+import { CallableRequest, HttpsError } from "firebase-functions/https";
+import * as logger from "firebase-functions/logger";
+
+import { requireUid } from "./auth_guard";
+import { RECENT_SIGN_IN_SECONDS } from "./config";
+import { adminAuth, bucket, db } from "./firebase";
+import { enforceRateLimit } from "./rate_limit";
+
+function isCode(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === code;
+}
+
+/**
+ * deleteMyAccount: removes everything Phase 2 stores about the caller.
+ * Data goes first and the Auth user last, so a failed run can be retried.
+ * Later phases add their collections here (see docs/adr/0005, "Account
+ * deletion"). The audit entry holds no personal data.
+ */
+export async function deleteMyAccountHandler(
+  request: CallableRequest<unknown>,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): Promise<{ deleted: true }> {
+  const uid = requireUid(request);
+  const authTime = Number(request.auth?.token.auth_time ?? 0);
+  if (!(nowSeconds - authTime <= RECENT_SIGN_IN_SECONDS)) {
+    throw new HttpsError("failed-precondition", "recent-sign-in-required");
+  }
+  await enforceRateLimit(uid, "deleteMyAccount");
+
+  const firestore = db();
+  const locations = await firestore.collection("saved_locations").where("uid", "==", uid).get();
+  const batch = firestore.batch();
+  locations.docs.forEach((doc) => batch.delete(doc.ref));
+  batch.delete(firestore.collection("users").doc(uid));
+  batch.delete(firestore.collection("user_private").doc(uid));
+  await batch.commit();
+
+  await bucket().deleteFiles({ prefix: `users/${uid}/` });
+
+  await firestore.collection("account_deletions").add({
+    deletedAt: FieldValue.serverTimestamp(),
+    method: "self-service",
+  });
+  await firestore.collection("rate_limits").doc(uid).delete();
+
+  try {
+    await adminAuth().revokeRefreshTokens(uid);
+    await adminAuth().deleteUser(uid);
+  } catch (error) {
+    if (!isCode(error, "auth/user-not-found")) throw error;
+  }
+  logger.info("account deleted", { method: "self-service" });
+  return { deleted: true };
+}

@@ -1,0 +1,93 @@
+import { HttpsError } from "firebase-functions/https";
+
+import { LIMITS, POLICY_TYPES, PolicyVersions, QATAR_AREAS } from "./config";
+
+export interface CreateProfileInput {
+  displayName: string;
+  city: string;
+  preferredLanguage: "ar" | "en";
+  bio: string | null;
+  ageConfirmed18: true;
+  acceptedPolicyVersions: PolicyVersions;
+}
+
+const CONTACT_DIGITS = /[0-9٠-٩۰-۹]{7,}/;
+const CONTACT_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+
+/** Same soft check as firestore.rules hasContactInfo(). */
+export function hasContactInfo(text: string): boolean {
+  return CONTACT_DIGITS.test(text) || CONTACT_EMAIL.test(text);
+}
+
+function invalid(field: string): HttpsError {
+  return new HttpsError("invalid-argument", `invalid-${field}`);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Validates and normalises createProfile input. Throws invalid-argument. */
+export function parseCreateProfileInput(data: unknown): CreateProfileInput {
+  if (!isRecord(data)) throw invalid("input");
+  const allowed = new Set([
+    "displayName",
+    "city",
+    "preferredLanguage",
+    "bio",
+    "ageConfirmed18",
+    "acceptedPolicyVersions",
+  ]);
+  for (const key of Object.keys(data)) {
+    if (!allowed.has(key)) throw invalid(key);
+  }
+
+  const rawName = data.displayName;
+  if (typeof rawName !== "string") throw invalid("displayName");
+  const displayName = rawName.trim().replace(/\s+/g, " ");
+  if (
+    displayName.length < LIMITS.displayNameMin ||
+    displayName.length > LIMITS.displayNameMax ||
+    hasContactInfo(displayName)
+  ) {
+    throw invalid("displayName");
+  }
+
+  const city = data.city;
+  if (typeof city !== "string" || !QATAR_AREAS.includes(city)) throw invalid("city");
+
+  const preferredLanguage = data.preferredLanguage;
+  if (preferredLanguage !== "ar" && preferredLanguage !== "en") {
+    throw invalid("preferredLanguage");
+  }
+
+  let bio: string | null = null;
+  if (data.bio !== undefined && data.bio !== null) {
+    if (typeof data.bio !== "string") throw invalid("bio");
+    const trimmed = data.bio.trim();
+    if (trimmed.length > LIMITS.bioMax || hasContactInfo(trimmed)) throw invalid("bio");
+    bio = trimmed.length === 0 ? null : trimmed;
+  }
+
+  if (data.ageConfirmed18 !== true) throw invalid("ageConfirmed18");
+
+  const versions = data.acceptedPolicyVersions;
+  if (!isRecord(versions)) throw invalid("acceptedPolicyVersions");
+  const accepted = {} as PolicyVersions;
+  for (const type of POLICY_TYPES) {
+    const v = versions[type];
+    if (typeof v !== "string" || v.length === 0 || v.length > 40) {
+      throw invalid("acceptedPolicyVersions");
+    }
+    accepted[type] = v;
+  }
+
+  return {
+    displayName,
+    city,
+    preferredLanguage,
+    bio,
+    ageConfirmed18: true,
+    acceptedPolicyVersions: accepted,
+  };
+}
