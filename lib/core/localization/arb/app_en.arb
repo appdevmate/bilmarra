@@ -57,7 +57,6 @@
   "sectionInternational": "International Travelers",
   "sectionRecent": "Recently Posted Trips",
   "seeAll": "See all",
-  "internationalOffNotice": "International trips come later. They need a legal review first.",
   "imGoing": "I'm Going",
   "sampleDataBanner": "Sample data for testing. These are not real trips.",
   "emptyTrips": "No trips yet.",
@@ -149,7 +148,6 @@
     }
   },
   "clearFilter": "Clear",
-  "tripDetailsLater": "Trip details come in a later phase.",
   "postTripTitle": "Post a trip",
   "postTripIntro": "Going somewhere? Tell people and bring items for them.",
   "wizardTitle": "New trip",
@@ -526,5 +524,227 @@
   "deleteAccountWorking": "Deleting your account…",
   "deleteAccountDone": "Your account was deleted.",
   "deleteAccountSignInAgainTitle": "Sign in again",
-  "deleteAccountSignInAgainBody": "For your safety, sign in again, then delete your account."
+  "deleteAccountSignInAgainBody": "For your safety, sign in again, then delete your account.",
+  "askComingSoon": "Requests open in the next update. You will be able to ask this traveler to bring your item and agree the fee in chat.",
+  "askToBring": "Ask Them to Bring It",
+  "availabilityAccepting": "Accepting requests",
+  "availabilityClosed": "Closed",
+  "availabilityFull": "Full",
+  "clearAll": "Clear all",
+  "clearFilters": "Clear filters",
+  "close": "Close",
+  "detailsCapacity": "What they can carry",
+  "detailsDelivery": "Delivery",
+  "detailsFee": "Service fee",
+  "detailsFeeNote": "Information only. You agree the fee and how to pay with the traveler. The app does not handle money.",
+  "detailsLocationPrivacy": "Only the approximate area is shown. The traveler's exact location is never shared.",
+  "detailsNotes": "Notes",
+  "detailsTimesRoundedNote": "Times are rounded to the hour. Sign in to see the exact times.",
+  "detailsTraveler": "Traveler",
+  "detailsTripClosed": "This trip is closed",
+  "detailsTripFull": "This trip is full",
+  "detailsWhen": "When",
+  "detailsWhere": "Where",
+  "detailsYourTrip": "This is your trip",
+  "favoritesDestinations": "Places",
+  "favoritesLimit": "You can save up to 100 favorites. Remove one first.",
+  "favoritesNoDestinations": "No saved places yet.",
+  "favoritesNoDestinationsHint": "Save a place from a trip page to find its trips quickly.",
+  "favoritesNoTravelers": "You are not following anyone yet.",
+  "favoritesNoTravelersHint": "Follow travelers you trust from their trip or profile.",
+  "favoritesSeeTrips": "See trips to this place",
+  "favoritesTitle": "Favorites",
+  "favoritesTravelers": "Travelers",
+  "filterAcceptingOnly": "Only trips accepting requests",
+  "filterAfternoon": "Afternoon",
+  "filterAny": "Any",
+  "filterAnyArea": "Any area",
+  "filterApply": "Show results",
+  "filterCategory": "Category",
+  "filterDay": "Day",
+  "filterEvening": "Evening",
+  "filterFee": "Service fee (QAR)",
+  "filterFeeHint": "The lowest fee each traveler expects. Information only.",
+  "filterFeeMax": "Up to",
+  "filterFeeMin": "From",
+  "filterFeeOrder": "Must be more than \"From\".",
+  "filterMorning": "Morning",
+  "filterNight": "Night",
+  "filterRating": "Traveler rating",
+  "filterRemove": "Remove filter",
+  "filterReset": "Reset",
+  "filterStartArea": "Starting area",
+  "filterTimeOfDay": "Time of day",
+  "filterTitle": "Filters",
+  "filterToday": "Today",
+  "filterTomorrow": "Tomorrow",
+  "filterVerifiedOnly": "Verified travelers only",
+  "followTraveler": "Follow",
+  "homeAreaHint": "Used for \"near you\" and distances. We do not use your GPS location.",
+  "homeAreaTitle": "Your area",
+  "loadMore": "Load more",
+  "loadMoreFailed": "Could not load more trips.",
+  "mapNoPlaces": "No trips to show on the map.",
+  "mapSimpleNote": "Simple map. Pins show public places with trips, not people.",
+  "mapTapPin": "Tap a pin to see its trips.",
+  "moreOptions": "More options",
+  "ok": "OK",
+  "reportAlready": "You already reported this trip. Thank you.",
+  "reportChooseReason": "Choose a reason.",
+  "reportNoteLabel": "More details (optional)",
+  "reportReasonContact": "Shares phone or contact details",
+  "reportReasonOffensive": "Offensive or abusive",
+  "reportReasonOther": "Something else",
+  "reportReasonProhibited": "Prohibited or illegal items",
+  "reportReasonScam": "Looks like a scam",
+  "reportSend": "Send report",
+  "reportSent": "Report sent. Our team will review it.",
+  "reportTrip": "Report trip",
+  "reportTripBody": "Tell us what is wrong. The traveler will not see who reported.",
+  "reportTripTitle": "Report this trip",
+  "saveDestination": "Save place",
+  "searchClearRecent": "Clear",
+  "searchClearText": "Clear text",
+  "searchNoPlaces": "No matching places",
+  "searchNoPlacesHint": "Try another spelling, or search the place in English or Arabic.",
+  "searchNoResults": "No trips match",
+  "searchNoResultsHint": "Try fewer filters or another place.",
+  "searchPlaces": "Places",
+  "searchRecent": "Recent searches",
+  "searchRecentPrivacy": "Kept on this phone only.",
+  "searchRemoveRecent": "Remove",
+  "searchTitle": "Search",
+  "sectionForYou": "For You",
+  "sectionForYouHint": "Based on your saved places, followed travelers and searches.",
+  "sortEndingSoonest": "Ending soonest",
+  "sortEndingSoonestNote": "Sorted by expected return time.",
+  "sortHighestRating": "Highest rating",
+  "sortLowestFee": "Lowest fee",
+  "sortNearest": "Nearest",
+  "sortNewest": "Newest",
+  "sortTitle": "Sort",
+  "travelerNoTrips": "No upcoming trips.",
+  "travelerNotFound": "This profile is not available.",
+  "travelerProfileTitle": "Traveler",
+  "travelerUpcomingTrips": "Upcoming trips",
+  "tripDetailsTitle": "Trip details",
+  "tripNotFound": "This trip is not available.",
+  "tripNotFoundHint": "It may have ended or been removed.",
+  "unfollowTraveler": "Following",
+  "unsaveDestination": "Saved",
+  "viewList": "List",
+  "viewMap": "Map",
+  "filterFeeChip": "Fee {min} to {max}",
+  "@filterFeeChip": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "filterFeeInvalid": "Enter 0 to {max}.",
+  "@filterFeeInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "filterRatingAtLeast": "{rating}+ stars",
+  "@filterRatingAtLeast": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "filterTitleCount": "Filters ({count})",
+  "@filterTitleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAreaChangeLabel": "Your area: {area}. Change",
+  "@homeAreaChangeLabel": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "mapPinLabel": "{place}, {count, plural, =1{1 trip} other{{count} trips}}",
+  "@mapPinLabel": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapTripsCount": "{count, plural, =1{1 trip} other{{count} trips}}",
+  "@mapTripsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingWithCount": "Rating {rating} ({count, plural, =1{1 review} other{{count} reviews}})",
+  "@ratingWithCount": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchNoPlaceTrips": "No place matches \"{query}\"",
+  "@searchNoPlaceTrips": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "sortBy": "Sort: {sort}",
+  "@sortBy": {
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "sortWindowNote": "Sorted from the first {count} trips. Use filters to narrow the list.",
+  "@sortWindowNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAbout": "about {time}",
+  "@timeAbout": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripFromArea": "From {area}",
+  "@tripFromArea": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  }
 }

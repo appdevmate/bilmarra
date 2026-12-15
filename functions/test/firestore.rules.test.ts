@@ -14,6 +14,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -286,7 +288,124 @@ describe("other collections", () => {
   });
 
   it("unknown collections are denied", async () => {
-    await assertFails(setDoc(doc(db("alice"), "trips/t1"), { title: "x" }));
-    await assertFails(getDoc(doc(db("alice"), "orders/o1")));
+      await assertFails(getDoc(doc(db("alice"), "orders/o1")));
+    await assertFails(setDoc(doc(db("alice"), "orders/o1"), { status: "x" }));
+  });
+});
+
+// ---------- Phase 3: trips, places, favorites, reports ----------
+
+const trip = (status: string, travelerId = "bob"): Record<string, unknown> => ({
+  travelerId,
+  status,
+  category: "malls",
+  startArea: { id: "doha" },
+  destination: { placeId: "villaggio" },
+  expectedReturnAt: new Date(Date.now() + 3600_000),
+});
+
+describe("trips (public read of visible trips)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      await setDoc(doc(admin, "trips/published"), trip("published"));
+      await setDoc(doc(admin, "trips/active"), trip("active"));
+      await setDoc(doc(admin, "trips/draft"), trip("draft"));
+      await setDoc(doc(admin, "trips/cancelled"), trip("cancelled"));
+    });
+  });
+
+  it("guests and users can open a published or active trip", async () => {
+    await assertSucceeds(getDoc(doc(db(), "trips/published")));
+    await assertSucceeds(getDoc(doc(db(), "trips/active")));
+    await assertSucceeds(getDoc(doc(db("alice"), "trips/published")));
+  });
+
+  it("nobody can open a draft or cancelled trip", async () => {
+    await assertFails(getDoc(doc(db(), "trips/draft")));
+    await assertFails(getDoc(doc(db("alice"), "trips/cancelled")));
+    await assertFails(getDoc(doc(db("bob"), "trips/draft")));
+  });
+
+  it("a guest can list visible trips with a status filter and limit 20", async () => {
+    const q = query(
+      collection(db(), "trips"),
+      where("status", "in", ["published", "active"]),
+      orderBy("expectedReturnAt"),
+      limit(20),
+    );
+    await assertSucceeds(getDocs(q));
+  });
+
+  it("a list without the status filter is denied", async () => {
+    await assertFails(getDocs(query(collection(db(), "trips"), limit(20))));
+    await assertFails(getDocs(query(collection(db("alice"), "trips"), limit(5))));
+  });
+
+  it("a list over 20 or without a limit is denied", async () => {
+    const visible = where("status", "in", ["published", "active"]);
+    await assertFails(getDocs(query(collection(db(), "trips"), visible, limit(21))));
+    await assertFails(getDocs(query(collection(db(), "trips"), visible)));
+  });
+
+  it("the app can never write trips", async () => {
+    await assertFails(setDoc(doc(db("alice"), "trips/new"), trip("published", "alice")));
+    await assertFails(updateDoc(doc(db("bob"), "trips/published"), { status: "completed" }));
+    await assertFails(updateDoc(doc(db("bob"), "trips/published"), { acceptedRequests: 0 }));
+    await assertFails(deleteDoc(doc(db("bob"), "trips/published")));
+  });
+});
+
+describe("places (read-only catalog)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "places/villaggio"), { category: "malls" });
+    });
+  });
+
+  it("anyone can read places, nobody can write them", async () => {
+    await assertSucceeds(getDoc(doc(db(), "places/villaggio")));
+    await assertSucceeds(getDocs(query(collection(db(), "places"), limit(100))));
+    await assertFails(getDocs(collection(db(), "places")));
+    await assertFails(setDoc(doc(db("alice"), "places/fake"), { category: "malls" }));
+    await assertFails(updateDoc(doc(db("alice"), "places/villaggio"), { category: "other" }));
+  });
+});
+
+describe("favorites (owner reads; writes only through setFavorite)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "favorites/alice_destination_villaggio"), {
+        uid: "alice",
+        type: "destination",
+        targetId: "villaggio",
+      });
+    });
+  });
+
+  it("only the owner can read their favorites", async () => {
+    await assertSucceeds(getDoc(doc(db("alice"), "favorites/alice_destination_villaggio")));
+    await assertSucceeds(getDocs(query(collection(db("alice"), "favorites"), where("uid", "==", "alice"))));
+    await assertFails(getDoc(doc(db("bob"), "favorites/alice_destination_villaggio")));
+    await assertFails(getDocs(query(collection(db("bob"), "favorites"), where("uid", "==", "alice"))));
+    await assertFails(getDoc(doc(db(), "favorites/alice_destination_villaggio")));
+  });
+
+  it("the app cannot write favorites directly", async () => {
+    await assertFails(
+      setDoc(doc(db("alice"), "favorites/alice_traveler_bob"), { uid: "alice", type: "traveler", targetId: "bob" }),
+    );
+    await assertFails(deleteDoc(doc(db("alice"), "favorites/alice_destination_villaggio")));
+    await assertFails(getDoc(doc(db("alice"), "favorite_counts/alice")));
+  });
+});
+
+describe("reports (only through reportContent)", () => {
+  it("the app cannot read or write reports", async () => {
+    await assertFails(
+      setDoc(doc(db("alice"), "reports/alice_trip_t1"), { reporterId: "alice", targetType: "trip", targetId: "t1" }),
+    );
+    await assertFails(getDoc(doc(db("alice"), "reports/alice_trip_t1")));
+    await assertFails(getDocs(query(collection(db("alice"), "reports"), where("reporterId", "==", "alice"))));
   });
 });

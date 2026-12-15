@@ -377,12 +377,6 @@ abstract class AppLocalizations {
   /// **'See all'**
   String get seeAll;
 
-  /// No description provided for @internationalOffNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'International trips come later. They need a legal review first.'**
-  String get internationalOffNotice;
-
   /// No description provided for @imGoing.
   ///
   /// In en, this message translates to:
@@ -490,12 +484,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get clearFilter;
-
-  /// No description provided for @tripDetailsLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Trip details come in a later phase.'**
-  String get tripDetailsLater;
 
   /// No description provided for @postTripTitle.
   ///
@@ -1906,6 +1894,738 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For your safety, sign in again, then delete your account.'**
   String get deleteAccountSignInAgainBody;
+
+  /// No description provided for @askComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests open in the next update. You will be able to ask this traveler to bring your item and agree the fee in chat.'**
+  String get askComingSoon;
+
+  /// No description provided for @askToBring.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Them to Bring It'**
+  String get askToBring;
+
+  /// No description provided for @availabilityAccepting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting requests'**
+  String get availabilityAccepting;
+
+  /// No description provided for @availabilityClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get availabilityClosed;
+
+  /// No description provided for @availabilityFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get availabilityFull;
+
+  /// No description provided for @clearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clearAll;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @detailsCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'What they can carry'**
+  String get detailsCapacity;
+
+  /// No description provided for @detailsDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get detailsDelivery;
+
+  /// No description provided for @detailsFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Service fee'**
+  String get detailsFee;
+
+  /// No description provided for @detailsFeeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Information only. You agree the fee and how to pay with the traveler. The app does not handle money.'**
+  String get detailsFeeNote;
+
+  /// No description provided for @detailsLocationPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the approximate area is shown. The traveler\'s exact location is never shared.'**
+  String get detailsLocationPrivacy;
+
+  /// No description provided for @detailsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get detailsNotes;
+
+  /// No description provided for @detailsTimesRoundedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Times are rounded to the hour. Sign in to see the exact times.'**
+  String get detailsTimesRoundedNote;
+
+  /// No description provided for @detailsTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'Traveler'**
+  String get detailsTraveler;
+
+  /// No description provided for @detailsTripClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip is closed'**
+  String get detailsTripClosed;
+
+  /// No description provided for @detailsTripFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip is full'**
+  String get detailsTripFull;
+
+  /// No description provided for @detailsWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get detailsWhen;
+
+  /// No description provided for @detailsWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get detailsWhere;
+
+  /// No description provided for @detailsYourTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your trip'**
+  String get detailsYourTrip;
+
+  /// No description provided for @favoritesDestinations.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get favoritesDestinations;
+
+  /// No description provided for @favoritesLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can save up to 100 favorites. Remove one first.'**
+  String get favoritesLimit;
+
+  /// No description provided for @favoritesNoDestinations.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved places yet.'**
+  String get favoritesNoDestinations;
+
+  /// No description provided for @favoritesNoDestinationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a place from a trip page to find its trips quickly.'**
+  String get favoritesNoDestinationsHint;
+
+  /// No description provided for @favoritesNoTravelers.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not following anyone yet.'**
+  String get favoritesNoTravelers;
+
+  /// No description provided for @favoritesNoTravelersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow travelers you trust from their trip or profile.'**
+  String get favoritesNoTravelersHint;
+
+  /// No description provided for @favoritesSeeTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'See trips to this place'**
+  String get favoritesSeeTrips;
+
+  /// No description provided for @favoritesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get favoritesTitle;
+
+  /// No description provided for @favoritesTravelers.
+  ///
+  /// In en, this message translates to:
+  /// **'Travelers'**
+  String get favoritesTravelers;
+
+  /// No description provided for @filterAcceptingOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only trips accepting requests'**
+  String get filterAcceptingOnly;
+
+  /// No description provided for @filterAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get filterAfternoon;
+
+  /// No description provided for @filterAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get filterAny;
+
+  /// No description provided for @filterAnyArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Any area'**
+  String get filterAnyArea;
+
+  /// No description provided for @filterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results'**
+  String get filterApply;
+
+  /// No description provided for @filterCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get filterCategory;
+
+  /// No description provided for @filterDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get filterDay;
+
+  /// No description provided for @filterEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get filterEvening;
+
+  /// No description provided for @filterFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Service fee (QAR)'**
+  String get filterFee;
+
+  /// No description provided for @filterFeeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The lowest fee each traveler expects. Information only.'**
+  String get filterFeeHint;
+
+  /// No description provided for @filterFeeMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to'**
+  String get filterFeeMax;
+
+  /// No description provided for @filterFeeMin.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get filterFeeMin;
+
+  /// No description provided for @filterFeeOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be more than \"From\".'**
+  String get filterFeeOrder;
+
+  /// No description provided for @filterMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get filterMorning;
+
+  /// No description provided for @filterNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get filterNight;
+
+  /// No description provided for @filterRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Traveler rating'**
+  String get filterRating;
+
+  /// No description provided for @filterRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter'**
+  String get filterRemove;
+
+  /// No description provided for @filterReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get filterReset;
+
+  /// No description provided for @filterStartArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting area'**
+  String get filterStartArea;
+
+  /// No description provided for @filterTimeOfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get filterTimeOfDay;
+
+  /// No description provided for @filterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filterTitle;
+
+  /// No description provided for @filterToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get filterToday;
+
+  /// No description provided for @filterTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get filterTomorrow;
+
+  /// No description provided for @filterVerifiedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified travelers only'**
+  String get filterVerifiedOnly;
+
+  /// No description provided for @followTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get followTraveler;
+
+  /// No description provided for @homeAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for \"near you\" and distances. We do not use your GPS location.'**
+  String get homeAreaHint;
+
+  /// No description provided for @homeAreaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your area'**
+  String get homeAreaTitle;
+
+  /// No description provided for @loadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMore;
+
+  /// No description provided for @loadMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more trips.'**
+  String get loadMoreFailed;
+
+  /// No description provided for @mapNoPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips to show on the map.'**
+  String get mapNoPlaces;
+
+  /// No description provided for @mapSimpleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple map. Pins show public places with trips, not people.'**
+  String get mapSimpleNote;
+
+  /// No description provided for @mapTapPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a pin to see its trips.'**
+  String get mapTapPin;
+
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @reportAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'You already reported this trip. Thank you.'**
+  String get reportAlready;
+
+  /// No description provided for @reportChooseReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reason.'**
+  String get reportChooseReason;
+
+  /// No description provided for @reportNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'More details (optional)'**
+  String get reportNoteLabel;
+
+  /// No description provided for @reportReasonContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares phone or contact details'**
+  String get reportReasonContact;
+
+  /// No description provided for @reportReasonOffensive.
+  ///
+  /// In en, this message translates to:
+  /// **'Offensive or abusive'**
+  String get reportReasonOffensive;
+
+  /// No description provided for @reportReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportReasonOther;
+
+  /// No description provided for @reportReasonProhibited.
+  ///
+  /// In en, this message translates to:
+  /// **'Prohibited or illegal items'**
+  String get reportReasonProhibited;
+
+  /// No description provided for @reportReasonScam.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a scam'**
+  String get reportReasonScam;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get reportSend;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent. Our team will review it.'**
+  String get reportSent;
+
+  /// No description provided for @reportTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Report trip'**
+  String get reportTrip;
+
+  /// No description provided for @reportTripBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what is wrong. The traveler will not see who reported.'**
+  String get reportTripBody;
+
+  /// No description provided for @reportTripTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this trip'**
+  String get reportTripTitle;
+
+  /// No description provided for @saveDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Save place'**
+  String get saveDestination;
+
+  /// No description provided for @searchClearRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get searchClearRecent;
+
+  /// No description provided for @searchClearText.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear text'**
+  String get searchClearText;
+
+  /// No description provided for @searchNoPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching places'**
+  String get searchNoPlaces;
+
+  /// No description provided for @searchNoPlacesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another spelling, or search the place in English or Arabic.'**
+  String get searchNoPlacesHint;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips match'**
+  String get searchNoResults;
+
+  /// No description provided for @searchNoResultsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try fewer filters or another place.'**
+  String get searchNoResultsHint;
+
+  /// No description provided for @searchPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get searchPlaces;
+
+  /// No description provided for @searchRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get searchRecent;
+
+  /// No description provided for @searchRecentPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on this phone only.'**
+  String get searchRecentPrivacy;
+
+  /// No description provided for @searchRemoveRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get searchRemoveRecent;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTitle;
+
+  /// No description provided for @sectionForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For You'**
+  String get sectionForYou;
+
+  /// No description provided for @sectionForYouHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on your saved places, followed travelers and searches.'**
+  String get sectionForYouHint;
+
+  /// No description provided for @sortEndingSoonest.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending soonest'**
+  String get sortEndingSoonest;
+
+  /// No description provided for @sortEndingSoonestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted by expected return time.'**
+  String get sortEndingSoonestNote;
+
+  /// No description provided for @sortHighestRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest rating'**
+  String get sortHighestRating;
+
+  /// No description provided for @sortLowestFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest fee'**
+  String get sortLowestFee;
+
+  /// No description provided for @sortNearest.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest'**
+  String get sortNearest;
+
+  /// No description provided for @sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get sortNewest;
+
+  /// No description provided for @sortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortTitle;
+
+  /// No description provided for @travelerNoTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming trips.'**
+  String get travelerNoTrips;
+
+  /// No description provided for @travelerNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is not available.'**
+  String get travelerNotFound;
+
+  /// No description provided for @travelerProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Traveler'**
+  String get travelerProfileTitle;
+
+  /// No description provided for @travelerUpcomingTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming trips'**
+  String get travelerUpcomingTrips;
+
+  /// No description provided for @tripDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip details'**
+  String get tripDetailsTitle;
+
+  /// No description provided for @tripNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip is not available.'**
+  String get tripNotFound;
+
+  /// No description provided for @tripNotFoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have ended or been removed.'**
+  String get tripNotFoundHint;
+
+  /// No description provided for @unfollowTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get unfollowTraveler;
+
+  /// No description provided for @unsaveDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get unsaveDestination;
+
+  /// No description provided for @viewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get viewList;
+
+  /// No description provided for @viewMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get viewMap;
+
+  /// No description provided for @filterFeeChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee {min} to {max}'**
+  String filterFeeChip(String min, String max);
+
+  /// No description provided for @filterFeeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 to {max}.'**
+  String filterFeeInvalid(int max);
+
+  /// No description provided for @filterRatingAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating}+ stars'**
+  String filterRatingAtLeast(int rating);
+
+  /// No description provided for @filterTitleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters ({count})'**
+  String filterTitleCount(int count);
+
+  /// No description provided for @homeAreaChangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your area: {area}. Change'**
+  String homeAreaChangeLabel(String area);
+
+  /// No description provided for @mapPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{place}, {count, plural, =1{1 trip} other{{count} trips}}'**
+  String mapPinLabel(String place, int count);
+
+  /// No description provided for @mapTripsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 trip} other{{count} trips}}'**
+  String mapTripsCount(int count);
+
+  /// No description provided for @ratingWithCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating {rating} ({count, plural, =1{1 review} other{{count} reviews}})'**
+  String ratingWithCount(String rating, int count);
+
+  /// No description provided for @searchNoPlaceTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'No place matches \"{query}\"'**
+  String searchNoPlaceTrips(String query);
+
+  /// No description provided for @sortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {sort}'**
+  String sortBy(String sort);
+
+  /// No description provided for @sortWindowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted from the first {count} trips. Use filters to narrow the list.'**
+  String sortWindowNote(int count);
+
+  /// No description provided for @timeAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'about {time}'**
+  String timeAbout(String time);
+
+  /// No description provided for @tripFromArea.
+  ///
+  /// In en, this message translates to:
+  /// **'From {area}'**
+  String tripFromArea(String area);
 }
 
 class _AppLocalizationsDelegate

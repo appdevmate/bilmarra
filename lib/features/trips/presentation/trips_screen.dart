@@ -2,110 +2,407 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../application/trips_providers.dart';
+import '../application/trip_search_controller.dart';
 import '../domain/trip.dart';
-import '../domain/trip_enums.dart';
+import '../domain/trip_query.dart';
+import 'map/trip_map_view.dart';
+import 'search/filter_sheet.dart';
+import 'search/search_labels.dart';
 import 'trip_labels.dart';
 import 'widgets/trip_card.dart';
 
-/// Trips tab: all trips, optionally filtered by search text or category.
-/// Phase 3 adds map view, more filters, sorting and pagination.
+/// Trips tab and search results (SPEC 9, screens 9). List and map views,
+/// filters, sort, pull-to-refresh and paging. The URL holds the query, so
+/// back navigation and sign-in returns keep it.
 class TripsScreen extends ConsumerWidget {
-  const TripsScreen({this.query = '', this.category, super.key});
+  const TripsScreen({
+    this.query = TripQuery.empty,
+    this.mapView = false,
+    super.key,
+  });
 
-  final String query;
-  final TripCategory? category;
+  final TripQuery query;
+  final bool mapView;
+
+  void _go(BuildContext context, TripQuery q, {bool? map}) =>
+      context.go(AppRoutes.tripsWith(q.toParameters(), map: map ?? mapView));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final TripFilter filter = TripFilter(query: query, category: category);
-    final AsyncValue<List<Trip>> trips = ref.watch(tripsProvider);
+    final TripSearchState state = ref.watch(tripSearchProvider(query));
+    final TripSearchController controller = ref.read(
+      tripSearchProvider(query).notifier,
+    );
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tripsTitle)),
-      body: switch (trips) {
-        AsyncData(:final List<Trip> value) => _TripList(
-          trips: filter.apply(value),
-          filter: filter,
-          onRefresh: () => ref.refresh(tripsProvider.future),
+      appBar: AppBar(
+        title: Text(
+          query.text.trim().isEmpty
+              ? l10n.tripsTitle
+              : l10n.tripsResultsFor(query.text.trim()),
+          overflow: TextOverflow.ellipsis,
         ),
-        AsyncError() => ErrorView(onRetry: () => ref.invalidate(tripsProvider)),
-        _ => const LoadingView(),
-      },
+        actions: <Widget>[
+          IconButton(
+            tooltip: l10n.searchTitle,
+            icon: const Icon(Icons.search),
+            onPressed: () => context.push(
+              Uri(
+                path: AppRoutes.search,
+                queryParameters: query.text.isEmpty
+                    ? null
+                    : <String, String>{'q': query.text},
+              ).toString(),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: <Widget>[
+          _Toolbar(
+            query: query,
+            mapView: mapView,
+            onQuery: (TripQuery q) => _go(context, q),
+            onView: (bool map) => _go(context, query, map: map),
+          ),
+          Expanded(
+            child: switch (state) {
+              TripSearchState(loading: true) => const LoadingView(),
+              TripSearchState(error: _?) => ErrorView(
+                onRetry: controller.refresh,
+              ),
+              _ when mapView => TripMapView(
+                trips: state.trips,
+                showSampleBanner: state.trips.any((Trip t) => t.isSample),
+              ),
+              _ => _ResultsList(
+                query: query,
+                state: state,
+                controller: controller,
+                onClear: () => _go(context, query.withoutFilters()),
+                onClearAll: () => _go(context, TripQuery.empty),
+              ),
+            },
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _TripList extends StatelessWidget {
-  const _TripList({
-    required this.trips,
-    required this.filter,
-    required this.onRefresh,
+/// Filters button, sort menu, list/map switch and active filter chips.
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
+    required this.query,
+    required this.mapView,
+    required this.onQuery,
+    required this.onView,
   });
 
-  final List<Trip> trips;
-  final TripFilter filter;
-  final Future<void> Function() onRefresh;
+  final TripQuery query;
+  final bool mapView;
+  final ValueChanged<TripQuery> onQuery;
+  final ValueChanged<bool> onView;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final int count = query.activeFilterCount;
+    final List<Widget> chips = <Widget>[
+      if (query.category != null)
+        InputChip(
+          avatar: Icon(query.category!.icon, size: 18),
+          label: Text(query.category!.label(l10n)),
+          onDeleted: () => onQuery(query.copyWith(category: () => null)),
+          deleteButtonTooltipMessage: l10n.filterRemove,
+        ),
+      if (query.areaId != null)
+        InputChip(
+          avatar: const Icon(Icons.trip_origin, size: 18),
+          label: Text(l10n.tripFromArea(l10n.areaName(query.areaId!))),
+          onDeleted: () => onQuery(query.copyWith(areaId: () => null)),
+          deleteButtonTooltipMessage: l10n.filterRemove,
+        ),
+      if (query.day != DayFilter.any)
+        InputChip(
+          label: Text(query.day.label(l10n)),
+          onDeleted: () => onQuery(query.copyWith(day: DayFilter.any)),
+          deleteButtonTooltipMessage: l10n.filterRemove,
+        ),
+      if (query.timeOfDay != TimeOfDayFilter.any)
+        InputChip(
+          label: Text(query.timeOfDay.label(l10n)),
+          onDeleted: () =>
+              onQuery(query.copyWith(timeOfDay: TimeOfDayFilter.any)),
+          deleteButtonTooltipMessage: l10n.filterRemove,
+        ),
+      if (query.minRating != null)
+        InputChip(
+          label: Text(l10n.filterRatingAtLeast(query.minRating!)),
+          onDeleted: () => onQuery(query.copyWith(minRating: () => null)),
+          deleteButtonTooltipMessage: l10n.filterRemove,
+        ),
+      if (query.verifiedOnly)
+        InputChip(
+          label: Text(l10n.filterVerifiedOnly),
+          onDeleted: () => onQuery(query.copyWith(verifiedOnly: false)),
+          deleteButtonTooltipMessage: l10n.filterRemove,
+        ),
+      if (query.acceptingOnly)
+        InputChip(
+          label: Text(l10n.filterAcceptingOnly),
+          onDeleted: () => onQuery(query.copyWith(acceptingOnly: false)),
+          deleteButtonTooltipMessage: l10n.filterRemove,
+        ),
+      if (query.feeMin != null || query.feeMax != null)
+        InputChip(
+          label: Text(
+            l10n.filterFeeChip(
+              Formatters.qar(context, query.feeMin ?? 0),
+              Formatters.qar(context, query.feeMax ?? TripFilterSheet.maxFee),
+            ),
+          ),
+          onDeleted: () =>
+              onQuery(query.copyWith(feeMin: () => null, feeMax: () => null)),
+          deleteButtonTooltipMessage: l10n.filterRemove,
+        ),
+    ];
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final TripQuery? q = await showTripFilterSheet(
+                      context,
+                      query,
+                    );
+                    if (q != null) onQuery(q);
+                  },
+                  icon: const Icon(Icons.tune),
+                  label: Text(
+                    count == 0
+                        ? l10n.filterTitle
+                        : l10n.filterTitleCount(count),
+                  ),
+                ),
+                PopupMenuButton<TripSort>(
+                  tooltip: l10n.sortTitle,
+                  initialValue: query.sort,
+                  onSelected: (TripSort s) => onQuery(query.copyWith(sort: s)),
+                  itemBuilder: (_) => <PopupMenuEntry<TripSort>>[
+                    for (final TripSort s in TripSort.values)
+                      CheckedPopupMenuItem<TripSort>(
+                        value: s,
+                        checked: s == query.sort,
+                        child: Text(s.label(l10n)),
+                      ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(Icons.sort, size: 20),
+                        const SizedBox(width: 4),
+                        Text(l10n.sortBy(query.sort.label(l10n))),
+                      ],
+                    ),
+                  ),
+                ),
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: <ButtonSegment<bool>>[
+                    ButtonSegment<bool>(
+                      value: false,
+                      icon: const Icon(Icons.view_list),
+                      label: Text(l10n.viewList),
+                    ),
+                    ButtonSegment<bool>(
+                      value: true,
+                      icon: const Icon(Icons.map_outlined),
+                      label: Text(l10n.viewMap),
+                    ),
+                  ],
+                  selected: <bool>{mapView},
+                  onSelectionChanged: (Set<bool> v) => onView(v.first),
+                ),
+              ],
+            ),
+            if (chips.isNotEmpty || query.text.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 4),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    if (query.text.trim().isNotEmpty)
+                      InputChip(
+                        avatar: const Icon(Icons.search, size: 18),
+                        label: Text(query.text.trim()),
+                        onDeleted: () => onQuery(query.copyWith(text: '')),
+                        deleteButtonTooltipMessage: l10n.filterRemove,
+                      ),
+                    ...chips,
+                    TextButton(
+                      onPressed: () => onQuery(TripQuery(sort: query.sort)),
+                      child: Text(l10n.clearAll),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultsList extends StatelessWidget {
+  const _ResultsList({
+    required this.query,
+    required this.state,
+    required this.controller,
+    required this.onClear,
+    required this.onClearAll,
+  });
+
+  final TripQuery query;
+  final TripSearchState state;
+  final TripSearchController controller;
+  final VoidCallback onClear;
+  final VoidCallback onClearAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final List<Trip> trips = state.trips;
     final List<Widget> header = <Widget>[
-      if (AppConfig.useSampleData) const SampleDataBanner(),
-      if (!filter.isEmpty)
+      if (trips.any((Trip t) => t.isSample)) const SampleDataBanner(),
+      if (state.windowCapped)
         Padding(
           padding: const EdgeInsetsDirectional.only(top: 8),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: <Widget>[
-              if (filter.category != null)
-                Chip(
-                  avatar: Icon(filter.category!.icon, size: 18),
-                  label: Text(filter.category!.label(l10n)),
-                ),
-              if (filter.query.trim().isNotEmpty)
-                Text(l10n.tripsResultsFor(filter.query.trim())),
-              TextButton.icon(
-                onPressed: () => context.go(AppRoutes.trips),
-                icon: const Icon(Icons.close),
-                label: Text(l10n.clearFilter),
-              ),
-            ],
+          child: Text(
+            l10n.sortWindowNote(TripSearchController.sortWindow),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      if (query.sort == TripSort.endingSoonest && trips.isNotEmpty)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(top: 8),
+          child: Text(
+            l10n.sortEndingSoonestNote,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
     ];
+
     return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          ...header,
-          const SizedBox(height: 12),
-          if (trips.isEmpty)
-            EmptyView(
-              icon: Icons.luggage_outlined,
-              title: l10n.emptyTrips,
-              message: l10n.emptyTripsHint,
-            )
-          else
-            for (final Trip trip in trips)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(bottom: 12),
-                child: TripCard(
-                  trip: trip,
-                  onTap: () => ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(content: Text(l10n.tripDetailsLater)),
-                    ),
+      onRefresh: controller.refresh,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (ScrollNotification n) {
+          if (n.metrics.extentAfter < 400) controller.loadMore();
+          return false;
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: <Widget>[
+            ...header,
+            const SizedBox(height: 12),
+            if (trips.isEmpty)
+              EmptyView(
+                icon: state.noPlaceMatch
+                    ? Icons.wrong_location_outlined
+                    : Icons.luggage_outlined,
+                title: state.noPlaceMatch
+                    ? l10n.searchNoPlaceTrips(query.text.trim())
+                    : query.isEmpty
+                    ? l10n.emptyTrips
+                    : l10n.searchNoResults,
+                message: query.isEmpty
+                    ? l10n.emptyTripsHint
+                    : l10n.searchNoResultsHint,
+                action: query.isEmpty
+                    ? null
+                    : OutlinedButton(
+                        onPressed: query.activeFilterCount > 0
+                            ? onClear
+                            : onClearAll,
+                        child: Text(
+                          query.activeFilterCount > 0
+                              ? l10n.clearFilters
+                              : l10n.clearAll,
+                        ),
+                      ),
+              )
+            else
+              for (final Trip trip in trips)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(bottom: 12),
+                  child: TripCard(
+                    trip: trip,
+                    onTap: () => context.push(AppRoutes.tripDetails(trip.id)),
+                  ),
+                ),
+            if (state.loadingMore)
+              const Padding(padding: EdgeInsets.all(16), child: LoadingView())
+            else if (state.loadMoreFailed)
+              InlineRetry(
+                message: l10n.loadMoreFailed,
+                onRetry: controller.loadMore,
+              )
+            else if (state.hasMore)
+              Center(
+                child: TextButton(
+                  onPressed: controller.loadMore,
+                  child: Text(l10n.loadMore),
                 ),
               ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A short error with a retry button, inside a list.
+class InlineRetry extends StatelessWidget {
+  const InlineRetry({required this.message, required this.onRetry, super.key});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          children: <Widget>[
+            Text(message, textAlign: TextAlign.center),
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.retry),
+            ),
+          ],
+        ),
       ),
     );
   }

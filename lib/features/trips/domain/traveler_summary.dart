@@ -6,8 +6,13 @@ class TravelerSummary {
     required this.rating,
     required this.ratingCount,
     required this.verificationLevel,
+    this.photoPath,
     this.isCurrentUser = false,
   });
+
+  /// Storage path of the profile photo. Only signed-in users can load it
+  /// (storage.rules); guests see the initials instead.
+  final String? photoPath;
 
   /// True for the signed-in user's own trips. The UI shows "You".
   final bool isCurrentUser;

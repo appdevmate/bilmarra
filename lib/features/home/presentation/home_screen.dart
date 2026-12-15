@@ -2,71 +2,125 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/config/clock_provider.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/bilmarra_logo.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../favorites/application/favorites_providers.dart';
+import '../../favorites/domain/favorites.dart';
+import '../../profile/application/profile_providers.dart';
+import '../../profile/domain/qatar_area.dart';
+import '../../profile/domain/user_profile.dart';
+import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../../trips/application/trips_providers.dart';
+import '../../trips/data/recent_searches_repository.dart';
 import '../../trips/domain/place.dart';
+import '../../trips/domain/recommendations.dart';
 import '../../trips/domain/trip.dart';
+import '../../trips/domain/trip_enums.dart';
 import '../../trips/presentation/trip_labels.dart';
 import '../../trips/presentation/widgets/trip_card.dart';
 
-/// Home screen (SPEC section 7). Phase 1: sample data (MOCK).
-/// List/map views, filters and pagination come in Phase 3.
-class HomeScreen extends ConsumerWidget {
+/// Home screen (SPEC section 7). Trips come from Firestore (the emulator
+/// with SAMPLE data until a real project is approved).
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<Trip>> trips = ref.watch(tripsProvider);
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  /// The "I'm Going" button shrinks to an icon while scrolling down
+  /// (BLM-T-0016) and grows back near the top or when scrolling up.
+  bool _fabExtended = true;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollUpdateNotification && n.metrics.axis == Axis.vertical) {
+      final double delta = n.scrollDelta ?? 0;
+      final bool extend = n.metrics.pixels < 80 || delta < 0;
+      if (extend != _fabExtended && delta.abs() > 2) {
+        setState(() => _fabExtended = extend);
+      }
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AsyncValue<List<Trip>> trips = ref.watch(homeTripsProvider);
     return Scaffold(
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => ref.refresh(tripsProvider.future),
-          child: CustomScrollView(
-            slivers: <Widget>[
-              const SliverToBoxAdapter(child: _HomeHeader()),
-              const SliverToBoxAdapter(child: _CategoryStrip()),
-              ...switch (trips) {
-                AsyncData(:final List<Trip> value) => _sections(
-                  context,
-                  HomeSections.from(value, ref.watch(clockProvider)()),
-                ),
-                AsyncError() => <Widget>[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: ErrorView(
-                      onRetry: () => ref.invalidate(tripsProvider),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(homeTripsProvider.future),
+            child: CustomScrollView(
+              slivers: <Widget>[
+                const SliverToBoxAdapter(child: _HomeHeader()),
+                const SliverToBoxAdapter(child: _CategoryStrip()),
+                ...switch (trips) {
+                  AsyncData(:final List<Trip> value) => _sections(value),
+                  AsyncError() => <Widget>[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: ErrorView(
+                        onRetry: () => ref.invalidate(homeTripsProvider),
+                      ),
                     ),
-                  ),
-                ],
-                _ => <Widget>[
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: LoadingView(),
-                  ),
-                ],
-              },
-              // Room so the last section clears the "I'm Going" button.
-              const SliverToBoxAdapter(child: SizedBox(height: 96)),
-            ],
+                  ],
+                  _ => <Widget>[
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: LoadingView(),
+                    ),
+                  ],
+                },
+                // Room so the last section clears the "I'm Going" button.
+                const SliverToBoxAdapter(child: SizedBox(height: 96)),
+              ],
+            ),
           ),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.tripWizard),
+        isExtended: _fabExtended,
+        tooltip: l10n.imGoing,
         icon: const Icon(Icons.directions_walk),
-        label: Text(AppLocalizations.of(context).imGoing),
+        label: Text(l10n.imGoing),
       ),
     );
   }
 
-  List<Widget> _sections(BuildContext context, HomeSections s) {
+  List<Widget> _sections(List<Trip> trips) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    if (s.recent.isEmpty) {
+    final DateTime now = ref.watch(clockProvider)();
+    final String areaId = ref.watch(homeAreaProvider);
+    final Favorites favorites =
+        ref.watch(favoritesProvider).value ?? Favorites.none;
+    final Set<TripCategory> recentCategories = <TripCategory>{
+      for (final RecentSearch s in ref.watch(recentSearchesProvider))
+        ?s.category,
+    };
+    final List<Trip> forYou = Recommendations.forYou(
+      trips,
+      now: now,
+      savedPlaceIds: favorites.placeIds,
+      followedTravelerIds: favorites.travelerIds,
+      areaId: areaId,
+      recentCategories: recentCategories,
+      currentUid: ref.watch(currentUidProvider),
+    );
+    final HomeSections s = HomeSections.from(
+      trips,
+      now,
+      areaId: areaId,
+      forYou: forYou,
+    );
+    if (s.isEmpty) {
       return <Widget>[
         SliverFillRemaining(
           hasScrollBody: false,
@@ -79,32 +133,52 @@ class HomeScreen extends ConsumerWidget {
       ];
     }
     return <Widget>[
-      if (AppConfig.useSampleData)
+      if (trips.any((Trip t) => t.isSample))
         const SliverPadding(
           padding: EdgeInsetsDirectional.fromSTEB(16, 8, 16, 0),
           sliver: SliverToBoxAdapter(child: SampleDataBanner()),
         ),
-      _TripRow(title: l10n.sectionNearYou, trips: s.nearYou),
-      _TripRow(title: l10n.sectionToday, trips: s.today),
+      _TripRow(
+        title: l10n.sectionForYou,
+        subtitle: l10n.sectionForYouHint,
+        trips: s.forYou,
+      ),
+      _TripRow(
+        title: l10n.sectionNearYou,
+        trips: s.nearYou,
+        seeAll: AppRoutes.tripsWith(<String, String>{
+          'area': areaId,
+          'sort': 'nearest',
+        }),
+      ),
+      _TripRow(
+        title: l10n.sectionToday,
+        trips: s.today,
+        seeAll: AppRoutes.tripsWith(<String, String>{'day': 'today'}),
+      ),
       SliverToBoxAdapter(
         child: _PopularDestinations(places: s.popularDestinations),
       ),
-      if (AppConfig.internationalTripsEnabled)
-        _TripRow(title: l10n.sectionInternational, trips: s.international)
-      else
-        SliverToBoxAdapter(child: _InternationalNotice()),
-      _TripRow(title: l10n.sectionRecent, trips: s.recent),
+      // International travelers: hidden while the feature flag is off
+      // (SPEC 20, AppConfig.internationalTripsEnabled).
+      _TripRow(
+        title: l10n.sectionRecent,
+        trips: s.recent,
+        seeAll: AppRoutes.tripsWith(<String, String>{'sort': 'newest'}),
+      ),
     ];
   }
 }
 
-class _HomeHeader extends StatelessWidget {
+class _HomeHeader extends ConsumerWidget {
   const _HomeHeader();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
+    final String areaId = ref.watch(homeAreaProvider);
+    final PublicProfile? me = ref.watch(myProfileProvider).value;
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 8),
       child: Column(
@@ -115,25 +189,41 @@ class _HomeHeader extends StatelessWidget {
               const BilmarraLogo(size: 40),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      l10n.homeCurrentCity,
-                      style: theme.textTheme.labelSmall,
-                    ),
-                    Row(
+                child: Semantics(
+                  button: true,
+                  label: l10n.homeAreaChangeLabel(l10n.areaName(areaId)),
+                  excludeSemantics: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _chooseArea(context, ref, areaId),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Icon(
-                          Icons.location_on,
-                          size: 16,
-                          color: theme.colorScheme.primary,
+                        Text(
+                          l10n.homeCurrentCity,
+                          style: theme.textTheme.labelSmall,
                         ),
-                        const SizedBox(width: 2),
-                        Text(l10n.cityDoha, style: theme.textTheme.titleSmall),
+                        Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.location_on,
+                              size: 16,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 2),
+                            Flexible(
+                              child: Text(
+                                l10n.areaName(areaId),
+                                style: theme.textTheme.titleSmall,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const Icon(Icons.expand_more, size: 18),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
               IconButton(
@@ -149,14 +239,20 @@ class _HomeHeader extends StatelessWidget {
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: () => context.go(AppRoutes.profile),
-                  child: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    child: Icon(
-                      Icons.person,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
+                  child: me == null
+                      ? CircleAvatar(
+                          radius: 18,
+                          backgroundColor: theme.colorScheme.primaryContainer,
+                          child: Icon(
+                            Icons.person,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        )
+                      : ProfileAvatar(
+                          name: me.displayName,
+                          photoPath: me.photoPath,
+                          radius: 18,
+                        ),
                 ),
               ),
             ],
@@ -169,18 +265,82 @@ class _HomeHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: l10n.homeSearchHint,
-              prefixIcon: const Icon(Icons.search),
+          // Opens the search screen (suggestions + recent searches).
+          Semantics(
+            button: true,
+            label: l10n.homeSearchHint,
+            excludeSemantics: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => context.push(AppRoutes.search),
+              child: IgnorePointer(
+                child: TextField(
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    hintText: l10n.homeSearchHint,
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                ),
+              ),
             ),
-            onSubmitted: (String q) =>
-                context.go(AppRoutes.tripsFiltered(query: q)),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _chooseArea(
+    BuildContext context,
+    WidgetRef ref,
+    String current,
+  ) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final QatarArea? picked = await showModalBottomSheet<QatarArea>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (BuildContext context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 4),
+                child: Text(
+                  l10n.homeAreaTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 8),
+                child: Text(
+                  l10n.homeAreaHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              RadioGroup<String>(
+                groupValue: current,
+                onChanged: (String? id) =>
+                    Navigator.of(context).pop(QatarArea.fromId(id)),
+                child: Column(
+                  children: <Widget>[
+                    for (final QatarArea a in QatarArea.values)
+                      RadioListTile<String>(
+                        value: a.id,
+                        title: Text(l10n.area(a)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null) {
+      await ref.read(homeAreaProvider.notifier).choose(picked);
+    }
   }
 }
 
@@ -195,14 +355,14 @@ class _CategoryStrip extends StatelessWidget {
       children: <Widget>[
         _SectionTitle(title: l10n.homeCategories),
         SizedBox(
-          height: 96,
+          height: MediaQuery.textScalerOf(context).scale(96),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
             itemCount: TripCategoryValues.visible.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (BuildContext context, int i) {
-              final category = TripCategoryValues.visible[i];
+              final TripCategory category = TripCategoryValues.visible[i];
               final ColorScheme scheme = Theme.of(context).colorScheme;
               return SizedBox(
                 width: 80,
@@ -243,12 +403,21 @@ class _CategoryStrip extends StatelessWidget {
 }
 
 class _TripRow extends StatelessWidget {
-  const _TripRow({required this.title, required this.trips});
+  const _TripRow({
+    required this.title,
+    required this.trips,
+    this.subtitle,
+    this.seeAll,
+  });
 
-  static const double _cardRowHeight = 264;
+  static const double _cardRowHeight = 286;
 
   final String title;
+  final String? subtitle;
   final List<Trip> trips;
+
+  /// Trips tab link for "See all". Null: plain Trips tab.
+  final String? seeAll;
 
   @override
   Widget build(BuildContext context) {
@@ -263,10 +432,18 @@ class _TripRow extends StatelessWidget {
           _SectionTitle(
             title: title,
             action: TextButton(
-              onPressed: () => context.go(AppRoutes.trips),
+              onPressed: () => context.go(seeAll ?? AppRoutes.trips),
               child: Text(l10n.seeAll),
             ),
           ),
+          if (subtitle != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+              child: Text(
+                subtitle!,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           SizedBox(
             // Grows with the user's text size setting.
             height: MediaQuery.textScalerOf(context).scale(_cardRowHeight),
@@ -278,7 +455,7 @@ class _TripRow extends StatelessWidget {
               itemBuilder: (BuildContext context, int i) => TripCard(
                 trip: trips[i],
                 width: 290,
-                onTap: () => _showDetailsLater(context),
+                onTap: () => context.push(AppRoutes.tripDetails(trips[i].id)),
               ),
             ),
           ),
@@ -288,14 +465,6 @@ class _TripRow extends StatelessWidget {
   }
 }
 
-void _showDetailsLater(BuildContext context) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).tripDetailsLater)),
-    );
-}
-
 class _PopularDestinations extends StatelessWidget {
   const _PopularDestinations({required this.places});
 
@@ -303,6 +472,7 @@ class _PopularDestinations extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (places.isEmpty) return const SizedBox.shrink();
     final Locale locale = Localizations.localeOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,28 +493,6 @@ class _PopularDestinations extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _InternationalNotice extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        _SectionTitle(title: l10n.sectionInternational),
-        Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
-          child: Card(
-            child: ListTile(
-              leading: const Icon(Icons.public_off_outlined),
-              title: Text(l10n.internationalOffNotice),
-            ),
           ),
         ),
       ],

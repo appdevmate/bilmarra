@@ -157,10 +157,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seeAll => 'See all';
 
   @override
-  String get internationalOffNotice =>
-      'International trips come later. They need a legal review first.';
-
-  @override
   String get imGoing => 'I\'m Going';
 
   @override
@@ -234,9 +230,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearFilter => 'Clear';
-
-  @override
-  String get tripDetailsLater => 'Trip details come in a later phase.';
 
   @override
   String get postTripTitle => 'Post a trip';
@@ -1046,4 +1039,427 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountSignInAgainBody =>
       'For your safety, sign in again, then delete your account.';
+
+  @override
+  String get askComingSoon =>
+      'Requests open in the next update. You will be able to ask this traveler to bring your item and agree the fee in chat.';
+
+  @override
+  String get askToBring => 'Ask Them to Bring It';
+
+  @override
+  String get availabilityAccepting => 'Accepting requests';
+
+  @override
+  String get availabilityClosed => 'Closed';
+
+  @override
+  String get availabilityFull => 'Full';
+
+  @override
+  String get clearAll => 'Clear all';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get detailsCapacity => 'What they can carry';
+
+  @override
+  String get detailsDelivery => 'Delivery';
+
+  @override
+  String get detailsFee => 'Service fee';
+
+  @override
+  String get detailsFeeNote =>
+      'Information only. You agree the fee and how to pay with the traveler. The app does not handle money.';
+
+  @override
+  String get detailsLocationPrivacy =>
+      'Only the approximate area is shown. The traveler\'s exact location is never shared.';
+
+  @override
+  String get detailsNotes => 'Notes';
+
+  @override
+  String get detailsTimesRoundedNote =>
+      'Times are rounded to the hour. Sign in to see the exact times.';
+
+  @override
+  String get detailsTraveler => 'Traveler';
+
+  @override
+  String get detailsTripClosed => 'This trip is closed';
+
+  @override
+  String get detailsTripFull => 'This trip is full';
+
+  @override
+  String get detailsWhen => 'When';
+
+  @override
+  String get detailsWhere => 'Where';
+
+  @override
+  String get detailsYourTrip => 'This is your trip';
+
+  @override
+  String get favoritesDestinations => 'Places';
+
+  @override
+  String get favoritesLimit =>
+      'You can save up to 100 favorites. Remove one first.';
+
+  @override
+  String get favoritesNoDestinations => 'No saved places yet.';
+
+  @override
+  String get favoritesNoDestinationsHint =>
+      'Save a place from a trip page to find its trips quickly.';
+
+  @override
+  String get favoritesNoTravelers => 'You are not following anyone yet.';
+
+  @override
+  String get favoritesNoTravelersHint =>
+      'Follow travelers you trust from their trip or profile.';
+
+  @override
+  String get favoritesSeeTrips => 'See trips to this place';
+
+  @override
+  String get favoritesTitle => 'Favorites';
+
+  @override
+  String get favoritesTravelers => 'Travelers';
+
+  @override
+  String get filterAcceptingOnly => 'Only trips accepting requests';
+
+  @override
+  String get filterAfternoon => 'Afternoon';
+
+  @override
+  String get filterAny => 'Any';
+
+  @override
+  String get filterAnyArea => 'Any area';
+
+  @override
+  String get filterApply => 'Show results';
+
+  @override
+  String get filterCategory => 'Category';
+
+  @override
+  String get filterDay => 'Day';
+
+  @override
+  String get filterEvening => 'Evening';
+
+  @override
+  String get filterFee => 'Service fee (QAR)';
+
+  @override
+  String get filterFeeHint =>
+      'The lowest fee each traveler expects. Information only.';
+
+  @override
+  String get filterFeeMax => 'Up to';
+
+  @override
+  String get filterFeeMin => 'From';
+
+  @override
+  String get filterFeeOrder => 'Must be more than \"From\".';
+
+  @override
+  String get filterMorning => 'Morning';
+
+  @override
+  String get filterNight => 'Night';
+
+  @override
+  String get filterRating => 'Traveler rating';
+
+  @override
+  String get filterRemove => 'Remove filter';
+
+  @override
+  String get filterReset => 'Reset';
+
+  @override
+  String get filterStartArea => 'Starting area';
+
+  @override
+  String get filterTimeOfDay => 'Time of day';
+
+  @override
+  String get filterTitle => 'Filters';
+
+  @override
+  String get filterToday => 'Today';
+
+  @override
+  String get filterTomorrow => 'Tomorrow';
+
+  @override
+  String get filterVerifiedOnly => 'Verified travelers only';
+
+  @override
+  String get followTraveler => 'Follow';
+
+  @override
+  String get homeAreaHint =>
+      'Used for \"near you\" and distances. We do not use your GPS location.';
+
+  @override
+  String get homeAreaTitle => 'Your area';
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String get loadMoreFailed => 'Could not load more trips.';
+
+  @override
+  String get mapNoPlaces => 'No trips to show on the map.';
+
+  @override
+  String get mapSimpleNote =>
+      'Simple map. Pins show public places with trips, not people.';
+
+  @override
+  String get mapTapPin => 'Tap a pin to see its trips.';
+
+  @override
+  String get moreOptions => 'More options';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get reportAlready => 'You already reported this trip. Thank you.';
+
+  @override
+  String get reportChooseReason => 'Choose a reason.';
+
+  @override
+  String get reportNoteLabel => 'More details (optional)';
+
+  @override
+  String get reportReasonContact => 'Shares phone or contact details';
+
+  @override
+  String get reportReasonOffensive => 'Offensive or abusive';
+
+  @override
+  String get reportReasonOther => 'Something else';
+
+  @override
+  String get reportReasonProhibited => 'Prohibited or illegal items';
+
+  @override
+  String get reportReasonScam => 'Looks like a scam';
+
+  @override
+  String get reportSend => 'Send report';
+
+  @override
+  String get reportSent => 'Report sent. Our team will review it.';
+
+  @override
+  String get reportTrip => 'Report trip';
+
+  @override
+  String get reportTripBody =>
+      'Tell us what is wrong. The traveler will not see who reported.';
+
+  @override
+  String get reportTripTitle => 'Report this trip';
+
+  @override
+  String get saveDestination => 'Save place';
+
+  @override
+  String get searchClearRecent => 'Clear';
+
+  @override
+  String get searchClearText => 'Clear text';
+
+  @override
+  String get searchNoPlaces => 'No matching places';
+
+  @override
+  String get searchNoPlacesHint =>
+      'Try another spelling, or search the place in English or Arabic.';
+
+  @override
+  String get searchNoResults => 'No trips match';
+
+  @override
+  String get searchNoResultsHint => 'Try fewer filters or another place.';
+
+  @override
+  String get searchPlaces => 'Places';
+
+  @override
+  String get searchRecent => 'Recent searches';
+
+  @override
+  String get searchRecentPrivacy => 'Kept on this phone only.';
+
+  @override
+  String get searchRemoveRecent => 'Remove';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String get sectionForYou => 'For You';
+
+  @override
+  String get sectionForYouHint =>
+      'Based on your saved places, followed travelers and searches.';
+
+  @override
+  String get sortEndingSoonest => 'Ending soonest';
+
+  @override
+  String get sortEndingSoonestNote => 'Sorted by expected return time.';
+
+  @override
+  String get sortHighestRating => 'Highest rating';
+
+  @override
+  String get sortLowestFee => 'Lowest fee';
+
+  @override
+  String get sortNearest => 'Nearest';
+
+  @override
+  String get sortNewest => 'Newest';
+
+  @override
+  String get sortTitle => 'Sort';
+
+  @override
+  String get travelerNoTrips => 'No upcoming trips.';
+
+  @override
+  String get travelerNotFound => 'This profile is not available.';
+
+  @override
+  String get travelerProfileTitle => 'Traveler';
+
+  @override
+  String get travelerUpcomingTrips => 'Upcoming trips';
+
+  @override
+  String get tripDetailsTitle => 'Trip details';
+
+  @override
+  String get tripNotFound => 'This trip is not available.';
+
+  @override
+  String get tripNotFoundHint => 'It may have ended or been removed.';
+
+  @override
+  String get unfollowTraveler => 'Following';
+
+  @override
+  String get unsaveDestination => 'Saved';
+
+  @override
+  String get viewList => 'List';
+
+  @override
+  String get viewMap => 'Map';
+
+  @override
+  String filterFeeChip(String min, String max) {
+    return 'Fee $min to $max';
+  }
+
+  @override
+  String filterFeeInvalid(int max) {
+    return 'Enter 0 to $max.';
+  }
+
+  @override
+  String filterRatingAtLeast(int rating) {
+    return '$rating+ stars';
+  }
+
+  @override
+  String filterTitleCount(int count) {
+    return 'Filters ($count)';
+  }
+
+  @override
+  String homeAreaChangeLabel(String area) {
+    return 'Your area: $area. Change';
+  }
+
+  @override
+  String mapPinLabel(String place, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trips',
+      one: '1 trip',
+    );
+    return '$place, $_temp0';
+  }
+
+  @override
+  String mapTripsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trips',
+      one: '1 trip',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingWithCount(String rating, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '1 review',
+    );
+    return 'Rating $rating ($_temp0)';
+  }
+
+  @override
+  String searchNoPlaceTrips(String query) {
+    return 'No place matches \"$query\"';
+  }
+
+  @override
+  String sortBy(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String sortWindowNote(int count) {
+    return 'Sorted from the first $count trips. Use filters to narrow the list.';
+  }
+
+  @override
+  String timeAbout(String time) {
+    return 'about $time';
+  }
+
+  @override
+  String tripFromArea(String area) {
+    return 'From $area';
+  }
 }

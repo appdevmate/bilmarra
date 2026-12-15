@@ -12,7 +12,9 @@ function isCode(error: unknown, code: string): boolean {
 }
 
 /**
- * deleteMyAccount: removes everything Phase 2 stores about the caller.
+ * deleteMyAccount: removes everything Phases 2-3 store about the caller
+ * (profile, private data, saved locations, favorites, photo). Reports the
+ * user filed stay for moderation (they hold only the reporter's uid).
  * Data goes first and the Auth user last, so a failed run can be retried.
  * Later phases add their collections here (see docs/adr/0005, "Account
  * deletion"). The audit entry holds no personal data.
@@ -37,9 +39,15 @@ export async function deleteMyAccountHandler(
   }
 
   const firestore = db();
-  const locations = await firestore.collection("saved_locations").where("uid", "==", uid).get();
+  const [locations, favorites] = await Promise.all([
+    firestore.collection("saved_locations").where("uid", "==", uid).get(),
+    firestore.collection("favorites").where("uid", "==", uid).get(),
+  ]);
+  // At most 10 saved locations + 100 favorites + 3 docs: one batch (limit 500).
   const batch = firestore.batch();
   locations.docs.forEach((doc) => batch.delete(doc.ref));
+  favorites.docs.forEach((doc) => batch.delete(doc.ref));
+  batch.delete(firestore.collection("favorite_counts").doc(uid));
   batch.delete(firestore.collection("users").doc(uid));
   batch.delete(firestore.collection("user_private").doc(uid));
   await batch.commit();

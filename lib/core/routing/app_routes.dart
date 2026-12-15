@@ -12,6 +12,14 @@ abstract final class AppRoutes {
   static const String profile = '/profile';
   static const String tripWizard = '/trip-wizard';
 
+  // Discovery (Phase 3).
+  static const String search = '/search';
+  static const String travelersBase = '/travelers';
+  static const String favorites = '/profile/favorites';
+
+  static String tripDetails(String tripId) => '$trips/$tripId';
+  static String traveler(String uid) => '$travelersBase/$uid';
+
   // Sign-in and account (Phase 2).
   static const String signIn = '/sign-in';
   static const String signInEmail = '/sign-in/email';
@@ -49,7 +57,20 @@ abstract final class AppRoutes {
     addPhone,
     addEmail,
     changePassword,
+    favorites,
   };
+
+  /// Firestore-style document ids in paths (letters, digits, _ and -).
+  static final RegExp _tripPath = RegExp(r'^/trips/[A-Za-z0-9_-]{1,128}$');
+  static final RegExp _travelerPath = RegExp(
+    r'^/travelers/[A-Za-z0-9_-]{1,128}$',
+  );
+
+  /// True when [path] needs a signed-in user with a profile. Matches route
+  /// patterns too: traveler profiles are for signed-in users only (their
+  /// photos and details are not public). Trip details are public.
+  static bool isProtected(String path) =>
+      protected.contains(path) || _travelerPath.hasMatch(path);
 
   /// Places a signed-in user may return to after signing in. Anything else
   /// in a `from` parameter is ignored (no open redirects).
@@ -63,6 +84,8 @@ abstract final class AppRoutes {
     profileEdit,
     savedAddresses,
     account,
+    favorites,
+    search,
   };
 
   /// Adds `?from=` to [path] when [from] is set.
@@ -79,7 +102,11 @@ abstract final class AppRoutes {
     if (from == null) return null;
     final Uri? uri = Uri.tryParse(from);
     if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
-    if (!returnTargets.contains(uri.path)) return null;
+    final bool known =
+        returnTargets.contains(uri.path) ||
+        _tripPath.hasMatch(uri.path) ||
+        _travelerPath.hasMatch(uri.path);
+    if (!known) return null;
     return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
   }
 
@@ -91,4 +118,14 @@ abstract final class AppRoutes {
       'category': ?category,
     },
   ).toString();
+
+  /// Trips tab with all search parameters (see TripQuery.toParameters).
+  /// [map] opens the map view.
+  static String tripsWith(Map<String, String> parameters, {bool map = false}) {
+    final Map<String, String> p = <String, String>{
+      ...parameters,
+      if (map) 'view': 'map',
+    };
+    return p.isEmpty ? trips : Uri(path: trips, queryParameters: p).toString();
+  }
 }

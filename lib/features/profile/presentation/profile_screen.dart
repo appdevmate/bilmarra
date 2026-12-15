@@ -59,6 +59,12 @@ class ProfileScreen extends ConsumerWidget {
                     onTap: () => context.push(AppRoutes.profileEdit),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.favorite_border),
+                    title: Text(l10n.favoritesTitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.favorites),
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.bookmark_border),
                     title: Text(l10n.addressesTitle),
                     trailing: const Icon(Icons.chevron_right),

@@ -154,10 +154,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get seeAll => 'عرض الكل';
 
   @override
-  String get internationalOffNotice =>
-      'رحلات السفر للخارج تجي لاحقًا. تحتاج مراجعة قانونية أولًا.';
-
-  @override
   String get imGoing => 'أنا رايح';
 
   @override
@@ -231,9 +227,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clearFilter => 'مسح';
-
-  @override
-  String get tripDetailsLater => 'تفاصيل الرحلة تجي في مرحلة قادمة.';
 
   @override
   String get postTripTitle => 'أضف رحلة';
@@ -1047,4 +1040,436 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get deleteAccountSignInAgainBody =>
       'لسلامتك، سجّل دخولك مرة ثانية وبعدين احذف حسابك.';
+
+  @override
+  String get askComingSoon =>
+      'الطلبات تفتح في التحديث القادم. ستقدر تطلب من هذا المسافر يجيب غرضك وتتفقون على الأجرة في المحادثة.';
+
+  @override
+  String get askToBring => 'اطلب منه يجيبلك';
+
+  @override
+  String get availabilityAccepting => 'يستقبل طلبات';
+
+  @override
+  String get availabilityClosed => 'مغلقة';
+
+  @override
+  String get availabilityFull => 'مكتملة';
+
+  @override
+  String get clearAll => 'مسح الكل';
+
+  @override
+  String get clearFilters => 'مسح الفلاتر';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get detailsCapacity => 'ماذا يقدر يحمل';
+
+  @override
+  String get detailsDelivery => 'طريقة التسليم';
+
+  @override
+  String get detailsFee => 'أجرة التوصيل';
+
+  @override
+  String get detailsFeeNote =>
+      'للعلم فقط. تتفق مع المسافر على الأجرة وطريقة الدفع. التطبيق لا يتعامل مع الأموال.';
+
+  @override
+  String get detailsLocationPrivacy =>
+      'نعرض المنطقة التقريبية فقط. لا نشارك موقع المسافر الدقيق أبداً.';
+
+  @override
+  String get detailsNotes => 'ملاحظات';
+
+  @override
+  String get detailsTimesRoundedNote =>
+      'الأوقات مقرّبة لأقرب ساعة. سجّل الدخول لتشوف الأوقات الدقيقة.';
+
+  @override
+  String get detailsTraveler => 'المسافر';
+
+  @override
+  String get detailsTripClosed => 'هذه الرحلة مغلقة';
+
+  @override
+  String get detailsTripFull => 'هذه الرحلة مكتملة';
+
+  @override
+  String get detailsWhen => 'متى';
+
+  @override
+  String get detailsWhere => 'وين';
+
+  @override
+  String get detailsYourTrip => 'هذه رحلتك';
+
+  @override
+  String get favoritesDestinations => 'الأماكن';
+
+  @override
+  String get favoritesLimit => 'تقدر تحفظ 100 مفضلة كحد أقصى. احذف وحدة أولاً.';
+
+  @override
+  String get favoritesNoDestinations => 'ما في أماكن محفوظة بعد.';
+
+  @override
+  String get favoritesNoDestinationsHint =>
+      'احفظ مكان من صفحة الرحلة عشان تلقى رحلاته بسرعة.';
+
+  @override
+  String get favoritesNoTravelers => 'ما تتابع أحد بعد.';
+
+  @override
+  String get favoritesNoTravelersHint =>
+      'تابع المسافرين اللي تثق فيهم من رحلتهم أو صفحتهم.';
+
+  @override
+  String get favoritesSeeTrips => 'شوف الرحلات لهذا المكان';
+
+  @override
+  String get favoritesTitle => 'المفضلة';
+
+  @override
+  String get favoritesTravelers => 'المسافرون';
+
+  @override
+  String get filterAcceptingOnly => 'الرحلات اللي تستقبل طلبات فقط';
+
+  @override
+  String get filterAfternoon => 'الظهر';
+
+  @override
+  String get filterAny => 'الكل';
+
+  @override
+  String get filterAnyArea => 'أي منطقة';
+
+  @override
+  String get filterApply => 'اعرض النتائج';
+
+  @override
+  String get filterCategory => 'الفئة';
+
+  @override
+  String get filterDay => 'اليوم';
+
+  @override
+  String get filterEvening => 'المساء';
+
+  @override
+  String get filterFee => 'أجرة التوصيل (ر.ق)';
+
+  @override
+  String get filterFeeHint => 'أقل أجرة يتوقعها المسافر. للعلم فقط.';
+
+  @override
+  String get filterFeeMax => 'إلى';
+
+  @override
+  String get filterFeeMin => 'من';
+
+  @override
+  String get filterFeeOrder => 'لازم يكون أكبر من \"من\".';
+
+  @override
+  String get filterMorning => 'الصبح';
+
+  @override
+  String get filterNight => 'الليل';
+
+  @override
+  String get filterRating => 'تقييم المسافر';
+
+  @override
+  String get filterRemove => 'إزالة الفلتر';
+
+  @override
+  String get filterReset => 'إعادة ضبط';
+
+  @override
+  String get filterStartArea => 'منطقة الانطلاق';
+
+  @override
+  String get filterTimeOfDay => 'وقت اليوم';
+
+  @override
+  String get filterTitle => 'الفلاتر';
+
+  @override
+  String get filterToday => 'اليوم';
+
+  @override
+  String get filterTomorrow => 'بكرة';
+
+  @override
+  String get filterVerifiedOnly => 'المسافرون الموثّقون فقط';
+
+  @override
+  String get followTraveler => 'متابعة';
+
+  @override
+  String get homeAreaHint =>
+      'نستخدمها لـ\"قريب منك\" والمسافات. ما نستخدم موقعك عبر GPS.';
+
+  @override
+  String get homeAreaTitle => 'منطقتك';
+
+  @override
+  String get loadMore => 'عرض المزيد';
+
+  @override
+  String get loadMoreFailed => 'ما قدرنا نحمّل رحلات أكثر.';
+
+  @override
+  String get mapNoPlaces => 'ما في رحلات نعرضها على الخريطة.';
+
+  @override
+  String get mapSimpleNote =>
+      'خريطة مبسطة. الدبابيس تبيّن أماكن عامة فيها رحلات، مو أشخاص.';
+
+  @override
+  String get mapTapPin => 'اضغط على دبوس عشان تشوف رحلاته.';
+
+  @override
+  String get moreOptions => 'خيارات أكثر';
+
+  @override
+  String get ok => 'حسناً';
+
+  @override
+  String get reportAlready => 'سبق وبلّغت عن هذه الرحلة. شكراً لك.';
+
+  @override
+  String get reportChooseReason => 'اختر سبب.';
+
+  @override
+  String get reportNoteLabel => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get reportReasonContact => 'ينشر رقم أو بيانات تواصل';
+
+  @override
+  String get reportReasonOffensive => 'مسيء أو جارح';
+
+  @override
+  String get reportReasonOther => 'شيء آخر';
+
+  @override
+  String get reportReasonProhibited => 'أغراض ممنوعة أو غير قانونية';
+
+  @override
+  String get reportReasonScam => 'يبدو احتيال';
+
+  @override
+  String get reportSend => 'أرسل البلاغ';
+
+  @override
+  String get reportSent => 'تم إرسال البلاغ. فريقنا بيراجعه.';
+
+  @override
+  String get reportTrip => 'بلّغ عن الرحلة';
+
+  @override
+  String get reportTripBody => 'قل لنا وش المشكلة. المسافر ما بيعرف مين بلّغ.';
+
+  @override
+  String get reportTripTitle => 'بلّغ عن هذه الرحلة';
+
+  @override
+  String get saveDestination => 'احفظ المكان';
+
+  @override
+  String get searchClearRecent => 'مسح';
+
+  @override
+  String get searchClearText => 'مسح النص';
+
+  @override
+  String get searchNoPlaces => 'ما في أماكن مطابقة';
+
+  @override
+  String get searchNoPlacesHint =>
+      'جرّب كتابة ثانية، أو ابحث عن المكان بالعربي أو الإنجليزي.';
+
+  @override
+  String get searchNoResults => 'ما في رحلات مطابقة';
+
+  @override
+  String get searchNoResultsHint => 'جرّب فلاتر أقل أو مكان ثاني.';
+
+  @override
+  String get searchPlaces => 'الأماكن';
+
+  @override
+  String get searchRecent => 'عمليات البحث الأخيرة';
+
+  @override
+  String get searchRecentPrivacy => 'محفوظة على هذا الجوال فقط.';
+
+  @override
+  String get searchRemoveRecent => 'إزالة';
+
+  @override
+  String get searchTitle => 'بحث';
+
+  @override
+  String get sectionForYou => 'لك';
+
+  @override
+  String get sectionForYouHint =>
+      'حسب أماكنك المحفوظة والمسافرين اللي تتابعهم وبحثك.';
+
+  @override
+  String get sortEndingSoonest => 'الأقرب انتهاءً';
+
+  @override
+  String get sortEndingSoonestNote => 'مرتبة حسب وقت العودة المتوقع.';
+
+  @override
+  String get sortHighestRating => 'الأعلى تقييماً';
+
+  @override
+  String get sortLowestFee => 'الأقل أجرة';
+
+  @override
+  String get sortNearest => 'الأقرب';
+
+  @override
+  String get sortNewest => 'الأحدث';
+
+  @override
+  String get sortTitle => 'ترتيب';
+
+  @override
+  String get travelerNoTrips => 'ما في رحلات قادمة.';
+
+  @override
+  String get travelerNotFound => 'هذا الملف غير متاح.';
+
+  @override
+  String get travelerProfileTitle => 'المسافر';
+
+  @override
+  String get travelerUpcomingTrips => 'الرحلات القادمة';
+
+  @override
+  String get tripDetailsTitle => 'تفاصيل الرحلة';
+
+  @override
+  String get tripNotFound => 'هذه الرحلة غير متاحة.';
+
+  @override
+  String get tripNotFoundHint => 'يمكن انتهت أو انحذفت.';
+
+  @override
+  String get unfollowTraveler => 'تتابعه';
+
+  @override
+  String get unsaveDestination => 'محفوظ';
+
+  @override
+  String get viewList => 'قائمة';
+
+  @override
+  String get viewMap => 'خريطة';
+
+  @override
+  String filterFeeChip(String min, String max) {
+    return 'الأجرة من $min إلى $max';
+  }
+
+  @override
+  String filterFeeInvalid(int max) {
+    return 'أدخل من 0 إلى $max.';
+  }
+
+  @override
+  String filterRatingAtLeast(int rating) {
+    return '$rating+ نجوم';
+  }
+
+  @override
+  String filterTitleCount(int count) {
+    return 'الفلاتر ($count)';
+  }
+
+  @override
+  String homeAreaChangeLabel(String area) {
+    return 'منطقتك: $area. تغيير';
+  }
+
+  @override
+  String mapPinLabel(String place, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رحلة',
+      many: '$count رحلة',
+      few: '$count رحلات',
+      two: 'رحلتان',
+      one: 'رحلة واحدة',
+      zero: 'لا رحلات',
+    );
+    return '$place، $_temp0';
+  }
+
+  @override
+  String mapTripsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رحلة',
+      many: '$count رحلة',
+      few: '$count رحلات',
+      two: 'رحلتان',
+      one: 'رحلة واحدة',
+      zero: 'لا رحلات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingWithCount(String rating, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقييم',
+      many: '$count تقييماً',
+      few: '$count تقييمات',
+      two: 'تقييمان',
+      one: 'تقييم واحد',
+      zero: 'لا تقييمات',
+    );
+    return 'التقييم $rating ($_temp0)';
+  }
+
+  @override
+  String searchNoPlaceTrips(String query) {
+    return 'ما في مكان يطابق \"$query\"';
+  }
+
+  @override
+  String sortBy(String sort) {
+    return 'الترتيب: $sort';
+  }
+
+  @override
+  String sortWindowNote(int count) {
+    return 'مرتبة من أول $count رحلة. استخدم الفلاتر لتضييق القائمة.';
+  }
+
+  @override
+  String timeAbout(String time) {
+    return 'حوالي $time';
+  }
+
+  @override
+  String tripFromArea(String area) {
+    return 'من $area';
+  }
 }

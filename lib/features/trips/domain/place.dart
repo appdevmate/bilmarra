@@ -1,22 +1,37 @@
 import '../../../shared/utils/localized_text.dart';
+import 'map_point.dart';
 import 'trip_enums.dart';
 
-/// A destination a traveler can go to. Phase 1: sample catalog only.
-/// Phase 3 adds Google Places search (needs an owner-approved API key).
+/// A public destination (a mall, a shop). From the `places` catalog.
+/// Real Google Places search needs an owner-approved key (later).
 class Place {
   const Place({
     required this.id,
     required this.name,
     required this.category,
     required this.area,
+    this.areaId,
+    this.point,
   });
 
   final String id;
   final LocalizedText name;
   final TripCategory category;
 
-  /// Approximate area only. Never an exact private location.
+  /// Area (municipality) name. Approximate only.
   final LocalizedText area;
+
+  /// Municipality id (see QatarArea), when known.
+  final String? areaId;
+
+  /// Where the place itself is (public). Never a person's location.
+  final MapPoint? point;
+
+  @override
+  bool operator ==(Object other) => other is Place && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 /// An approximate starting area (SPEC section 8, step 5).

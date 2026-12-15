@@ -24,8 +24,12 @@ import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/policy_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/saved_addresses_screen.dart';
-import '../../features/trips/domain/trip_enums.dart';
+import '../../features/favorites/presentation/favorites_screen.dart';
+import '../../features/travelers/presentation/traveler_profile_screen.dart';
+import '../../features/trips/domain/trip_query.dart';
+import '../../features/trips/presentation/details/trip_details_screen.dart';
 import '../../features/trips/presentation/post_trip_screen.dart';
+import '../../features/trips/presentation/search/search_screen.dart';
 import '../../features/trips/presentation/trips_screen.dart';
 import '../../features/trips/presentation/wizard/trip_wizard_screen.dart';
 import '../localization/locale_controller.dart';
@@ -119,6 +123,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.search,
+        parentNavigatorKey: rootKey,
+        builder: (_, GoRouterState state) =>
+            SearchScreen(initialText: state.uri.queryParameters['q'] ?? ''),
+      ),
+      GoRoute(
+        path: '${AppRoutes.travelersBase}/:uid',
+        parentNavigatorKey: rootKey,
+        builder: (_, GoRouterState state) =>
+            TravelerProfileScreen(uid: state.pathParameters['uid']!),
+      ),
+      GoRoute(
         path: AppRoutes.tripWizard,
         parentNavigatorKey: rootKey,
         pageBuilder: (_, _) => const MaterialPage<void>(
@@ -145,10 +161,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, GoRouterState state) {
                   final Map<String, String> q = state.uri.queryParameters;
                   return TripsScreen(
-                    query: q['q'] ?? '',
-                    category: TripCategory.values.asNameMap()[q['category']],
+                    query: TripQuery.fromParameters(q),
+                    mapView: q['view'] == 'map',
                   );
                 },
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: ':tripId',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, GoRouterState state) => TripDetailsScreen(
+                      tripId: state.pathParameters['tripId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -178,6 +203,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'edit',
                     parentNavigatorKey: rootKey,
                     builder: (_, _) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'favorites',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const FavoritesScreen(),
                   ),
                   GoRoute(
                     path: 'addresses',

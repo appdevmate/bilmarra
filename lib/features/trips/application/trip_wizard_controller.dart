@@ -6,6 +6,7 @@ import '../domain/trip.dart';
 import '../domain/trip_draft.dart';
 import '../domain/trip_enums.dart';
 import '../domain/trip_validator.dart';
+import 'trip_search_controller.dart';
 import 'trips_providers.dart';
 
 class TripWizardState {
@@ -122,7 +123,8 @@ class TripWizardController extends Notifier<TripWizardState> {
       final Trip trip = await ref
           .read(tripRepositoryProvider)
           .publish(state.draft);
-      ref.invalidate(tripsProvider);
+      ref.invalidate(homeTripsProvider);
+      ref.invalidate(tripSearchProvider);
       return trip;
     } finally {
       if (ref.mounted) state = state.copyWith(isPublishing: false);

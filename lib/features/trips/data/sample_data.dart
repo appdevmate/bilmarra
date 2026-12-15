@@ -1,8 +1,11 @@
-// MOCK DATA. Realistic sample data for the Phase 1 UI only.
+// MOCK DATA. Realistic sample data for widget tests and the in-memory
+// "I'm Going" publish (until Phase 4). The emulator seed has the same places
+// (functions/src/sample/sample_data.ts).
 // These are not real people, trips or reviews. Replaced by Firestore data
 // (through the emulator first) in Phases 2 to 4.
 
 import '../../../shared/utils/localized_text.dart';
+import '../domain/map_point.dart';
 import '../domain/place.dart';
 import '../domain/traveler_summary.dart';
 import '../domain/trip.dart';
@@ -60,48 +63,64 @@ abstract final class SamplePlaces {
     name: LocalizedText(ar: 'دوحة فستيفال سيتي', en: 'Doha Festival City'),
     category: TripCategory.malls,
     area: LocalizedText(ar: 'أم صلال', en: 'Umm Salal'),
+    areaId: 'umm_salal',
+    point: MapPoint(25.382, 51.439),
   );
   static const Place villaggio = Place(
     id: 'villaggio',
     name: LocalizedText(ar: 'فيلاجيو مول', en: 'Villaggio Mall'),
     category: TripCategory.malls,
     area: LocalizedText(ar: 'الوعب', en: 'Al Waab'),
+    areaId: 'al_rayyan',
+    point: MapPoint(25.2603, 51.4436),
   );
   static const Place placeVendome = Place(
     id: 'place_vendome',
     name: LocalizedText(ar: 'بلاس فاندوم', en: 'Place Vendome'),
     category: TripCategory.malls,
     area: LocalizedText(ar: 'لوسيل', en: 'Lusail'),
+    areaId: 'al_daayen',
+    point: MapPoint(25.4053, 51.5091),
   );
   static const Place cityCenter = Place(
     id: 'city_center_doha',
     name: LocalizedText(ar: 'سيتي سنتر الدوحة', en: 'City Center Doha'),
     category: TripCategory.malls,
     area: LocalizedText(ar: 'الخليج الغربي', en: 'West Bay'),
+    areaId: 'doha',
+    point: MapPoint(25.3257, 51.5297),
   );
   static const Place mallOfQatar = Place(
     id: 'mall_of_qatar',
     name: LocalizedText(ar: 'مول قطر', en: 'Mall of Qatar'),
     category: TripCategory.malls,
     area: LocalizedText(ar: 'الريان', en: 'Al Rayyan'),
+    areaId: 'al_rayyan',
+    point: MapPoint(25.326, 51.347),
   );
   static const Place starbucks = Place(
     id: 'starbucks_west_bay',
     name: LocalizedText(ar: 'ستاربكس', en: 'Starbucks'),
     category: TripCategory.coffee,
     area: LocalizedText(ar: 'الخليج الغربي', en: 'West Bay'),
+    areaId: 'doha',
+    point: MapPoint(25.322, 51.53),
   );
   static const Place carrefour = Place(
     id: 'carrefour_city_center',
     name: LocalizedText(ar: 'كارفور', en: 'Carrefour'),
     category: TripCategory.supermarkets,
     area: LocalizedText(ar: 'الخليج الغربي', en: 'West Bay'),
+    areaId: 'doha',
+    point: MapPoint(25.3262, 51.529),
   );
   static const Place lulu = Place(
     id: 'lulu_d_ring',
     name: LocalizedText(ar: 'لولو هايبر ماركت', en: 'Lulu Hypermarket'),
     category: TripCategory.supermarkets,
     area: LocalizedText(ar: 'الدائري الرابع', en: 'D Ring Road'),
+    areaId: 'doha',
+    point: MapPoint(25.262, 51.553),
   );
   static const Place hamadAirport = Place(
     id: 'hamad_airport',
@@ -111,12 +130,16 @@ abstract final class SamplePlaces {
     ),
     category: TripCategory.travel,
     area: LocalizedText(ar: 'المطار', en: 'Airport'),
+    areaId: 'doha',
+    point: MapPoint(25.2731, 51.6081),
   );
   static const Place souqWaqif = Place(
     id: 'souq_waqif',
     name: LocalizedText(ar: 'سوق واقف', en: 'Souq Waqif'),
     category: TripCategory.other,
     area: LocalizedText(ar: 'مشيرب', en: 'Msheireb'),
+    areaId: 'doha',
+    point: MapPoint(25.2867, 51.5333),
   );
 
   static const List<Place> all = <Place>[
@@ -183,8 +206,8 @@ List<Trip> buildSampleTrips(DateTime now) {
       minServiceFeeQar: 10,
       acceptedRequests: 1,
       status: TripStatus.published,
+      isSample: true,
       createdAt: at(-3),
-      approxDistanceKm: 2.4,
     ),
     Trip(
       id: 'sample_trip_2',
@@ -202,8 +225,8 @@ List<Trip> buildSampleTrips(DateTime now) {
       minServiceFeeQar: 5,
       acceptedRequests: 0,
       status: TripStatus.published,
+      isSample: true,
       createdAt: at(-1),
-      approxDistanceKm: 0.8,
     ),
     Trip(
       id: 'sample_trip_3',
@@ -218,8 +241,8 @@ List<Trip> buildSampleTrips(DateTime now) {
       minServiceFeeQar: 15,
       acceptedRequests: 2,
       status: TripStatus.published,
+      isSample: true,
       createdAt: at(-6),
-      approxDistanceKm: 5.1,
     ),
     Trip(
       id: 'sample_trip_4',
@@ -234,8 +257,8 @@ List<Trip> buildSampleTrips(DateTime now) {
       minServiceFeeQar: 20,
       acceptedRequests: 0,
       status: TripStatus.published,
+      isSample: true,
       createdAt: at(0, -20),
-      approxDistanceKm: 7.9,
     ),
     Trip(
       id: 'sample_trip_5',
@@ -253,8 +276,8 @@ List<Trip> buildSampleTrips(DateTime now) {
       minServiceFeeQar: 12,
       acceptedRequests: 0,
       status: TripStatus.published,
+      isSample: true,
       createdAt: at(-10),
-      approxDistanceKm: 1.6,
     ),
     Trip(
       id: 'sample_trip_6',
@@ -269,8 +292,8 @@ List<Trip> buildSampleTrips(DateTime now) {
       minServiceFeeQar: 10,
       acceptedRequests: 2,
       status: TripStatus.published,
+      isSample: true,
       createdAt: at(-2),
-      approxDistanceKm: 3.2,
     ),
   ];
 }

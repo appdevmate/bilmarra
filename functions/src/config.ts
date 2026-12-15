@@ -45,6 +45,8 @@ export const RATE_LIMITS = {
   createProfile: { max: 5, windowSeconds: 3600 },
   refreshVerification: { max: 10, windowSeconds: 3600 },
   deleteMyAccount: { max: 3, windowSeconds: 3600 },
+  setFavorite: { max: 60, windowSeconds: 3600 },
+  reportContent: { max: 10, windowSeconds: 3600 },
 } as const;
 export type RateLimitedAction = keyof typeof RATE_LIMITS;
 
@@ -56,3 +58,22 @@ export const LIMITS = {
   displayNameMax: 50,
   bioMax: 300,
 } as const;
+
+/** Favorites (SPEC 22-A, 22-B): most saved travelers + destinations per user. */
+export const FAVORITES_MAX = 100;
+export const FAVORITE_TYPES = ["traveler", "destination"] as const;
+export type FavoriteType = (typeof FAVORITE_TYPES)[number];
+
+/** Trip reports (Phase 3). Reviewed by moderators in Phase 9. */
+export const REPORT_REASONS = [
+  "prohibited_item",
+  "scam",
+  "contact_info",
+  "offensive",
+  "other",
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export const REPORT_NOTE_MAX = 300;
+
+/** Trip statuses that anyone may see (SPEC 8). */
+export const VISIBLE_TRIP_STATUSES = ["published", "active"] as const;

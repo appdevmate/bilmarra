@@ -2,6 +2,16 @@ import 'place.dart';
 import 'traveler_summary.dart';
 import 'trip_enums.dart';
 
+/// Whether a trip still takes requests (SPEC 22-F).
+enum TripAvailability { accepting, full, closed }
+
+/// Rounds a time to the nearest hour. Guests see trip times this way
+/// (owner decision D4, Phase 3): it is a screen-only privacy measure.
+DateTime roundToHour(DateTime t) {
+  final DateTime hour = DateTime(t.year, t.month, t.day, t.hour);
+  return t.minute >= 30 ? hour.add(const Duration(hours: 1)) : hour;
+}
+
 /// What a traveler can carry on one trip (SPEC section 8, step 7).
 class TripCapacity {
   const TripCapacity({
@@ -35,8 +45,8 @@ class Trip {
     required this.status,
     required this.createdAt,
     this.notes,
-    this.approxDistanceKm,
     this.isInternational = false,
+    this.isSample = false,
   });
 
   final String id;
@@ -56,9 +66,10 @@ class Trip {
   final DateTime createdAt;
   final String? notes;
 
-  /// Approximate distance from the viewer, from area centres only.
-  final double? approxDistanceKm;
   final bool isInternational;
+
+  /// Seeded test data (emulator). The UI shows the "Sample data" banner.
+  final bool isSample;
 
   int get availableRequests =>
       (capacity.maxRequests - acceptedRequests).clamp(0, capacity.maxRequests);
@@ -68,6 +79,17 @@ class Trip {
       (status == TripStatus.published || status == TripStatus.active) &&
       availableRequests > 0 &&
       now.isBefore(expectedReturnAt);
+
+  /// Availability shown on cards and details (SPEC 22-F).
+  TripAvailability availability(DateTime now) {
+    final bool open =
+        (status == TripStatus.published || status == TripStatus.active) &&
+        now.isBefore(expectedReturnAt);
+    if (!open) return TripAvailability.closed;
+    return availableRequests > 0
+        ? TripAvailability.accepting
+        : TripAvailability.full;
+  }
 
   bool departsOn(DateTime day) =>
       departureAt.year == day.year &&

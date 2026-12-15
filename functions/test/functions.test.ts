@@ -200,6 +200,9 @@ describe("deleteMyAccount", () => {
     await db().doc("saved_locations/alice_0").set({ uid: "alice", label: "Home", areaId: "doha" });
     await db().doc("saved_locations/alice_1").set({ uid: "alice", label: "Work", areaId: "doha" });
     await db().doc("saved_locations/bob_0").set({ uid: "bob", label: "Home", areaId: "doha" });
+    await db().doc("favorites/alice_destination_villaggio").set({ uid: "alice", type: "destination", targetId: "villaggio" });
+    await db().doc("favorites/bob_traveler_alice").set({ uid: "bob", type: "traveler", targetId: "alice" });
+    await db().doc("favorite_counts/alice").set({ count: 1 });
     await bucket().file("users/alice/avatar.jpg").save(Buffer.from("x"), { contentType: "image/jpeg" });
     await bucket().file("users/bob/avatar.jpg").save(Buffer.from("x"), { contentType: "image/jpeg" });
   }
@@ -239,12 +242,15 @@ describe("deleteMyAccount", () => {
     expect((await db().doc("user_private/alice").get()).exists).toBe(false);
     expect((await db().collection("saved_locations").where("uid", "==", "alice").get()).empty).toBe(true);
     expect((await db().doc("rate_limits/alice").get()).exists).toBe(false);
+    expect((await db().collection("favorites").where("uid", "==", "alice").get()).empty).toBe(true);
+    expect((await db().doc("favorite_counts/alice").get()).exists).toBe(false);
     const [aliceFiles] = await bucket().getFiles({ prefix: "users/alice/" });
     expect(aliceFiles).toHaveLength(0);
     await expect(adminAuth().getUser("alice")).rejects.toMatchObject({ code: "auth/user-not-found" });
 
     // Other users are untouched.
     expect((await db().doc("saved_locations/bob_0").get()).exists).toBe(true);
+    expect((await db().doc("favorites/bob_traveler_alice").get()).exists).toBe(true);
     const [bobFiles] = await bucket().getFiles({ prefix: "users/bob/" });
     expect(bobFiles).toHaveLength(1);
     await bucket().deleteFiles({ prefix: "users/bob/" });

@@ -28,9 +28,9 @@ String? authRedirect(
     case SessionStatus.unavailable:
       // The profile cannot be read (for example no connection): do not show
       // account screens without one.
-      return AppRoutes.protected.contains(path) ? AppRoutes.home : null;
+      return AppRoutes.isProtected(path) ? AppRoutes.home : null;
     case SessionStatus.signedOut:
-      if (AppRoutes.protected.contains(path)) {
+      if (AppRoutes.isProtected(path)) {
         return AppRoutes.withFrom(AppRoutes.signIn, path);
       }
       if (onProfileSetup) return AppRoutes.withFrom(AppRoutes.signIn, from);

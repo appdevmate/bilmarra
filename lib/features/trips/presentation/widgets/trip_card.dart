@@ -1,15 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/utils/formatters.dart';
+import '../../../profile/application/profile_providers.dart';
+import '../../application/trips_providers.dart';
+import '../../domain/map_point.dart';
 import '../../domain/traveler_summary.dart';
 import '../../domain/trip.dart';
 import '../trip_labels.dart';
+import 'trip_widgets.dart';
 
-/// Reusable trip card (SPEC section 7). Shows only public info:
-/// never live location or contact details.
-class TripCard extends StatelessWidget {
+/// Reusable trip card (SPEC section 7). Shows only public info: never live
+/// location or contact details. Distance is approximate (area centre to
+/// the public place). Guests see times rounded to the hour (decision D4).
+class TripCard extends ConsumerWidget {
   const TripCard({required this.trip, this.onTap, this.width, super.key});
 
   final Trip trip;
@@ -19,10 +25,15 @@ class TripCard extends StatelessWidget {
   final double? width;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final Locale locale = Localizations.localeOf(context);
+    final bool exactTimes = ref.watch(currentUidProvider) != null;
+    final int? km = AreaCentres.roundedKm(
+      ref.watch(homeAreaProvider),
+      trip.destination.point,
+    );
 
     final Widget card = Card(
       clipBehavior: Clip.antiAlias,
@@ -60,29 +71,30 @@ class TripCard extends StatelessWidget {
               _InfoLine(
                 icon: Icons.schedule,
                 text: l10n.tripDeparts(
-                  Formatters.dayTime(context, trip.departureAt),
+                  TripTimes.departure(context, trip, exact: exactTimes),
                 ),
               ),
               _InfoLine(
                 icon: Icons.keyboard_return,
                 text: l10n.tripReturns(
-                  trip.departsOn(trip.expectedReturnAt)
-                      ? Formatters.time(context, trip.expectedReturnAt)
-                      : Formatters.dayTime(context, trip.expectedReturnAt),
+                  TripTimes.returns(context, trip, exact: exactTimes),
                 ),
               ),
-              if (trip.approxDistanceKm != null)
+              _InfoLine(
+                icon: Icons.trip_origin,
+                text: l10n.tripFromArea(trip.startArea.name.resolve(locale)),
+              ),
+              if (km != null)
                 _InfoLine(
                   icon: Icons.near_me_outlined,
-                  text: l10n.tripDistanceKm(
-                    Formatters.decimal(context, trip.approxDistanceKm!),
-                  ),
+                  text: l10n.tripDistanceKm('$km'),
                 ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
                 children: <Widget>[
+                  AvailabilityChip(trip: trip, dense: true),
                   _Pill(
                     icon: Icons.inventory_2_outlined,
                     text: l10n.tripSpotsLeft(
@@ -123,16 +135,7 @@ class _TravelerRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Row(
       children: <Widget>[
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: theme.colorScheme.primaryContainer,
-          child: Text(
-            traveler.isCurrentUser
-                ? l10n.travelerYou.substring(0, 1)
-                : traveler.initials,
-            style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
-          ),
-        ),
+        TravelerAvatar(traveler: traveler),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -146,32 +149,41 @@ class _TravelerRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              Row(
-                children: <Widget>[
-                  const Icon(
-                    Icons.star_rounded,
-                    size: 16,
-                    color: AppColors.accent,
-                  ),
-                  const SizedBox(width: 2),
-                  Flexible(
-                    child: Text(
-                      traveler.ratingCount == 0
-                          ? l10n.newTraveler
-                          : l10n.ratingLabel(
-                              Formatters.decimal(context, traveler.rating),
-                            ),
-                      style: theme.textTheme.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
+              RatingLine(traveler: traveler),
             ],
           ),
         ),
         VerificationBadge(level: traveler.verificationLevel),
+      ],
+    );
+  }
+}
+
+/// Star + rating, or "New traveler".
+class RatingLine extends StatelessWidget {
+  const RatingLine({required this.traveler, super.key});
+
+  final TravelerSummary traveler;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return Row(
+      children: <Widget>[
+        const Icon(Icons.star_rounded, size: 16, color: AppColors.accent),
+        const SizedBox(width: 2),
+        Flexible(
+          child: Text(
+            traveler.ratingCount == 0
+                ? l10n.newTraveler
+                : l10n.ratingLabel(
+                    Formatters.decimal(context, traveler.rating),
+                  ),
+            style: Theme.of(context).textTheme.bodySmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

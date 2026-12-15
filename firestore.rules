@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // Bilmarra Firestore security rules (Phase 2: users, user_private,
-// saved_locations, app_settings). Everything not listed is denied.
+// saved_locations, app_settings; Phase 3: trips, places, favorites).
+// Everything not listed is denied (reports, favorite_counts, rate_limits).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.
 service cloud.firestore {
@@ -108,13 +109,40 @@ service cloud.firestore {
       allow delete: if isOwnSlot() && resource.data.uid == request.auth.uid;
     }
 
+    // ---------- trips: public read of visible trips (Phase 3) ----------
+    // Guests may browse (Phase 2 decision D2). Lists must filter on status
+    // and ask for at most 20 documents, to slow down scraping. No client
+    // writes: Phase 4 publishes through a callable function.
+    match /trips/{tripId} {
+      function visible(data) {
+        return data.status in ['published', 'active'];
+      }
+      allow get: if visible(resource.data);
+      allow list: if request.query.limit <= 20 && visible(resource.data);
+      allow write: if false;
+    }
+
+    // ---------- places: public destination catalog (read only) ----------
+    match /places/{placeId} {
+      allow get: if true;
+      allow list: if request.query.limit <= 100;
+      allow write: if false;
+    }
+
+    // ---------- favorites: owner reads; writes only via setFavorite ----------
+    match /favorites/{favoriteId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
     // ---------- app_settings: read-only config ----------
     match /app_settings/{doc} {
       allow read: if true;
       allow write: if false;
     }
 
-    // rate_limits, account_deletions and every other path: no client access.
+    // reports (created only by reportContent), favorite_counts, rate_limits,
+    // account_deletions and every other path: no client access.
     match /{document=**} {
       allow read, write: if false;
     }

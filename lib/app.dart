@@ -7,6 +7,8 @@ import 'core/localization/locale_controller.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
+import 'features/profile/application/profile_providers.dart';
+import 'features/trips/application/trips_providers.dart';
 
 class BilmarraApp extends ConsumerWidget {
   const BilmarraApp({super.key});
@@ -15,6 +17,13 @@ class BilmarraApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final GoRouter router = ref.watch(routerProvider);
     final Locale? locale = ref.watch(localeControllerProvider);
+    // Recent searches are personal: clear them on sign-out and after
+    // account deletion (which signs the user out).
+    ref.listen<String?>(currentUidProvider, (String? before, String? now) {
+      if (before != null && now == null) {
+        ref.read(recentSearchesProvider.notifier).clear();
+      }
+    });
     return MaterialApp.router(
       onGenerateTitle: (BuildContext context) =>
           AppLocalizations.of(context).appName,
