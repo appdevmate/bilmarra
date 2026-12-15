@@ -14,3 +14,5 @@
 
 | BLM-R-0010 | travelerSummary copied onto trips can go stale (name, photo) or stay visible after deletion/suspension | Wrong or removed person shown | firebase-backend-engineer | Seed only in Phase 3; backend trigger refresh + hide trips of deleted/suspended users in Phase 4 | Open |
 | BLM-R-0011 | Guests can read exact trip times of a named traveler (when they are away) | Privacy / safety | mobile-security-specialist | Phase 3: rounded on screen only; Phase 4: backend-written rounded guest copy | Open |
+| BLM-R-0012 | Search limits: non-default sorts see only the first 100 trips; a search matching more than 30 places is cut | Users miss trips as the catalog grows | flutter-architect | Shown on screen; revisit in Phase 10 (BLM-T-0044) | Open |
+| BLM-R-0013 | Composite indexes are not checked by the emulator | Queries fail on a real project | firebase-backend-engineer | indexes.test.ts checks the list; check after first deploy | Open |

@@ -120,13 +120,17 @@ class TripSearchController extends Notifier<TripSearchState> {
   TripSearchState build() {
     final int generation = ++_generation;
     // The chosen home area changes the "nearest" order and distances.
-    ref.listen<String>(homeAreaProvider, (_, _) {
-      if (!state.loading &&
-          !state.refreshing &&
-          !state.loadingMore &&
-          state.error == null) {
-        state = _view().copyWith(loadMoreFailed: state.loadMoreFailed);
+    ref.listen<String>(homeAreaProvider, (_, String areaId) {
+      if (state.loading ||
+          state.refreshing ||
+          state.loadingMore ||
+          state.error != null) {
+        return;
       }
+      // After a failed refresh the kept list is all there is: re-sort it.
+      state = state.refreshFailed
+          ? state.copyWith(trips: query.sorted(state.trips, fromAreaId: areaId))
+          : _view().copyWith(loadMoreFailed: state.loadMoreFailed);
     });
     scheduleMicrotask(() => _loadFirst(generation));
     return const TripSearchState();
@@ -146,13 +150,20 @@ class TripSearchController extends Notifier<TripSearchState> {
             loadMoreFailed: false,
             refreshFailed: false,
           );
-    await _loadFirst(generation, keepOnError: state.trips);
+    await _loadFirst(
+      generation,
+      keepOnError: state.trips,
+      keptWindowCapped: state.windowCapped,
+      keptPlacesCapped: state.placesCapped,
+    );
   }
 
   /// [keepOnError]: trips to keep on screen if this load fails (refresh).
   Future<void> _loadFirst(
     int generation, {
     List<Trip> keepOnError = const <Trip>[],
+    bool keptWindowCapped = false,
+    bool keptPlacesCapped = false,
   }) async {
     _raw.clear();
     _seen.clear();
@@ -190,7 +201,8 @@ class TripSearchController extends Notifier<TripSearchState> {
               loading: false,
               hasMore: false,
               refreshFailed: true,
-              placesCapped: _placesCapped,
+              windowCapped: keptWindowCapped,
+              placesCapped: keptPlacesCapped,
             );
     }
   }

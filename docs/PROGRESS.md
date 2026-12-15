@@ -1,6 +1,14 @@
 # Bilmarra progress
 
 ## Current phase
+Phase 3 (home and trip discovery): BUILT and company-reviewed on 15 Dec
+2026, on the Firebase Emulator Suite. Owner approved plan v3 on 15 Dec 2026
+(D1 trips from the Firestore emulator with seeded sample trips; D2 simple
+built-in area map, no Google Maps; D3 "near you" from an area the user
+picks, no GPS; D4 guests see times rounded to the hour on screen).
+Waiting for the owner emulator check (checklist below). Not DONE until it
+passes.
+
 Phase 2 (sign-in and accounts): BUILT and company-reviewed on 15 Dec 2026,
 on the Firebase Emulator Suite (project demo-bilmarra). Owner approved the
 plan on 15 Dec 2026 (D1 email + phone + Google + Apple, D2 browse without an
@@ -18,6 +26,29 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 | Node / npm | 22.23.5 / 10.9.9 |
 | Firebase CLI | 15.39.0, installed in the session |
 | FlutterFire CLI | Not installed (not needed until a real Firebase project) |
+
+## Done (Phase 3)
+- Home: area chooser, search field, category strip, sections For you,
+  Near you, Today, Popular places, Recently posted (three small queries);
+  the "I'm Going" button shrinks while scrolling (BLM-T-0016).
+- Search screen: place suggestions (Arabic normalised), recent searches
+  (device only, cleared on sign-out), categories.
+- Results: list and simple map view, filter sheet (category, area, day,
+  time of day, rating, verified, fee range, accepting only), 5 sorts,
+  infinite scroll and "Load more", pull-to-refresh, notes when a list is
+  capped. Design: ADR 0006.
+- Trip details: traveler, times (guests: rounded), capacity, delivery,
+  fee (information only), availability, privacy and safety notes, Ask
+  button (guests sign in first; signed in: "coming in the next update"),
+  report trip.
+- Traveler public profile (signed-in users), favorites (follow travelers,
+  save places, max 100) through the `setFavorite` callable; reports through
+  `reportContent` (one per user per trip, rate limited).
+- Backend: rules for trips (guest read of published/active, lists <= 20),
+  places, favorites (owner read), reports and favorite_counts (no client
+  access); 6 trip indexes; seed script (`npm --prefix functions run seed`,
+  demo projects only); account deletion also removes favorites.
+- About 120 new Arabic and English strings; Arabic wording gender-neutral.
 
 ## Done (Phase 2)
 - Firebase start-up: emulators only in debug/profile builds; a release build
@@ -58,6 +89,13 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
   sample-data banner, original logo (drawn in code).
 
 ## Mocked / sample (labelled in code and UI)
+- Phase 3: 18 places, 10 travelers and 40 trips are SAMPLE data seeded in
+  the emulator (isSample: true, "Sample data" banner on Home, results,
+  map, details and traveler trips). Not yet on the Favorites list or the
+  traveler profile header (needs PublicProfile.isSample, Phase 4: BLM-T-0040).
+- Publishing a trip still stays in memory on the device (Phase 4 adds the
+  callable). The map is a simple outline of Qatar, not Google Maps (D2).
+- "Ask them to bring it": says "coming in the next update" (Phase 5).
 - Phase 2 runs on the Firebase emulators only. The "Test server" banner shows
   on every sign-in screen. No real SMS, Google or Apple sign-in yet: test
   accounts are used (the SMS code is in the Emulator UI).
@@ -67,12 +105,59 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 - Publishing a trip: `SampleTripRepository` keeps it in memory only (lost on restart).
 - Google Places search: not connected (sample place list).
 - Notifications icon: shows "Coming soon".
-- Trip details page: not built (Phase 3); tapping a card says so.
 
 ## Not in Phase 1
 Firebase, sign-in, Cloud Functions, maps, flavors (dev/staging/prod).
 
-## Last check run (15 Dec 2026, cloud machine, after review fixes)
+## Last check run (15 Dec 2026, cloud machine, Phase 3 after review fixes)
+```
+$ dart format --output=none --set-exit-if-changed lib test integration_test
+Formatted 136 files (0 changed)
+$ flutter analyze
+No issues found!
+$ flutter test
+00:43 +209: All tests passed!
+$ npm --prefix functions run lint      (tsc + eslint: no errors)
+$ npm --prefix functions run build     (no errors)
+$ firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage "npm --prefix functions test"
+ Test Files  5 passed (5)
+      Tests  90 passed (90)
+$ npm --prefix functions run test:e2e  (client SDK against all emulators)
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+$ firebase emulators:exec ... "npm --prefix functions run seed"
+Seeded app_settings/public, 18 places, 10 sample travelers and 40 sample trips in demo-bilmarra (emulator)
+```
+Not run here: `flutter test integration_test` and any Android or iOS build
+(no Android SDK in the cloud, no Mac). The emulator never checks composite
+indexes: `functions/test/indexes.test.ts` checks the list instead; a real
+project needs a check after the first deploy.
+
+## Owner emulator check, Phase 3 (to do)
+1. Pull branch `claude/project-thread-ol6jm7`, run `flutter pub get`.
+2. Start the emulators, then seed: `npm --prefix functions run seed`.
+3. `flutter run`. Check, in English and then Arabic:
+   - Home sections show sample trips; choose another area; pull to refresh.
+   - Search "mall" and "فيلاجيو"; open a result; recent searches show.
+   - Trips tab: filters, each sort, scroll past 20 trips (more load),
+     list/map switch, tap a map pin.
+   - Trip details as a guest (times "about ..."), then signed in (exact).
+   - Save a place, follow a traveler, see them in Profile > Favorites.
+   - Report a trip once; a second report says "already reported".
+   - Large text (phone settings) on Home and details.
+
+## Company review (Phase 3)
+| Reviewer | First verdict | Final verdict |
+|---|---|---|
+| code-review-specialist | CHANGES REQUESTED (3 major, 11 minor) | APPROVE (round 3; all fixed, one test-depth item on BLM-T-0043) |
+| flutter-architect | CHANGES REQUESTED (3 major, 6 minor) | APPROVE (plan text note added) |
+| mobile-security-specialist | APPROVE (5 low/info) | APPROVE (race fixed in a transaction; home area cleared on sign-out) |
+| mobile-product-designer | CHANGES REQUESTED (3 major, 8 minor) | APPROVE (sample banner on Favorites deferred: BLM-T-0040, owner to accept) |
+| mobile-qa-automation-engineer | CHANGES REQUESTED (4 major, 7 minor) | APPROVE with condition: this PROGRESS section and the owner checklist |
+Doers: senior-flutter-developer, flutter-ui-developer, firebase-backend-engineer.
+Plan reviewers: flutter-architect, mobile-security-specialist (plan v3).
+
+## Last check run (Phase 2, 15 Dec 2026, cloud machine, after review fixes)
 ```
 $ dart format --output=none --set-exit-if-changed lib test integration_test
 Formatted 106 files (0 changed)
@@ -158,6 +243,8 @@ Later (each needs the owner's OK first):
 - Arabic text for the iOS photo and camera permission messages (InfoPlist.strings).
 
 ## Open questions for the owner
+- Phase 3: accept that the "Sample data" banner is not yet on Favorites and
+  the traveler profile header (fixed in Phase 4, BLM-T-0040)?
 - Wording: Arabic "مسافر" for the traveler mode. The designer proposes
   "موصّل" (the person who delivers). Keep or change?
 - Form limits (proposal, not yet a business rule): 1-10 requests per trip,

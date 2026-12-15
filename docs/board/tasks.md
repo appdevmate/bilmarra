@@ -17,8 +17,8 @@
 | BLM-T-0013 | Android emulator check of Phase 1 | Owner | mobile-qa-automation-engineer | Completed (passed 15 Dec 2026, Pixel 10 Pro XL, Android 17) |
 | BLM-T-0014 | Release signing config | mobile-release-engineer | app-store-compliance-specialist | Backlog (Phase 11) |
 | BLM-T-0015 | Low test gaps: retry tap test, Arabic full publish test, past date via picker | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 4) |
-| BLM-T-0016 | Shrink "I'm Going" button to an icon while scrolling (optional polish) | flutter-ui-developer | mobile-product-designer | Backlog (Phase 3) |
-| BLM-T-0017 | Phase 2 plan (sign-in and accounts), docs/plans/phase-2-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (both CHANGES REQUESTED, all applied in v2), then Owner | Review (waiting for owner OK) |
+| BLM-T-0016 | Shrink "I'm Going" button to an icon while scrolling (optional polish) | flutter-ui-developer | mobile-product-designer | Completed (Phase 3) |
+| BLM-T-0017 | Phase 2 plan (sign-in and accounts), docs/plans/phase-2-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (both CHANGES REQUESTED, all applied in v2), then Owner | Completed (owner approved 15 Dec 2026, BLM-D-0009) |
 | BLM-T-0018 | Firebase start-up, emulator config, ADR 0005 | senior-flutter-developer | flutter-architect | Completed |
 | BLM-T-0019 | Firestore and Storage rules + rules tests | firebase-backend-engineer | mobile-security-specialist | Completed |
 | BLM-T-0020 | Callables createProfile, refreshVerification, deleteMyAccount + tests | firebase-backend-engineer | mobile-security-specialist, code-review-specialist | Completed |
@@ -32,6 +32,18 @@
 | BLM-T-0028 | Official Google / Apple sign-in button styles | flutter-ui-developer | app-store-compliance-specialist | Backlog (before store release) |
 | BLM-T-0029 | Arabic InfoPlist.strings for iOS permission texts | ios-native-developer | mobile-product-designer | Backlog (Phase 11) |
 | BLM-T-0030 | Clear the Firestore offline cache after account deletion | senior-flutter-developer | code-review-specialist | Backlog (Phase 10) |
-| BLM-T-0031 | Move SessionStatus to its own file; AppFailure naming | senior-flutter-developer | flutter-architect | Backlog (Phase 3) |
+| BLM-T-0031 | Move SessionStatus to its own file; AppFailure naming | senior-flutter-developer | flutter-architect | Backlog (Phase 4; not done in Phase 3) |
 
-| BLM-T-0032 | Phase 3 plan (home and trip discovery), docs/plans/phase-3-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 3 rounds, v3), then Owner | Review (waiting for owner OK) |
+| BLM-T-0032 | Phase 3 plan (home and trip discovery), docs/plans/phase-3-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 3 rounds, v3), then Owner | Completed (owner approved 15 Dec 2026, BLM-D-0009) |
+| BLM-T-0033 | Backend: trips/places/favorites/reports rules, indexes, setFavorite + reportContent, seed script | firebase-backend-engineer | mobile-security-specialist, code-review-specialist | Completed |
+| BLM-T-0034 | Data layer: Firestore trips repository, chunked paging, search controller, ADR 0006 | senior-flutter-developer | flutter-architect, code-review-specialist | Completed |
+| BLM-T-0035 | Home, search, results, filters, map, details, report, favorites, traveler profile screens | flutter-ui-developer | mobile-product-designer, code-review-specialist | Completed |
+| BLM-T-0036 | Arabic/English strings and RTL for Phase 3 | flutter-ui-developer | mobile-product-designer | Completed |
+| BLM-T-0037 | Tests: unit, widget (ar/en, 2x text, privacy), rules, functions, indexes, discovery e2e | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Completed |
+| BLM-T-0038 | Company review rounds 1-3 and fixes | Orchestrator | 5 reviewers | Completed |
+| BLM-T-0039 | Owner emulator check of Phase 3 (en + ar, paging, map, large text) | Owner | mobile-qa-automation-engineer | Backlog (waiting for owner) |
+| BLM-T-0040 | PublicProfile.isSample + Sample banner on Favorites and traveler header | senior-flutter-developer | mobile-product-designer | Backlog (Phase 4) |
+| BLM-T-0041 | Clean up other users' favorites of a deleted user (with BLM-R-0010 trigger) | firebase-backend-engineer | mobile-security-specialist | Backlog (Phase 4) |
+| BLM-T-0042 | Publish callable refuses international trips while the flag is off | firebase-backend-engineer | mobile-security-specialist | Backlog (Phase 4) |
+| BLM-T-0043 | Low test gaps: favorites limit/rate-limit messages, report note limit, MAX-1 favorite, concurrent setFavorite, more Arabic screen tests, failed refresh with 'nearest' sort and >100 trips | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 4) |
+| BLM-T-0044 | Revisit search (service vs device filters) with real numbers | flutter-architect | head-of-mobile-engineering | Backlog (Phase 10) |

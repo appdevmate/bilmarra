@@ -39,7 +39,8 @@ firebase emulators:start --project demo-bilmarra
 Then, in a second terminal, `flutter run` as above. Debug builds connect to
 the emulators automatically (Android emulator: 10.0.2.2).
 - Emulator UI: http://localhost:4000 (users, data, phone codes, email links).
-- Optional seed of policy versions: `npm --prefix functions run seed`.
+- Seed the emulator (policy versions + SAMPLE places, travelers and 40 trips;
+  demo projects only): `npm --prefix functions run seed`. Run it again to refresh trip times.
 - Real phone on the same Wi-Fi: `flutter run --dart-define=EMULATOR_HOST=<PC IPv4>`.
   The emulators listen on 127.0.0.1 only (safer). For a real phone, change
   each `host` in firebase.json to `0.0.0.0` on your PC for that test only, and

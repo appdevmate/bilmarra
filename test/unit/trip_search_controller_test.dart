@@ -2,6 +2,7 @@ import 'package:bilmarra/core/config/clock_provider.dart';
 import 'package:bilmarra/core/preferences/preferences_provider.dart';
 import 'package:bilmarra/features/authentication/application/auth_providers.dart';
 import 'package:bilmarra/features/profile/application/profile_providers.dart';
+import 'package:bilmarra/features/profile/domain/qatar_area.dart';
 import 'package:bilmarra/features/trips/application/trip_search_controller.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/features/trips/data/recent_searches_repository.dart';
@@ -272,6 +273,13 @@ void main() {
       expect(s.error, isNull);
       expect(s.refreshFailed, isTrue);
       expect(s.trips, hasLength(20));
+      // Changing the home area keeps the kept list (re-sorted).
+      await container
+          .read(homeAreaProvider.notifier)
+          .choose(QatarArea.alWakrah);
+      final TripSearchState after = container.read(tripSearchProvider(q));
+      expect(after.trips, hasLength(20));
+      expect(after.refreshFailed, isTrue);
       await c.refresh();
       final TripSearchState ok = container.read(tripSearchProvider(q));
       expect(ok.refreshFailed, isFalse);
