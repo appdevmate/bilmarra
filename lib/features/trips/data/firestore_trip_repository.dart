@@ -94,80 +94,34 @@ class FirestoreTripRepository implements TripRepository {
     int pageLimit,
   ) async {
     final Object? token = after?.token;
-    final List<_ChunkCursor> cursors = token is List<_ChunkCursor>
+    final List<ChunkCursor<_Doc>> cursors = token is List<ChunkCursor<_Doc>>
         ? token
-        : <_ChunkCursor>[
-            for (
-              int i = 0;
-              i < placeIds.length && i < TripRepository.maxPlaceIds;
-              i += TripRepository.placeIdsPerQuery
-            )
-              _ChunkCursor(
-                placeIds.sublist(
-                  i,
-                  (i + TripRepository.placeIdsPerQuery).clamp(
-                    0,
-                    placeIds.length.clamp(0, TripRepository.maxPlaceIds),
-                  ),
-                ),
-              ),
-          ];
-    final List<List<QueryDocumentSnapshot<Map<String, dynamic>>>> fetched =
-        await Future.wait(
-          <Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>>>[
-            for (final _ChunkCursor c in cursors)
-              if (c.done)
-                Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>>.value(
-                  const <QueryDocumentSnapshot<Map<String, dynamic>>>[],
-                )
-              else
-                _run(_chunkQuery(c, pageLimit))
-                    .then((QuerySnapshot<Map<String, dynamic>> s) => s.docs),
-          ],
-        );
-    final ChunkMerge<QueryDocumentSnapshot<Map<String, dynamic>>> merged =
-        mergeSortedChunks(fetched, pageLimit, _compareDocs);
-    final List<_ChunkCursor> next = <_ChunkCursor>[
-      for (int i = 0; i < cursors.length; i++)
-        cursors[i].done
-            ? cursors[i]
-            : _ChunkCursor(
-                cursors[i].ids,
-                after: merged.takenPerChunk[i] > 0
-                    ? fetched[i][merged.takenPerChunk[i] - 1]
-                    : cursors[i].after,
-                done: !chunkHasMore(
-                  fetched: fetched[i].length,
-                  taken: merged.takenPerChunk[i],
-                  fetchLimit: pageLimit,
-                ),
-              ),
-    ];
-    final List<Trip> trips = _parseAll(merged.items);
-    if (after == null) trips.insertAll(0, _localMatching(filter));
-    return TripPage(
-      trips: trips,
-      next: next.every((_ChunkCursor c) => c.done)
-          ? null
-          : TripCursor(List<_ChunkCursor>.unmodifiable(next)),
+        : firstChunkCursors<_Doc>(
+            placeIds,
+            chunkSize: TripRepository.placeIdsPerQuery,
+            maxIds: TripRepository.maxPlaceIds,
+          );
+    final ChunkedPage<_Doc> page = await fetchChunkedPage<_Doc>(
+      cursors,
+      pageLimit,
+      (List<String> ids, _Doc? last, int limit) async {
+        Query<Map<String, dynamic>> q = _visibleQuery()
+            .where('destination.placeId', whereIn: ids)
+            .orderBy('expectedReturnAt')
+            .limit(limit);
+        if (last != null) q = q.startAfterDocument(last);
+        return (await _run(q)).docs;
+      },
+      _compareDocs,
     );
-  }
-
-  Query<Map<String, dynamic>> _chunkQuery(_ChunkCursor c, int pageLimit) {
-    Query<Map<String, dynamic>> q = _visibleQuery()
-        .where('destination.placeId', whereIn: c.ids)
-        .orderBy('expectedReturnAt')
-        .limit(pageLimit);
-    final DocumentSnapshot<Map<String, dynamic>>? after = c.after;
-    if (after != null) q = q.startAfterDocument(after);
-    return q;
+    final List<Trip> trips = _parseAll(page.items);
+    if (after == null) trips.insertAll(0, _localMatching(filter));
+    final List<ChunkCursor<_Doc>>? next = page.next;
+    return TripPage(trips: trips, next: next == null ? null : TripCursor(next));
   }
 
   /// Firestore's order for `orderBy('expectedReturnAt')`: then document id.
-  static int _compareDocs(
-    QueryDocumentSnapshot<Map<String, dynamic>> a,
-    QueryDocumentSnapshot<Map<String, dynamic>> b,
-  ) {
+  static int _compareDocs(_Doc a, _Doc b) {
     final Object? ta = a.data()['expectedReturnAt'];
     final Object? tb = b.data()['expectedReturnAt'];
     if (ta is Timestamp && tb is Timestamp) {
@@ -277,14 +231,7 @@ class FirestoreTripRepository implements TripRepository {
   }
 }
 
-/// One chunk's position in a chunked place search.
-class _ChunkCursor {
-  const _ChunkCursor(this.ids, {this.after, this.done = false});
-
-  final List<String> ids;
-  final DocumentSnapshot<Map<String, dynamic>>? after;
-  final bool done;
-}
+typedef _Doc = QueryDocumentSnapshot<Map<String, dynamic>>;
 
 // ---------- mapping (pure functions, unit tested) ----------
 

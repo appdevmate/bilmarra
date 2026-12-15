@@ -1481,4 +1481,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placesLoadFailed => 'Could not load places.';
+
+  @override
+  String get refreshFailed => 'Could not refresh. Showing the last list.';
+
+  @override
+  String get placeNotAvailable => 'This place is not available.';
 }

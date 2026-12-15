@@ -2656,6 +2656,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load places.'**
   String get placesLoadFailed;
+
+  /// No description provided for @refreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh. Showing the last list.'**
+  String get refreshFailed;
+
+  /// No description provided for @placeNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This place is not available.'**
+  String get placeNotAvailable;
 }
 
 class _AppLocalizationsDelegate

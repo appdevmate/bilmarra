@@ -127,6 +127,35 @@ describe("discovery (client SDK -> emulators, seeded sample data)", () => {
     expect(merged.sort()).toEqual(visibleNow().map((t) => t.id).sort());
   });
 
+  it("the rules accept every other query the app makes", async () => {
+    const sample = visibleNow()[0];
+    const byCategory = await pageAll([where("category", "==", sample.category)]);
+    expect(byCategory.sort()).toEqual(
+      visibleNow()
+        .filter((t) => t.category === sample.category)
+        .map((t) => t.id)
+        .sort(),
+    );
+    const byArea = await pageAll([where("startArea.id", "==", sample.startArea.id)]);
+    expect(byArea).toContain(sample.id);
+    const byTraveler = await pageAll([where("travelerId", "==", sample.travelerId)]);
+    expect(byTraveler).toContain(sample.id);
+    // Home "recently posted": newest first, the device drops ended trips.
+    const newest = await getDocs(
+      query(
+        collection(firestore, "trips"),
+        where("status", "in", ["published", "active"]),
+        orderBy("createdAt", "desc"),
+        limit(20),
+      ),
+    );
+    expect(newest.docs.length).toBeGreaterThan(0);
+    expect(newest.docs.length).toBeLessThanOrEqual(20);
+    // Places catalog, as the app reads it.
+    const places = await getDocs(query(collection(firestore, "places"), limit(100)));
+    expect(places.size).toBe(SAMPLE_PLACES.length);
+  });
+
   it("a guest can open a visible trip but not a cancelled one", async () => {
     const visible = visibleNow()[0];
     const snap = await getDoc(doc(firestore, `trips/${visible.id}`));

@@ -113,7 +113,7 @@
   "reviewCapacity": "السعة",
   "reviewFee": "أقل أجرة",
   "reviewNotes": "ملاحظات",
-  "reviewNone": "لا يوجد",
+  "reviewNone": "ما فيه",
   "capacitySummary": "{count, plural, =1{طلب واحد كحد أقصى} =2{طلبين كحد أقصى} few{حتى {count} طلبات} other{حتى {count} طلب}}",
   "capacityKgSummary": "أقصى وزن {kg} كيلو",
   "publishSuccess": "تم نشر الرحلة. وضع تجريبي: محفوظة على الجهاز لين تسكّر التطبيق.",
@@ -426,5 +426,7 @@
   "joinDot": "{first} · {second}",
   "unfollowAction": "إلغاء المتابعة",
   "unsaveAction": "إزالة من المحفوظات",
-  "placesLoadFailed": "ما قدرنا نحمّل الأماكن."
+  "placesLoadFailed": "ما قدرنا نحمّل الأماكن.",
+  "refreshFailed": "ما قدرنا نحدّث. نعرض آخر قائمة.",
+  "placeNotAvailable": "هذا المكان غير متاح."
 }

@@ -133,6 +133,11 @@ scrolling) and BLM-T-0031 (move SessionStatus, AppFailure naming).
   `status in [2 values]` times the place ids must stay within Firestore's
   30-disjunction limit. More matches are split into chunks and merged
   (with a test).
+- Note (after the build): docs/adr/0006-trip-search-and-paging.md
+  replaces the sort and index details below. Built: "ending soonest" is
+  shown by expected return time (same as the server); the category index
+  uses top-level `category`; no favorites index; an extra
+  status + createdAt desc index for Home "recently posted".
 - One server filter only: place ids, or category, or start area. The
   other two then run on the device.
   Rating, verified, fee, time-of-day and "accepting" run on the device.

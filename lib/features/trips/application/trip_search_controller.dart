@@ -25,6 +25,7 @@ class TripSearchState {
     this.noPlaceMatch = false,
     this.placesCapped = false,
     this.refreshing = false,
+    this.refreshFailed = false,
   });
 
   /// Filtered and sorted.
@@ -55,6 +56,10 @@ class TripSearchState {
   /// Pull-to-refresh is running: the current [trips] stay on screen.
   final bool refreshing;
 
+  /// The last pull-to-refresh failed: the older [trips] are still shown,
+  /// with a note and a retry.
+  final bool refreshFailed;
+
   TripSearchState copyWith({
     List<Trip>? trips,
     bool? loading,
@@ -66,6 +71,7 @@ class TripSearchState {
     bool? noPlaceMatch,
     bool? placesCapped,
     bool? refreshing,
+    bool? refreshFailed,
   }) => TripSearchState(
     trips: trips ?? this.trips,
     loading: loading ?? this.loading,
@@ -77,6 +83,7 @@ class TripSearchState {
     noPlaceMatch: noPlaceMatch ?? this.noPlaceMatch,
     placesCapped: placesCapped ?? this.placesCapped,
     refreshing: refreshing ?? this.refreshing,
+    refreshFailed: refreshFailed ?? this.refreshFailed,
   );
 }
 
@@ -114,7 +121,10 @@ class TripSearchController extends Notifier<TripSearchState> {
     final int generation = ++_generation;
     // The chosen home area changes the "nearest" order and distances.
     ref.listen<String>(homeAreaProvider, (_, _) {
-      if (!state.loading && !state.refreshing && state.error == null) {
+      if (!state.loading &&
+          !state.refreshing &&
+          !state.loadingMore &&
+          state.error == null) {
         state = _view().copyWith(loadMoreFailed: state.loadMoreFailed);
       }
     });
@@ -131,11 +141,19 @@ class TripSearchController extends Notifier<TripSearchState> {
     final int generation = ++_generation;
     state = state.trips.isEmpty || state.error != null
         ? const TripSearchState()
-        : state.copyWith(refreshing: true, loadMoreFailed: false);
-    await _loadFirst(generation);
+        : state.copyWith(
+            refreshing: true,
+            loadMoreFailed: false,
+            refreshFailed: false,
+          );
+    await _loadFirst(generation, keepOnError: state.trips);
   }
 
-  Future<void> _loadFirst(int generation) async {
+  /// [keepOnError]: trips to keep on screen if this load fails (refresh).
+  Future<void> _loadFirst(
+    int generation, {
+    List<Trip> keepOnError = const <Trip>[],
+  }) async {
     _raw.clear();
     _seen.clear();
     _cursor = null;
@@ -163,7 +181,17 @@ class TripSearchController extends Notifier<TripSearchState> {
     } catch (e, st) {
       if (_stale(generation)) return;
       debugPrint('Bilmarra trips search error: $e\n$st');
-      state = TripSearchState(loading: false, error: e);
+      // The paging position was cleared, so "more" is off until the next
+      // successful refresh.
+      state = keepOnError.isEmpty
+          ? TripSearchState(loading: false, error: e)
+          : TripSearchState(
+              trips: keepOnError,
+              loading: false,
+              hasMore: false,
+              refreshFailed: true,
+              placesCapped: _placesCapped,
+            );
     }
   }
 
@@ -171,7 +199,12 @@ class TripSearchController extends Notifier<TripSearchState> {
   /// page is not fetched again on every scroll; the "Try again" button
   /// passes true.
   Future<void> loadMore({bool retry = false}) async {
-    if (state.loading || state.loadingMore || !state.hasMore) return;
+    if (state.loading ||
+        state.refreshing ||
+        state.loadingMore ||
+        !state.hasMore) {
+      return;
+    }
     if (state.loadMoreFailed && !retry) return;
     final int generation = _generation;
     state = state.copyWith(loadingMore: true, loadMoreFailed: false);

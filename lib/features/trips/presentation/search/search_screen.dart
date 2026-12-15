@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../shared/widgets/state_views.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../application/trips_providers.dart';
 import '../../domain/recent_search.dart';
@@ -84,10 +85,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           if (text.trim().isNotEmpty) ...<Widget>[
             _Header(l10n.searchPlaces),
             if (!placesAsync.hasValue && placesAsync.isLoading)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const Padding(padding: EdgeInsets.all(16), child: LoadingView())
             else if (!placesAsync.hasValue && placesAsync.hasError)
               ListTile(
                 leading: const Icon(Icons.error_outline),

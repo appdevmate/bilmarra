@@ -379,7 +379,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewNotes => 'ملاحظات';
 
   @override
-  String get reviewNone => 'لا يوجد';
+  String get reviewNone => 'ما فيه';
 
   @override
   String capacitySummary(int count) {
@@ -1491,4 +1491,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placesLoadFailed => 'ما قدرنا نحمّل الأماكن.';
+
+  @override
+  String get refreshFailed => 'ما قدرنا نحدّث. نعرض آخر قائمة.';
+
+  @override
+  String get placeNotAvailable => 'هذا المكان غير متاح.';
 }

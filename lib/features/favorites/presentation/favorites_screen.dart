@@ -123,13 +123,6 @@ class _Destinations extends ConsumerWidget {
       );
     }
     return switch (ref.watch(placesProvider)) {
-      AsyncData(:final List<Place> value)
-          when !value.any((Place p) => ids.contains(p.id)) =>
-        EmptyView(
-          icon: Icons.bookmark_border,
-          title: l10n.favoritesNoDestinations,
-          message: l10n.favoritesNoDestinationsHint,
-        ),
       AsyncData(:final List<Place> value) => ListView(
         children: <Widget>[
           for (final Place p in value.where((Place p) => ids.contains(p.id)))
@@ -143,6 +136,21 @@ class _Destinations extends ConsumerWidget {
               trailing: FavoriteButton(
                 type: FavoriteType.destination,
                 targetId: p.id,
+                returnPath: AppRoutes.favorites,
+                compact: true,
+              ),
+            ),
+          // Saved places no longer in the catalog: shown so the user can
+          // remove them (they count toward the limit).
+          for (final String id in ids.where(
+            (String id) => !value.any((Place p) => p.id == id),
+          ))
+            ListTile(
+              leading: const Icon(Icons.wrong_location_outlined),
+              title: Text(l10n.placeNotAvailable),
+              trailing: FavoriteButton(
+                type: FavoriteType.destination,
+                targetId: id,
                 returnPath: AppRoutes.favorites,
                 compact: true,
               ),

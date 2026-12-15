@@ -768,5 +768,7 @@
   },
   "unfollowAction": "Unfollow",
   "unsaveAction": "Remove from saved",
-  "placesLoadFailed": "Could not load places."
+  "placesLoadFailed": "Could not load places.",
+  "refreshFailed": "Could not refresh. Showing the last list.",
+  "placeNotAvailable": "This place is not available."
 }

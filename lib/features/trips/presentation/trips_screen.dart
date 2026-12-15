@@ -307,6 +307,8 @@ class _ResultsList extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
+      if (state.refreshFailed)
+        InlineRetry(message: l10n.refreshFailed, onRetry: controller.refresh),
       if (state.placesCapped)
         Padding(
           padding: const EdgeInsetsDirectional.only(top: 8),
@@ -390,6 +392,7 @@ class _ResultsList extends StatelessWidget {
   );
 
   Widget _footer(AppLocalizations l10n) {
+    if (state.refreshing) return const SizedBox.shrink();
     if (state.loadingMore) {
       return const Padding(padding: EdgeInsets.all(16), child: LoadingView());
     }

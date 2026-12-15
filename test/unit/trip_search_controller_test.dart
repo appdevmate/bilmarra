@@ -253,6 +253,32 @@ void main() {
     expect(container.read(tripSearchProvider(q)).refreshing, isFalse);
   });
 
+  test(
+    'a failed refresh keeps the list and says so; no paging meanwhile',
+    () async {
+      await make(many(25));
+      const TripQuery q = TripQuery();
+      await settle(q);
+      final TripSearchController c = container.read(
+        tripSearchProvider(q).notifier,
+      );
+      repo.failNext = StateError('offline');
+      final Future<void> running = c.refresh();
+      final int calls = repo.searchCalls;
+      await c.loadMore(); // ignored while refreshing
+      expect(repo.searchCalls, calls);
+      await running;
+      final TripSearchState s = container.read(tripSearchProvider(q));
+      expect(s.error, isNull);
+      expect(s.refreshFailed, isTrue);
+      expect(s.trips, hasLength(20));
+      await c.refresh();
+      final TripSearchState ok = container.read(tripSearchProvider(q));
+      expect(ok.refreshFailed, isFalse);
+      expect(ok.hasMore, isTrue);
+    },
+  );
+
   group('recent searches (device only)', () {
     test('newest first, no duplicates, max 10, clear', () async {
       await make(const <Trip>[]);

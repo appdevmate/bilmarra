@@ -301,18 +301,30 @@ void main() {
         expect(RegExp(r'[0-9٠-٩]{8,}').hasMatch(digits), isFalse, reason: t);
         expect(t.contains('@'), isFalse, reason: t);
         // No coordinates (lat, lng) either.
-        expect(RegExp(r'\d{2}\.\d{3,}').hasMatch(t), isFalse, reason: t);
+        expect(
+          RegExp(r'[0-9٠-٩]{2}[.٫][0-9٠-٩]{3,}').hasMatch(t),
+          isFalse,
+          reason: t,
+        );
       }
     }
 
-    for (final bool signedIn in <bool>[false, true]) {
+    for (final (bool signedIn, String lang) in <(bool, String)>[
+      (false, 'en'),
+      (true, 'en'),
+      (false, 'ar'),
+      (true, 'ar'),
+    ]) {
       testWidgets('no phone, email or coordinates on details '
-          '(${signedIn ? 'signed in' : 'guest'})', (WidgetTester tester) async {
-        await pumpBilmarraApp(tester, signedIn: signedIn);
+          '(${signedIn ? 'signed in' : 'guest'}, $lang)', (
+        WidgetTester tester,
+      ) async {
+        await pumpBilmarraApp(tester, signedIn: signedIn, localeCode: lang);
         await passSplash(tester);
         await go(tester, '/trips/sample_trip_1');
         expectNoContactDetails(tester);
-        await scrollTo(tester, find.textContaining('does not handle money'));
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+        await tester.pumpAndSettle();
         expectNoContactDetails(tester);
       });
     }
