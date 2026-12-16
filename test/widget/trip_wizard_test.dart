@@ -1,4 +1,5 @@
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
+import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
 import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
 import 'package:bilmarra/features/trips/presentation/details/trip_details_screen.dart';
 import 'package:bilmarra/features/trips/presentation/wizard/trip_wizard_screen.dart';
@@ -12,6 +13,8 @@ Future<void> openWizard(
   String localeCode = 'en',
   Map<String, Object> prefs = const <String, Object>{},
   SampleTripRepository? repository,
+  MyTripsRepository? myTrips,
+  double textScale = 1,
 }) async {
   await pumpBilmarraApp(
     tester,
@@ -20,7 +23,12 @@ Future<void> openWizard(
     withPhone: true,
     prefs: prefs,
     repository: repository,
+    myTrips: myTrips,
   );
+  if (textScale != 1) {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
   await passSplash(tester);
   await tester.tap(find.byType(FloatingActionButton));
   await tester.pumpAndSettle();

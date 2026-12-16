@@ -47,12 +47,38 @@ which re-reads the trip. Times are rounded to the hour, notes and exact
 createdAt are left out. Guests read only this collection; `trips` needs
 sign-in. The app picks the collection with `tripsCollectionProvider`.
 
+`onTripWritten` reads the trip and writes or deletes the copy inside one
+transaction, so overlapping trigger runs cannot bring back a cancelled or
+deleted trip. As a safety net the job also checks every copy whose return
+time has passed and removes it if its trip is not visible.
+
+The copy keeps `travelerId` and `travelerSummary` (name, photo path,
+rating, level): guests already saw these on trip cards in Phase 3, and they
+hold no contact details. Guests cannot open profiles. Listed on the board
+for the owner (BLM-R-0014).
+
 ### Stale traveler data
 `onUserProfileWritten` refreshes `travelerSummary` on open trips and
 cancels open trips when a user is suspended.
 
+### Choices made during the build
+- My trips is a section of the Post tab (PostTripScreen), not a separate
+  `/post/my-trips` route: one less screen, same content.
+- My trips shows the newest 20 trips with no paging in Phase 4 (max 5 open
+  trips; paging when a real need appears).
+- `updateTrip` does not check the phone again: a phone number cannot be
+  removed from an account today. Re-check if unlinking is ever allowed.
+- The places list has no sample fallback: the backend accepts only listed
+  places, so an empty catalog shows the empty state.
+- After a sign-in check finds the account gone, the app signs out and the
+  router sends protected screens to sign-in (plan said Home; sign-in is
+  what the guard does).
+
 ### App side
-- `TripRepository` (read) and `MyTripsRepository` (owner actions) are split.
+- `TripRepository` (read) and `MyTripsRepository` (owner actions) are split;
+  both map documents with `data/trip_mapper.dart`. `TripActions`
+  (application/trip_actions.dart) runs cancel and done and is the one place
+  that refreshes trip lists.
 - The unfinished trip is saved on the phone only, per user (D4), and is
   cleared on sign-out.
 - Backend error codes map to `TripActionFailure`; an invalid field opens the

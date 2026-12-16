@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/clock_provider.dart';
@@ -8,7 +10,8 @@ import '../domain/trip_action_failure.dart';
 import '../domain/trip_draft.dart';
 import '../domain/trip_enums.dart';
 import '../domain/trip_validator.dart';
-import 'trip_search_controller.dart';
+import '../data/trip_draft_store.dart';
+import 'trip_actions.dart';
 import 'trips_providers.dart';
 
 class TripWizardState {
@@ -183,7 +186,7 @@ class TripWizardController extends Notifier<TripWizardState> {
       step: TripWizardStep.values[state.step.index + 1],
       showErrors: false,
     );
-    saveDraft();
+    unawaited(saveDraft().catchError((Object _) {}));
     return true;
   }
 
@@ -204,6 +207,7 @@ class TripWizardController extends Notifier<TripWizardState> {
   /// Returns the trip id, or null if local checks fail (it jumps to the bad
   /// step). Throws [TripActionFailure]; an invalid field opens its step.
   Future<String?> publish() async {
+    if (state.isPublishing) return null;
     final TripWizardStep? bad = _validator.firstInvalidStep(
       state.draft,
       now: _now,
@@ -213,19 +217,31 @@ class TripWizardController extends Notifier<TripWizardState> {
       return null;
     }
     state = state.copyWith(isPublishing: true);
+    // Read everything needed before the call: this provider is auto-dispose
+    // and can be gone when the call returns (for example after sign-out).
+    final repo = ref.read(myTripsRepositoryProvider);
+    final TripActions actions = ref.read(tripActionsProvider);
+    final TripDraftStore store = ref.read(tripDraftStoreProvider);
+    final String? uid = _uid;
+    final String? editing = state.editingTripId;
     try {
-      final String? editing = state.editingTripId;
       final String id;
       if (editing != null) {
-        await ref.read(myTripsRepositoryProvider).update(editing, state.draft);
+        await repo.update(editing, state.draft);
         id = editing;
-        ref.invalidate(tripDetailsProvider(editing));
       } else {
-        id = await ref.read(myTripsRepositoryProvider).publish(state.draft);
-        await discardDraft();
+        id = await repo.publish(state.draft);
       }
-      ref.invalidate(homeTripsProvider);
-      ref.invalidate(tripSearchProvider);
+      // The trip is saved. Clean-up must never turn this into an error, or
+      // the user would publish the same trip again.
+      if (editing == null && uid != null) {
+        try {
+          await store.clear(uid);
+        } on Object {
+          // An old draft left on the phone is harmless.
+        }
+      }
+      actions.refresh(id);
       return id;
     } on TripActionFailure catch (f) {
       final TripWizardStep? step = switch (f.code) {

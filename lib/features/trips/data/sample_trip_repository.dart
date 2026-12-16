@@ -235,6 +235,7 @@ class SampleMyTripsRepository implements MyTripsRepository {
     status: status,
     createdAt: t.createdAt,
     notes: t.notes,
+    isInternational: t.isInternational,
     isSample: t.isSample,
   );
 

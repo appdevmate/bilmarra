@@ -1587,6 +1587,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripCancelled => 'Trip cancelled.';
 
   @override
+  String get notNow => 'Not now';
+
+  @override
   String get tripMarkDone => 'Mark as done';
 
   @override

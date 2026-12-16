@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../domain/trip.dart';
 import '../domain/trip_action_failure.dart';
 import '../domain/trip_draft.dart';
-import 'firestore_trip_repository.dart';
+import 'trip_mapper.dart';
 
 /// The signed-in traveler's own trips (Phase 4, ADR 0007): publish, edit,
 /// cancel, mark as done, and the My trips list. Kept apart from the

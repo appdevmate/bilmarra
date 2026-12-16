@@ -2849,6 +2849,12 @@ abstract class AppLocalizations {
   /// **'Trip cancelled.'**
   String get tripCancelled;
 
+  /// Dismiss button of a confirm dialog that does nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
   /// No description provided for @tripMarkDone.
   ///
   /// In en, this message translates to:

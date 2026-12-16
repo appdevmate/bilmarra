@@ -1,3 +1,4 @@
+import 'package:bilmarra/features/trips/data/trip_mapper.dart';
 import 'package:bilmarra/core/config/clock_provider.dart';
 import 'package:bilmarra/core/preferences/preferences_provider.dart';
 import 'package:bilmarra/features/authentication/application/auth_providers.dart';

@@ -825,6 +825,8 @@
   "tripCancelConfirmBody": "It will be removed from search. You cannot undo this.",
   "tripCancelKeep": "Keep trip",
   "tripCancelled": "Trip cancelled.",
+  "notNow": "Not now",
+  "@notNow": {"description": "Dismiss button of a confirm dialog that does nothing."},
   "tripMarkDone": "Mark as done",
   "tripMarkDoneConfirmTitle": "Mark this trip as done?",
   "tripMarkDoneConfirmBody": "It will be removed from search.",

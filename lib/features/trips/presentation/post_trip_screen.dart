@@ -42,6 +42,7 @@ class PostTripScreen extends ConsumerWidget {
                 trips: trips,
               ),
               AsyncError() => ErrorView(
+                message: l10n.myTripsLoadFailed,
                 onRetry: () => ref.invalidate(myTripsProvider),
               ),
               _ => const Padding(
@@ -116,7 +117,9 @@ class _MyTripsList extends StatelessWidget {
     }
     final List<Trip> open = trips.where((Trip t) => t.status.isOpen).toList()
       ..sort((Trip a, Trip b) => a.departureAt.compareTo(b.departureAt));
-    final List<Trip> past = trips.where((Trip t) => !t.status.isOpen).toList();
+    // Newest first.
+    final List<Trip> past = trips.where((Trip t) => !t.status.isOpen).toList()
+      ..sort((Trip a, Trip b) => b.departureAt.compareTo(a.departureAt));
     final TextStyle? sectionStyle = Theme.of(context).textTheme.titleSmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

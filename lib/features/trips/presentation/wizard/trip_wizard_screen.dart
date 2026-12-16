@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/config/clock_provider.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../shared/widgets/state_views.dart';
@@ -13,8 +14,8 @@ import '../../domain/place.dart';
 import '../../domain/trip.dart';
 import '../../domain/trip_action_failure.dart';
 import '../../domain/trip_draft.dart';
-import '../../domain/trip_enums.dart';
 import '../../domain/trip_validator.dart';
+import '../details/owner_trip_actions.dart';
 import '../trip_labels.dart';
 import 'wizard_steps.dart';
 
@@ -149,7 +150,10 @@ class _EditGateState extends ConsumerState<_EditGate> {
       ),
     );
     return switch (trip) {
-      AsyncData(value: final Trip t) when t.status == TripStatus.published =>
+      // Same rule as the Edit button: published, not started, no accepted
+      // requests. A deep link to any other trip shows a message.
+      AsyncData(value: final Trip t)
+          when OwnerTripOptions(t, ref.read(clockProvider)()).canEdit =>
         Builder(
           builder: (BuildContext context) {
             if (!_started) {
@@ -197,7 +201,7 @@ class _PhoneNeeded extends StatelessWidget {
         leading: IconButton(
           tooltip: l10n.wizardClose,
           icon: const Icon(Icons.close),
-          onPressed: () => context.pop(),
+          onPressed: () => _leaveWizard(context),
         ),
         title: Text(l10n.wizardTitle),
       ),
@@ -371,7 +375,7 @@ class _Wizard extends ConsumerWidget {
       if (state.isEditing) {
         context.go(AppRoutes.tripDetails(state.editingTripId!));
       } else {
-        context.pop();
+        _leaveWizard(context);
       }
     }
 
@@ -391,18 +395,21 @@ class _Wizard extends ConsumerWidget {
         ),
         actions: <Widget>[
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(context).pop('discard'),
+            child: Text(l10n.discardConfirm),
+          ),
+          TextButton(
             onPressed: () => Navigator.of(context).pop('keep'),
             child: Text(l10n.keepEditing),
           ),
           if (!state.isEditing)
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.of(context).pop('save'),
               child: Text(l10n.draftSaveForLater),
             ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop('discard'),
-            child: Text(l10n.discardConfirm),
-          ),
         ],
       ),
     );
@@ -411,5 +418,15 @@ class _Wizard extends ConsumerWidget {
       await controller.discardDraft();
     }
     if ((choice == 'save' || choice == 'discard') && context.mounted) leave();
+  }
+}
+
+/// Closes the wizard. Opened from a deep link there is nothing to pop, so it
+/// goes to the Post tab instead.
+void _leaveWizard(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(AppRoutes.postTrip);
   }
 }

@@ -56,12 +56,25 @@ class _BilmarraAppState extends ConsumerState<BilmarraApp> {
     ref.read(tripDraftStoreProvider).clear(uid);
   }
 
+  bool _checkingAccount = false;
+
   Future<void> _checkAccount() async {
+    // Start-up and resume can both ask: run one check at a time.
+    if (_checkingAccount) return;
     final AuthRepository auth = ref.read(authRepositoryProvider);
-    if (auth.currentUser == null) return;
-    final AccountCheck result = await auth.checkAccount();
-    if (result != AccountCheck.gone || !mounted) return;
-    await auth.signOut();
+    final String? uid = auth.currentUser?.uid;
+    if (uid == null) return;
+    _checkingAccount = true;
+    try {
+      final AccountCheck result = await auth.checkAccount();
+      // Sign out only the user that was checked, never a new sign-in.
+      if (result != AccountCheck.gone || !mounted) return;
+      if (auth.currentUser?.uid != uid) return;
+      await auth.signOut();
+    } finally {
+      _checkingAccount = false;
+    }
+    if (!mounted) return;
     final Locale locale =
         ref.read(localeControllerProvider) ?? kSupportedLocales.first;
     _messenger.currentState?.showSnackBar(

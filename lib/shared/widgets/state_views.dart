@@ -69,16 +69,19 @@ class EmptyView extends StatelessWidget {
 
 /// Standard error state with a retry button.
 class ErrorView extends StatelessWidget {
-  const ErrorView({required this.onRetry, super.key});
+  const ErrorView({required this.onRetry, this.message, super.key});
 
   final VoidCallback onRetry;
+
+  /// Optional screen-specific title; the generic error text otherwise.
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return EmptyView(
       icon: Icons.error_outline,
-      title: l10n.errorGeneric,
+      title: message ?? l10n.errorGeneric,
       action: OutlinedButton.icon(
         onPressed: onRetry,
         icon: const Icon(Icons.refresh),

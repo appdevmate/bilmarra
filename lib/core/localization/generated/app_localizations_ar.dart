@@ -487,16 +487,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get travelerYou => 'أنت';
 
   @override
-  String get discardTitle => 'تلغي هذي الرحلة؟';
+  String get discardTitle => 'تتخلّى عن هذي الرحلة؟';
 
   @override
   String get discardBody => 'اللي كتبته بيروح.';
 
   @override
-  String get discardConfirm => 'إلغاء الرحلة';
+  String get discardConfirm => 'تجاهل';
 
   @override
-  String get keepEditing => 'كمّل';
+  String get keepEditing => 'كمّل التعديل';
 
   @override
   String get testServerBanner =>
@@ -1523,7 +1523,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get draftResumeBody => 'عندك رحلة ما اكتملت محفوظة على هذا الجوال.';
 
   @override
-  String get draftResumeContinue => 'أكمل';
+  String get draftResumeContinue => 'كمّل';
 
   @override
   String get draftResumeStartOver => 'ابدأ من جديد';
@@ -1583,7 +1583,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripCancel => 'إلغاء الرحلة';
 
   @override
-  String get tripCancelConfirmTitle => 'تلغي هذه الرحلة؟';
+  String get tripCancelConfirmTitle => 'تلغي هذي الرحلة؟';
 
   @override
   String get tripCancelConfirmBody =>
@@ -1596,16 +1596,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripCancelled => 'تم إلغاء الرحلة.';
 
   @override
-  String get tripMarkDone => 'تحديد كمكتملة';
+  String get notNow => 'مو الحين';
 
   @override
-  String get tripMarkDoneConfirmTitle => 'تحدد الرحلة كمكتملة؟';
+  String get tripMarkDone => 'خلصت الرحلة';
+
+  @override
+  String get tripMarkDoneConfirmTitle => 'خلصت رحلتك؟';
 
   @override
   String get tripMarkDoneConfirmBody => 'بتنشال من البحث.';
 
   @override
-  String get tripMarkedDone => 'تم تحديد الرحلة كمكتملة.';
+  String get tripMarkedDone => 'تمام، الرحلة خلصت.';
 
   @override
   String get tripActionPhoneRequired => 'أضف رقم جوال لحسابك أولاً.';
@@ -1620,14 +1623,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'محاولات كثيرة. انتظر شوي وحاول مرة ثانية.';
 
   @override
-  String get tripActionNotEditable => 'ما يمكن تعديل هذه الرحلة الحين.';
+  String get tripActionNotEditable => 'ما تقدر تعدّل هذي الرحلة الحين.';
 
   @override
   String get tripActionHasCommitments =>
-      'هذه الرحلة فيها طلبات مقبولة، فما يمكن تعديلها.';
+      'هذي الرحلة فيها طلبات مقبولة، فما تقدر تعدّلها.';
 
   @override
-  String get tripActionNotAllowedNow => 'ما يمكن تنفيذ هذا على الرحلة الحين.';
+  String get tripActionNotAllowedNow => 'ما تقدر تسوي هذا على الرحلة الحين.';
 
   @override
   String get tripActionContactInfo =>
@@ -1683,7 +1686,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editDiscardBody => 'بتضيع تعديلاتك.';
 
   @override
-  String get editNotPossible => 'ما يمكن تعديل هذه الرحلة الحين.';
+  String get editNotPossible => 'ما تقدر تعدّل هذي الرحلة الحين.';
 
   @override
   String get backToTrip => 'الرجوع للرحلة';

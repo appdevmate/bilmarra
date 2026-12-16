@@ -1,4 +1,4 @@
-import 'package:bilmarra/features/trips/data/firestore_trip_repository.dart';
+import 'package:bilmarra/features/trips/data/trip_mapper.dart';
 import 'package:bilmarra/features/trips/domain/place.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_enums.dart';

@@ -683,24 +683,28 @@ class _ReviewStep extends ConsumerWidget {
           child: Column(
             children: <Widget>[
               for (final (int i, (String label, String value)) in rows.indexed)
-                ListTile(
-                  dense: true,
-                  title: Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelMedium,
+                Semantics(
+                  button: true,
+                  hint: l10n.reviewChange,
+                  child: ListTile(
+                    dense: true,
+                    title: Text(
+                      label,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    subtitle: Text(
+                      value,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    // Rows follow the step order: tap to change that step.
+                    trailing: Icon(
+                      Icons.edit_outlined,
+                      semanticLabel: l10n.reviewChange,
+                    ),
+                    onTap: () => ref
+                        .read(tripWizardControllerProvider.notifier)
+                        .goToStep(TripWizardStep.values[i]),
                   ),
-                  subtitle: Text(
-                    value,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                  // Rows follow the step order: tap to change that step.
-                  trailing: Icon(
-                    Icons.edit_outlined,
-                    semanticLabel: l10n.reviewChange,
-                  ),
-                  onTap: () => ref
-                      .read(tripWizardControllerProvider.notifier)
-                      .goToStep(TripWizardStep.values[i]),
                 ),
             ],
           ),
