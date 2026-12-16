@@ -21,6 +21,7 @@ import {
   parseTripInput,
   publishTripHandler,
   runTripLifecycle,
+  syncPublicTrip,
   syncTravelerTrips,
   updateTripHandler,
 } from "../src/trips";
@@ -546,5 +547,225 @@ describe("account deletion removes trips and favorites of the user (BLM-T-0041)"
     const id = await publish();
     await deleteMyAccountHandler(call("alice"));
     expect((await db().doc(`trips/${id}`).get()).exists).toBe(false);
+  });
+});
+
+describe("review round 1 additions", () => {
+  async function audits(id: string): Promise<Record<string, unknown>[]> {
+    const snap = await db().collection("audit_log").where("tripId", "==", id).get();
+    return snap.docs.map((d) => d.data());
+  }
+
+  it.each([
+    ["publishTrip", 10],
+    ["updateTrip", 30],
+    ["cancelTrip", 20],
+    ["completeTrip", 20],
+  ] as const)("%s refuses at %i calls a day, allows the last one, resets after 24 h", async (action, max) => {
+    const id = await publish();
+    const handler = {
+      publishTrip: () => publishTripHandler(call("alice", input()), NOW),
+      updateTrip: () => updateTripHandler(call("alice", { tripId: id, ...input() }), NOW),
+      cancelTrip: () => cancelTripHandler(call("alice", { tripId: id }), NOW),
+      completeTrip: () => completeTripHandler(call("alice", { tripId: id }), NOW),
+    }[action];
+    const startedAt = Timestamp.fromDate(new Date(NOW.getTime() - HOUR));
+    await db().doc("rate_limits/alice").set({ [action]: { count: max, startedAt } });
+    await expectCode(handler(), "resource-exhausted", "rate-limited");
+    // One call left: the limit itself passes (completeTrip then fails on the
+    // state table, not on the rate limit).
+    await db().doc("rate_limits/alice").set({ [action]: { count: max - 1, startedAt } });
+    await handler().catch((e: { message?: string }) => expect(e.message).not.toBe("rate-limited"));
+    // An old window is reset.
+    await db().doc("rate_limits/alice").set({
+      [action]: { count: max, startedAt: Timestamp.fromDate(new Date(NOW.getTime() - DAY - 1)) },
+    });
+    await handler().catch((e: { message?: string }) => expect(e.message).not.toBe("rate-limited"));
+  });
+
+  it("updateTrip refuses a published trip whose departure already passed", async () => {
+    const id = await publish();
+    const later = new Date(NOW.getTime() + 3 * HOUR); // departure was NOW + 2 h
+    await expectCode(
+      updateTripHandler(
+        call("alice", {
+          tripId: id,
+          ...input({ departureAt: later.getTime() + HOUR, expectedReturnAt: later.getTime() + 3 * HOUR }),
+        }),
+        later,
+      ),
+      "failed-precondition",
+      "not-editable",
+    );
+  });
+
+  it("updateTrip refuses expired and completed trips", async () => {
+    for (const status of ["expired", "completed"]) {
+      const id = await publish();
+      await db().doc(`trips/${id}`).update({ status });
+      await expectCode(updateTripHandler(call("alice", { tripId: id, ...input() }), NOW), "failed-precondition", "not-editable");
+    }
+  });
+
+  it("updateTrip refuses updatedAt and an international trip", async () => {
+    const id = await publish();
+    await expectCode(
+      updateTripHandler(call("alice", { tripId: id, ...input({ updatedAt: 1 }) }), NOW),
+      "invalid-argument",
+      "invalid-updatedAt",
+    );
+    await expectCode(
+      updateTripHandler(call("alice", { tripId: id, ...input({ isInternational: true }) }), NOW),
+      "failed-precondition",
+      "international-disabled",
+    );
+  });
+
+  it("completeTrip refuses a draft trip", async () => {
+    const id = await publish();
+    await db().doc(`trips/${id}`).update({ status: "draft" });
+    await expectCode(completeTripHandler(call("alice", { tripId: id }), NOW), "failed-precondition", "not-completable");
+  });
+
+  it("weight 0 is refused and 1 is accepted; departure 30 days + 1 ms is refused", () => {
+    const cap = { maxRequests: 3, smallItemsOnly: true, noFragile: false };
+    expect(() => parseTripInput(input({ capacity: { ...cap, maxWeightKg: 0 } }), NOW)).toThrow();
+    expect(() => parseTripInput(input({ capacity: { ...cap, maxWeightKg: 1 } }), NOW)).not.toThrow();
+    const far = NOW.getTime() + 30 * DAY + 1;
+    expect(() => parseTripInput(input({ departureAt: far, expectedReturnAt: far + HOUR }), NOW)).toThrow(
+      "invalid-departureAt",
+    );
+  });
+
+  it("lifecycleMove: departure exactly now makes the trip active", () => {
+    const data = {
+      status: "published",
+      departureAt: Timestamp.fromDate(NOW),
+      expectedReturnAt: Timestamp.fromDate(new Date(NOW.getTime() + HOUR)),
+    };
+    expect(lifecycleMove(data, NOW)).toBe("active");
+  });
+
+  it("cancel and complete at the same moment: one final status, one audit entry", async () => {
+    const id = await publish();
+    await db().doc(`trips/${id}`).update({ status: "active" });
+    await Promise.allSettled([
+      cancelTripHandler(call("alice", { tripId: id }), NOW),
+      completeTripHandler(call("alice", { tripId: id }), NOW),
+    ]);
+    expect(["cancelled", "completed"]).toContain(await tripStatus(id));
+    expect((await audits(id)).filter((a) => a.from === "active")).toHaveLength(1);
+  });
+
+  it("two cancels at once: one audit entry", async () => {
+    const id = await publish();
+    await Promise.allSettled([
+      cancelTripHandler(call("alice", { tripId: id }), NOW),
+      cancelTripHandler(call("alice", { tripId: id }), NOW),
+    ]);
+    expect(await tripStatus(id)).toBe("cancelled");
+    expect((await audits(id)).filter((a) => a.to === "cancelled")).toHaveLength(1);
+  });
+
+  it("update and cancel at the same moment: a cancelled trip stays cancelled", async () => {
+    const id = await publish();
+    await Promise.allSettled([
+      updateTripHandler(call("alice", { tripId: id, ...input({ minServiceFeeQar: 40 }) }), NOW),
+      cancelTripHandler(call("alice", { tripId: id }), NOW),
+    ]);
+    expect(await tripStatus(id)).toBe("cancelled");
+  });
+
+  it("nothing is left published when deleteMyAccount runs during a publish", async () => {
+    await Promise.allSettled([publish(), deleteMyAccountHandler(call("alice"))]);
+    const left = await db().collection("trips").where("travelerId", "==", "alice").get();
+    expect(left.size).toBe(0);
+  });
+
+  it("suspension cancel is audited as system and stays cancelled when lifted", async () => {
+    const id = await publish();
+    const before = (await db().doc("users/alice").get()).data()!;
+    const suspended = { ...before, isSuspended: true };
+    await syncTravelerTrips("alice", before, suspended);
+    const entry = (await audits(id)).find((a) => a.to === "cancelled");
+    expect(entry?.actor).toBe("system");
+    await syncTravelerTrips("alice", suspended, { ...suspended, isSuspended: false });
+    expect(await tripStatus(id)).toBe("cancelled");
+  });
+
+  it("the guest copy has exactly the allowed keys", () => {
+    const copy = buildPublicTrip({
+      travelerId: "alice",
+      travelerSummary: { displayName: "A" },
+      destination: {},
+      category: "malls",
+      startArea: {},
+      deliveryMethods: [],
+      capacity: {},
+      minServiceFeeQar: 1,
+      acceptedRequests: 0,
+      status: "published",
+      isInternational: false,
+      isSample: false,
+      notes: "x",
+      secretField: "y",
+      departureAt: Timestamp.fromDate(NOW),
+      expectedReturnAt: Timestamp.fromDate(NOW),
+      createdAt: Timestamp.fromDate(NOW),
+      updatedAt: Timestamp.fromDate(NOW),
+    })!;
+    expect(Object.keys(copy).sort()).toEqual(
+      [
+        "acceptedRequests",
+        "capacity",
+        "category",
+        "createdAt",
+        "deliveryMethods",
+        "departureAt",
+        "destination",
+        "expectedReturnAt",
+        "isInternational",
+        "isSample",
+        "minServiceFeeQar",
+        "startArea",
+        "status",
+        "timesRounded",
+        "travelerId",
+        "travelerSummary",
+      ].sort(),
+    );
+  });
+
+  it("syncPublicTrip: overlapping runs end with the latest trip; a closed trip has no copy", async () => {
+    const id = await publish();
+    await Promise.all([syncPublicTrip(id), syncPublicTrip(id)]);
+    expect((await db().doc(`trips_public/${id}`).get()).get("status")).toBe("published");
+    await cancelTripHandler(call("alice", { tripId: id }), NOW);
+    await Promise.all([syncPublicTrip(id), syncPublicTrip(id)]);
+    expect((await db().doc(`trips_public/${id}`).get()).exists).toBe(false);
+  });
+
+  it("the job removes a stale guest copy whose trip is closed or gone", async () => {
+    const id = await publish();
+    await syncPublicTrip(id);
+    await db().doc(`trips/${id}`).update({ status: "cancelled" }); // trigger missed
+    await db().doc("trips_public/orphan").set({
+      status: "published",
+      expectedReturnAt: Timestamp.fromDate(new Date(NOW.getTime() - HOUR)),
+    });
+    await db().doc(`trips_public/${id}`).update({
+      expectedReturnAt: Timestamp.fromDate(new Date(NOW.getTime() - HOUR)),
+    });
+    const r = await runTripLifecycle(NOW);
+    expect(r.publicRemoved).toBe(2);
+    expect((await db().doc("trips_public/orphan").get()).exists).toBe(false);
+    expect((await db().doc(`trips_public/${id}`).get()).exists).toBe(false);
+  });
+
+  it("account deletion never makes a follower counter negative", async () => {
+    await publish();
+    await db().doc("favorites/erin_traveler_alice").set({ uid: "erin", type: "traveler", targetId: "alice" });
+    await deleteTravelerData("alice");
+    expect((await db().doc("favorite_counts/erin").get()).exists).toBe(false);
   });
 });

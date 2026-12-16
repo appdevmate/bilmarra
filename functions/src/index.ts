@@ -14,16 +14,15 @@ import { deleteMyAccountHandler } from "./account";
 import { REGION, isEmulator } from "./config";
 import { reportContentHandler, setFavoriteHandler } from "./discovery";
 import { createProfileHandler, refreshVerificationHandler } from "./profile";
-import { buildPublicTrip } from "./public_trip";
 import {
   cancelTripHandler,
   completeTripHandler,
   publishTripHandler,
   runTripLifecycle,
+  syncPublicTrip,
   syncTravelerTrips,
   updateTripHandler,
 } from "./trips";
-import { db } from "./firebase";
 
 setGlobalOptions({ region: REGION, maxInstances: 10 });
 
@@ -57,16 +56,9 @@ export const tripLifecycle = onSchedule(
 
 /** The only writer of trips_public (guest copy, decision D3). */
 export const onTripWritten = onDocumentWritten("trips/{tripId}", async (event) => {
-  const ref = db().collection("trips_public").doc(event.params.tripId);
-  // Read the trip again instead of using the event's copy: triggers can
-  // arrive late or out of order, and the copy must match the latest trip.
-  const latest = await db().collection("trips").doc(event.params.tripId).get();
-  const copy = buildPublicTrip(latest.data());
-  if (copy) {
-    await ref.set(copy);
-  } else {
-    await ref.delete();
-  }
+  // Read the trip again (in a transaction) instead of using the event's
+  // copy: triggers can arrive late or out of order.
+  await syncPublicTrip(event.params.tripId);
 });
 
 /** Keeps the traveler summary on trips fresh; cancels trips on suspension. */

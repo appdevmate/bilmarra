@@ -47,7 +47,9 @@ let ownerUid: string;
 
 async function waitFor(check: () => Promise<boolean>, what: string): Promise<void> {
   for (let i = 0; i < 50; i++) {
-    if (await check()) return;
+    // A guest read of a copy that is not written yet is refused by the
+    // rules (missing docs fail the status check): treat it as "not yet".
+    if (await check().catch(() => false)) return;
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error(`Timed out waiting for ${what}`);
@@ -98,6 +100,14 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // Leave the shared emulator as the other e2e files expect it.
+  const admin = getAdminFirestore(adminApp);
+  await admin.doc("places/e2e_mall").delete();
+  const left = await admin.collection("trips").where("travelerId", "==", ownerUid).get();
+  for (const d of left.docs) {
+    await d.ref.delete();
+    await admin.doc(`trips_public/${d.id}`).delete();
+  }
   await deleteApp(ownerApp);
   await deleteApp(guestApp);
   await deleteAdminApp(adminApp);
@@ -180,5 +190,71 @@ describe("trip publishing (client SDK -> callables + triggers)", () => {
     await expect(httpsCallable(functions, "publishTrip")({ ...base, status: "active" })).rejects.toMatchObject({
       code: "functions/invalid-argument",
     });
+  });
+
+  it("publish shows in search for others; edits and expiry reach the guest copy", async () => {
+    const departure = Date.now() + 3 * HOUR + 7 * 60000;
+    const base = {
+      placeId: "e2e_mall",
+      category: "malls",
+      departureAt: departure,
+      expectedReturnAt: departure + 40 * 60000,
+      startAreaId: "doha",
+      deliveryMethods: ["meetPublic"],
+      capacity: { maxRequests: 1, smallItemsOnly: false, noFragile: false, maxWeightKg: null },
+      minServiceFeeQar: 10,
+      notes: null,
+    };
+    const { data } = await httpsCallable<unknown, { tripId: string }>(functions, "publishTrip")(base);
+    const tripId = data.tripId;
+
+    // Another signed-in user finds it with the real search query on trips.
+    const otherEmail = `e2e-other-${Date.now()}@example.com`;
+    await getAdminAuth(adminApp).createUser({ email: otherEmail, password: "Str0ng-pass!" });
+    const otherApp = initializeApp({ projectId, apiKey: "demo-api-key" }, "e2e-trips-other");
+    const otherAuth = getAuth(otherApp);
+    connectAuthEmulator(otherAuth, `http://${host}:9099`, { disableWarnings: true });
+    await signInWithEmailAndPassword(otherAuth, otherEmail, "Str0ng-pass!");
+    const otherDb = getFirestore(otherApp);
+    connectFirestoreEmulator(otherDb, host, 8080);
+    const search = (db: Firestore, name: string): ReturnType<typeof getDocs> =>
+      getDocs(
+        query(
+          collection(db, name),
+          where("status", "in", ["published", "active"]),
+          where("expectedReturnAt", ">=", Timestamp.now()),
+          orderBy("expectedReturnAt"),
+          limit(20),
+        ),
+      );
+    try {
+      expect((await search(otherDb, "trips")).docs.map((d) => d.id)).toContain(tripId);
+    } finally {
+      await deleteApp(otherApp);
+    }
+
+    // A guest finds the copy; its return time is rounded UP to the hour.
+    const copyRef = doc(guestDb, `trips_public/${tripId}`);
+    await waitFor(async () => (await search(guestDb, "trips_public")).docs.some((d) => d.id === tripId), "guest search");
+    const ret = (await getDoc(copyRef)).get("expectedReturnAt") as Timestamp;
+    expect(ret.toMillis() % HOUR).toBe(0);
+    expect(ret.toMillis()).toBeGreaterThanOrEqual(base.expectedReturnAt);
+
+    // An edit reaches the copy.
+    await httpsCallable(functions, "updateTrip")({ tripId, ...base, minServiceFeeQar: 55 });
+    await waitFor(async () => (await getDoc(copyRef)).get("minServiceFeeQar") === 55, "the edited copy");
+
+    // The job expiring the trip (done here by the server) removes the copy.
+    await getAdminFirestore(adminApp).doc(`trips/${tripId}`).update({ status: "expired" });
+    await waitFor(
+      async () => {
+        try {
+          return !(await getDoc(copyRef)).exists();
+        } catch {
+          return true;
+        }
+      },
+      "the expired copy to go",
+    );
   });
 });

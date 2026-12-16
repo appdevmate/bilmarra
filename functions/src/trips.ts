@@ -39,7 +39,7 @@ import {
   TripStatus,
 } from "./config";
 import { adminAuth, db } from "./firebase";
-import { toDate } from "./public_trip";
+import { buildPublicTrip, toDate } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
 import { hasContactOrLink } from "./validation";
 
@@ -377,6 +377,12 @@ export async function updateTripHandler(
   await db().runTransaction(async (tx) => {
     const trip = await readOwnedTrip(tx, uid, tripId);
     if (trip.status !== "published") throw new HttpsError("failed-precondition", "not-editable");
+    // The job can run up to 15 minutes late: a trip whose departure passed
+    // has started, even while it still says published (ADR 0007).
+    const departure = toDate(trip.data.departureAt);
+    if (!departure || departure.getTime() <= now.getTime()) {
+      throw new HttpsError("failed-precondition", "not-editable");
+    }
     if (Number(trip.data.acceptedRequests ?? 0) > 0) {
       throw new HttpsError("failed-precondition", "has-commitments");
     }
@@ -436,6 +442,8 @@ export async function completeTripHandler(
 export interface LifecycleResult {
   activated: number;
   expired: number;
+  /** Guest copies removed by the safety net. */
+  publicRemoved?: number;
 }
 
 /** What the job does to one trip now, or null for nothing. Pure. */
@@ -500,8 +508,45 @@ export async function runTripLifecycle(
       if (snap.size < pageSize || moved === 0) break;
     }
   }
+  // Safety net for the guest copy: a copy whose (rounded up) return time
+  // has passed is checked against its trip and removed if not visible.
+  for (let pass = 0; pass < 50; pass++) {
+    const stale = await firestore
+      .collection("trips_public")
+      .where("expectedReturnAt", "<", nowTs)
+      .limit(pageSize)
+      .get();
+    if (stale.empty) break;
+    let removed = 0;
+    for (const doc of stale.docs) {
+      if ((await syncPublicTrip(doc.id)) === "deleted") removed++;
+    }
+    result.publicRemoved = (result.publicRemoved ?? 0) + removed;
+    if (stale.size < pageSize || removed === 0) break;
+  }
   logger.info("trip lifecycle run", result);
   return result;
+}
+
+/**
+ * Brings trips_public/{tripId} in step with the trip (decision D3). The
+ * trip is read inside a transaction, so when two runs overlap the one that
+ * commits last always used the latest trip: an old run cannot bring back a
+ * cancelled or deleted trip.
+ */
+export async function syncPublicTrip(tripId: string): Promise<"written" | "deleted"> {
+  const firestore = db();
+  return firestore.runTransaction(async (tx) => {
+    const latest = await tx.get(firestore.collection("trips").doc(tripId));
+    const publicRef = firestore.collection("trips_public").doc(tripId);
+    const copy = buildPublicTrip(latest.data());
+    if (copy) {
+      tx.set(publicRef, copy);
+      return "written" as const;
+    }
+    tx.delete(publicRef);
+    return "deleted" as const;
+  });
 }
 
 // ------------------------------------------------- profile -> trips sync
@@ -535,22 +580,24 @@ export async function syncTravelerTrips(
     .where("status", "in", [...OPEN_TRIP_STATUSES])
     .get();
   for (const doc of open.docs) {
-    await firestore.runTransaction(async (tx) => {
+    // Count after the commit: Firestore can run the callback more than once.
+    const done = await firestore.runTransaction(async (tx) => {
       const fresh = await tx.get(doc.ref);
       const data = fresh.data();
       const status: unknown = data?.status;
       if (typeof status !== "string" || !(OPEN_TRIP_STATUSES as readonly string[]).includes(status)) {
-        return;
+        return null;
       }
       if (suspendedNow) {
         tx.update(doc.ref, { status: "cancelled", updatedAt: FieldValue.serverTimestamp() });
         audit(tx, doc.id, status as TripStatus, "cancelled", "system");
-        out.cancelled++;
-      } else {
-        tx.update(doc.ref, { travelerSummary: travelerSummaryFrom(after) });
-        out.updated++;
+        return "cancelled" as const;
       }
+      tx.update(doc.ref, { travelerSummary: travelerSummaryFrom(after) });
+      return "updated" as const;
     });
+    if (done === "cancelled") out.cancelled++;
+    if (done === "updated") out.updated++;
   }
   return out;
 }
@@ -584,19 +631,22 @@ export async function deleteTravelerData(uid: string, pageSize = 300): Promise<v
       .limit(pageSize)
       .get();
     if (favorites.empty) break;
-    const batch = firestore.batch();
     for (const doc of favorites.docs) {
-      batch.delete(doc.ref);
       const owner: unknown = doc.get("uid");
-      if (typeof owner === "string") {
-        batch.set(
-          firestore.collection("favorite_counts").doc(owner),
-          { count: FieldValue.increment(-1) },
-          { merge: true },
-        );
-      }
+      // One transaction per follower: the favorite goes, and the counter
+      // goes down only if it exists, never below 0.
+      await firestore.runTransaction(async (tx) => {
+        const fav = await tx.get(doc.ref);
+        if (!fav.exists) return;
+        const counterRef =
+          typeof owner === "string" ? firestore.collection("favorite_counts").doc(owner) : null;
+        const counter = counterRef ? await tx.get(counterRef) : null;
+        tx.delete(doc.ref);
+        if (counterRef && counter?.exists) {
+          tx.update(counterRef, { count: Math.max(0, Number(counter.get("count") ?? 0) - 1) });
+        }
+      });
     }
-    await batch.commit();
     if (favorites.size < pageSize) break;
   }
 }
