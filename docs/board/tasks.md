@@ -49,3 +49,4 @@
 | BLM-T-0044 | Revisit search (service vs device filters) with real numbers | flutter-architect | head-of-mobile-engineering | Backlog (Phase 10) |
 | BLM-T-0045 | Sign the user out when their account no longer exists (invalid refresh token, e.g. emulator restart or deleted elsewhere) | senior-flutter-developer | mobile-security-specialist | Backlog (Phase 4) |
 | BLM-T-0046 | Map: group pins that overlap near Doha | flutter-ui-developer | mobile-product-designer | Backlog (Phase 4) |
+| BLM-T-0047 | Phase 4 plan (trip publishing), docs/plans/phase-4-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 2 rounds, v2), then Owner | Review (waiting for owner) |

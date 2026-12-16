@@ -1,7 +1,7 @@
 # Phase 4 plan: trip publishing and management
 
-- Status: DRAFT v2 (company plan review findings applied, section 11),
-  waiting for the owner's OK.
+- Status: v2, company plan review APPROVE (section 11), waiting for the
+  owner's OK.
   Nothing is built yet.
 - Date: 16 Dec 2026
 - Board: BLM-T-0047 (plan). Build tasks BLM-T-0048 onwards start only after
@@ -72,7 +72,8 @@ changes a status (golden rule). The app never writes `status`.
 | active | completed | traveler, `completeTrip` |
 | published / active | expired | scheduled job, when `expectedReturnAt` has passed |
 | published (departure passed) | completed | traveler, `completeTrip` (job may lag 15 min) |
-| published / active | deleted | system, the traveler deletes the account |
+| published / active | cancelled | system, the traveler is suspended (stays cancelled if the suspension is lifted) |
+| any | (document removed) | system, the traveler deletes the account |
 | cancelled / completed / expired | (none) | final, no way back |
 
 - Draft: kept on the device only (D4), so no server `draft` status is
@@ -94,7 +95,8 @@ changes a status (golden rule). The app never writes `status`.
   place, times in the future and in order, start area is a Qatar area,
   limits from D1, departure at most 30 days ahead, return at most 7 days
   after departure, notes without phone numbers, emails, links, `wa.me`,
-  @handles or app names like WhatsApp; refuses
+  @handles or app names like WhatsApp (the same check on every free-text
+  field); refuses
   `isInternational: true` while the flag is off (BLM-T-0042); refuses when
   the user already has the maximum open trips (D1). The open-trip count and
   the profile check run inside a transaction, so two calls at once cannot
@@ -118,8 +120,8 @@ changes a status (golden rule). The app never writes `status`.
   Until a run, the app also hides trips whose return time has passed.
 - `onUserProfileChanged` (Firestore trigger on `users/{uid}`): copies the new
   name, photo, rating and level onto the user's open trips (BLM-R-0010).
-  When the user is suspended, their open trips are hidden (cancelled by the
-  system). Does nothing when the profile was deleted.
+  When the user is suspended, the system cancels their open trips (and
+  refuses cancel/complete/publish/update from a suspended user). Does nothing when the profile was deleted.
 - Account deletion (existing `deleteMyAccount`): pages through the user's
   trips and deletes them (no requests exist yet, so no name stays behind),
   and removes other users' favorites that point to the user, in pages, not
@@ -154,7 +156,8 @@ Proposal (D3): the backend also keeps `trips_public/{tripId}` with the same
 card fields but departure rounded down and return rounded up to the hour
 (so the "still open" filter keeps working), and no notes, no exact
 created/updated times. One trigger on `trips/{id}` is the only writer: it
-copies a published/active trip and deletes the copy for any other status,
+copies a published/active trip and deletes the copy for any other status
+or when the trip is removed,
 so the copy never drifts. Guests read only `trips_public`; signed-in users
 read `trips`. A provider that watches the sign-in state picks the
 collection (can be swapped in tests). Fields go in docs/data-model.md. Rules:
@@ -209,7 +212,7 @@ the Phase 3 read path, so it needs the owner's OK.
 - D2 Places (Proposal): only places on the list for now. A typed place has
   no map point and could be a home address. Later (Phase 9): users suggest
   a place and an admin approves it. Alternative: allow a typed place name
-  now (no map pin, text checked).
+  now (no map pin, text checked). Not recommended by the company.
 - D3 Guest privacy (Proposal): guests read a backend copy with rounded times
   (section 6). Alternative: keep rounding on screen only (risk stays open).
 - D4 Unfinished trip (Proposal): saved on the phone only, not on the server.
@@ -227,4 +230,6 @@ Requests and fee offers (5), chat (6), orders (7), notifications about trips
 | flutter-architect | CHANGES REQUESTED (4 major, 5 minor) | single trigger writes `trips_public`; fields, rules, indexes, rounding; D2 now list only; ADR 0007; transactions; state table rows; repository split + provider; routes; My trips rule and indexes |
 | mobile-security-specialist | CHANGES REQUESTED (4 high, 5 medium, 2 low) | transactions for cap and status; allowed-key list; suspended users; deletion in pages, trips deleted; phone from Auth; rate limits; link/handle check; 30-day / 7-day limits; rules for owner and `trips_public`; draft per user; audit without personal data. Recommends D3 |
 
-Both reviewers to confirm v2 before the build starts.
+Round 2 (v2): flutter-architect APPROVE, mobile-security-specialist
+APPROVE. Their small notes are applied above; the exact `trips_public`
+field list goes into docs/data-model.md as the first build step.
