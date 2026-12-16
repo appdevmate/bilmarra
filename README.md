@@ -41,6 +41,9 @@ the emulators automatically (Android emulator: 10.0.2.2).
 - Emulator UI: http://localhost:4000 (users, data, phone codes, email links).
 - Seed the emulator (policy versions + SAMPLE places, travelers and 40 trips;
   demo projects only): `npm --prefix functions run seed`. Run it again to refresh trip times.
+- Real Android phone by USB (simplest): `.\tool\run_on_phone.ps1` (Windows
+  PowerShell; emulators running, USB debugging on). The phone reaches the
+  emulators through the cable, so no firewall or firebase.json change.
 - Real phone on the same Wi-Fi: `flutter run --dart-define=EMULATOR_HOST=<PC IPv4>`.
   The emulators listen on 127.0.0.1 only (safer). For a real phone, change
   each `host` in firebase.json to `0.0.0.0` on your PC for that test only, and
