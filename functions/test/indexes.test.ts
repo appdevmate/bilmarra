@@ -41,6 +41,23 @@ describe("firestore.indexes.json covers the app's queries", () => {
     expect(has("trips", fields)).toBe(true);
   });
 
+  it.each([
+    ["my trips (Phase 4)", ["travelerId ASCENDING", "departureAt DESCENDING"]],
+    ["scheduled job: started (Phase 4)", ["status ASCENDING", "departureAt ASCENDING"]],
+  ])("trips: %s", (_name, fields) => {
+    expect(has("trips", fields)).toBe(true);
+  });
+
+  it.each([
+    ["all visible trips", ["status ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["by place", ["status ASCENDING", "destination.placeId ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["by category", ["status ASCENDING", "category ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["by start area", ["status ASCENDING", "startArea.id ASCENDING", "expectedReturnAt ASCENDING"]],
+    ["recently posted", ["status ASCENDING", "createdAt DESCENDING"]],
+  ])("trips_public (guests, Phase 4): %s", (_name, fields) => {
+    expect(has("trips_public", fields)).toBe(true);
+  });
+
   it("saved addresses (Phase 2)", () => {
     expect(has("saved_locations", ["uid ASCENDING", "createdAt DESCENDING"])).toBe(true);
   });

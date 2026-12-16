@@ -1,0 +1,184 @@
+/**
+ * End-to-end test of Phase 4 trip publishing through the real client SDK
+ * and the callables + triggers running in the Functions emulator:
+ * - a user with a phone and a profile publishes a trip;
+ * - the onTripWritten trigger writes the rounded guest copy;
+ * - the owner sees it in My trips; others see it in search;
+ * - the app cannot write a trip or its status itself;
+ * - cancel removes the guest copy; the owner still sees the cancelled trip.
+ *
+ * Run: npm run test:e2e   (builds, then starts all emulators)
+ */
+import { deleteApp as deleteAdminApp, initializeApp as initAdmin, type App } from "firebase-admin/app";
+import { getAuth as getAdminAuth } from "firebase-admin/auth";
+import { GeoPoint, getFirestore as getAdminFirestore } from "firebase-admin/firestore";
+import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
+import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from "firebase/auth";
+import {
+  collection,
+  connectFirestoreEmulator,
+  doc,
+  getDoc,
+  getDocs,
+  getFirestore,
+  limit,
+  orderBy,
+  query,
+  Timestamp,
+  updateDoc,
+  where,
+  type Firestore,
+} from "firebase/firestore";
+import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from "firebase/functions";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { DEFAULT_POLICY_VERSIONS, REGION } from "../../src/config";
+
+const host = "127.0.0.1";
+const projectId = "demo-bilmarra";
+const HOUR = 3600_000;
+let adminApp: App;
+let ownerApp: FirebaseApp;
+let guestApp: FirebaseApp;
+let ownerDb: Firestore;
+let guestDb: Firestore;
+let functions: Functions;
+let ownerUid: string;
+
+async function waitFor(check: () => Promise<boolean>, what: string): Promise<void> {
+  for (let i = 0; i < 50; i++) {
+    if (await check()) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+
+beforeAll(async () => {
+  process.env.FIRESTORE_EMULATOR_HOST ??= `${host}:8080`;
+  process.env.FIREBASE_AUTH_EMULATOR_HOST ??= `${host}:9099`;
+  adminApp = initAdmin({ projectId }, "e2e-trips-admin");
+  await getAdminFirestore(adminApp).doc("places/e2e_mall").set({
+    name: { ar: "مول الاختبار", en: "Test Mall" },
+    category: "malls",
+    areaId: "doha",
+    areaName: { ar: "الدوحة", en: "Doha" },
+    point: new GeoPoint(25.3, 51.5),
+    isSample: true,
+  });
+  // A phone number on the Auth account (the app adds it with an SMS code).
+  const email = `e2e-traveler-${Date.now()}@example.com`;
+  const user = await getAdminAuth(adminApp).createUser({
+    email,
+    password: "Str0ng-pass!",
+    phoneNumber: `+9745${String(Date.now()).slice(-7)}`,
+  });
+  ownerUid = user.uid;
+
+  ownerApp = initializeApp({ projectId, apiKey: "demo-api-key" }, "e2e-trips-owner");
+  const auth = getAuth(ownerApp);
+  connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
+  await signInWithEmailAndPassword(auth, email, "Str0ng-pass!");
+  ownerDb = getFirestore(ownerApp);
+  connectFirestoreEmulator(ownerDb, host, 8080);
+  functions = getFunctions(ownerApp, REGION);
+  connectFunctionsEmulator(functions, host, 5001);
+
+  guestApp = initializeApp({ projectId, apiKey: "demo-api-key" }, "e2e-trips-guest");
+  guestDb = getFirestore(guestApp);
+  connectFirestoreEmulator(guestDb, host, 8080);
+
+  await httpsCallable(functions, "createProfile")({
+    displayName: "E2E Traveler",
+    city: "doha",
+    preferredLanguage: "en",
+    bio: null,
+    ageConfirmed18: true,
+    acceptedPolicyVersions: DEFAULT_POLICY_VERSIONS,
+  });
+});
+
+afterAll(async () => {
+  await deleteApp(ownerApp);
+  await deleteApp(guestApp);
+  await deleteAdminApp(adminApp);
+});
+
+describe("trip publishing (client SDK -> callables + triggers)", () => {
+  it("publish, guest copy, My trips, no client writes, cancel", async () => {
+    const departure = Math.ceil((Date.now() + 2 * HOUR) / 60000) * 60000 + 17 * 60000;
+    const result = await httpsCallable<unknown, { tripId: string }>(functions, "publishTrip")({
+      placeId: "e2e_mall",
+      category: "malls",
+      departureAt: departure,
+      expectedReturnAt: departure + 90 * 60000,
+      startAreaId: "doha",
+      deliveryMethods: ["meetPublic"],
+      capacity: { maxRequests: 2, smallItemsOnly: true, noFragile: true, maxWeightKg: null },
+      minServiceFeeQar: 20,
+      notes: "Small bags only.",
+    });
+    const tripId = result.data.tripId;
+
+    // Signed-in owner reads the exact trip.
+    const trip = await getDoc(doc(ownerDb, `trips/${tripId}`));
+    expect(trip.get("status")).toBe("published");
+    expect((trip.get("departureAt") as Timestamp).toMillis()).toBe(departure);
+    expect(trip.get("travelerSummary.displayName")).toBe("E2E Traveler");
+
+    // The trigger writes the rounded guest copy, without notes.
+    const copyRef = doc(guestDb, `trips_public/${tripId}`);
+    await waitFor(async () => (await getDoc(copyRef)).exists(), "the guest copy");
+    const copy = await getDoc(copyRef);
+    expect((copy.get("departureAt") as Timestamp).toDate().getUTCMinutes()).toBe(0);
+    expect(copy.get("notes")).toBeUndefined();
+    await expect(getDoc(doc(guestDb, `trips/${tripId}`))).rejects.toMatchObject({ code: "permission-denied" });
+
+    // The app can never write the trip or its status.
+    await expect(updateDoc(doc(ownerDb, `trips/${tripId}`), { status: "completed" })).rejects.toMatchObject({
+      code: "permission-denied",
+    });
+
+    // Cancel: the guest copy goes; the owner still sees it in My trips.
+    await httpsCallable(functions, "cancelTrip")({ tripId });
+    await waitFor(
+      async () => {
+        try {
+          return !(await getDoc(copyRef)).exists();
+        } catch {
+          return true; // a hidden copy is also refused
+        }
+      },
+      "the guest copy to go",
+    );
+    const mine = await getDocs(
+      query(
+        collection(ownerDb, "trips"),
+        where("travelerId", "==", ownerUid),
+        orderBy("departureAt", "desc"),
+        limit(20),
+      ),
+    );
+    expect(mine.docs.map((d) => `${d.id}:${String(d.get("status"))}`)).toContain(`${tripId}:cancelled`);
+  });
+
+  it("refuses international trips and unknown keys", async () => {
+    const departure = Date.now() + 3 * HOUR;
+    const base = {
+      placeId: "e2e_mall",
+      category: "malls",
+      departureAt: departure,
+      expectedReturnAt: departure + HOUR,
+      startAreaId: "doha",
+      deliveryMethods: ["meetPublic"],
+      capacity: { maxRequests: 1, smallItemsOnly: false, noFragile: false, maxWeightKg: null },
+      minServiceFeeQar: 0,
+      notes: null,
+    };
+    await expect(httpsCallable(functions, "publishTrip")({ ...base, isInternational: true })).rejects.toMatchObject({
+      code: "functions/failed-precondition",
+    });
+    await expect(httpsCallable(functions, "publishTrip")({ ...base, status: "active" })).rejects.toMatchObject({
+      code: "functions/invalid-argument",
+    });
+  });
+});

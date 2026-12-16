@@ -3,14 +3,18 @@
  * real client SDK, the same way the app reads trips:
  * - seeded SAMPLE trips load and page (20 at a time) without duplicates;
  * - a place search split into chunks of 15 ids returns every match once;
- * - a guest can open a visible trip but not a cancelled one;
+ * - Phase 4 (D3): signed-in users read `trips`; guests read only the
+ *   rounded copy in `trips_public` and are refused on `trips`;
+ * - a guest can open a visible copy but not a cancelled one;
  * - a guest cannot favorite (the callable needs sign-in).
  *
  * Run: npm run test:e2e   (builds, then starts all emulators)
  */
 import { deleteApp as deleteAdminApp, initializeApp as initAdmin, type App } from "firebase-admin/app";
+import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { GeoPoint, getFirestore as getAdminFirestore } from "firebase-admin/firestore";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
+import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from "firebase/auth";
 import {
   collection,
   connectFirestoreEmulator,
@@ -32,13 +36,18 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions }
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { REGION } from "../../src/config";
+import { buildPublicTrip, ceilHour } from "../../src/public_trip";
 import { AREA_NAMES, SAMPLE_PLACES, buildSampleTrips, type SampleTrip } from "../../src/sample/sample_data";
 
 const host = "127.0.0.1";
 const projectId = "demo-bilmarra";
 let adminApp: App;
 let app: FirebaseApp;
+let userApp: FirebaseApp;
+/** Guest (signed out) client. */
 let firestore: Firestore;
+/** Signed-in client. */
+let userFirestore: Firestore;
 let functions: Functions;
 let trips: SampleTrip[];
 const now = new Date();
@@ -62,12 +71,25 @@ beforeAll(async () => {
   }
   for (const t of trips) {
     const { id, ...data } = t;
-    batch.set(db.collection("trips").doc(id), {
+    const tripDoc = {
       ...data,
       destination: { ...data.destination, point: new GeoPoint(data.destination.point.lat, data.destination.point.lng) },
-    });
+    };
+    batch.set(db.collection("trips").doc(id), tripDoc);
+    // Same as the seed (the onTripWritten trigger writes the same copy).
+    const copy = buildPublicTrip(tripDoc);
+    if (copy) batch.set(db.collection("trips_public").doc(id), copy);
   }
   await batch.commit();
+
+  const email = `e2e-reader-${Date.now()}@example.com`;
+  await getAdminAuth(adminApp).createUser({ email, password: "Str0ng-pass!" });
+  userApp = initializeApp({ projectId, apiKey: "demo-api-key" }, "e2e-discovery-user");
+  const userAuth = getAuth(userApp);
+  connectAuthEmulator(userAuth, `http://${host}:9099`, { disableWarnings: true });
+  await signInWithEmailAndPassword(userAuth, email, "Str0ng-pass!");
+  userFirestore = getFirestore(userApp);
+  connectFirestoreEmulator(userFirestore, host, 8080);
 
   app = initializeApp({ projectId, apiKey: "demo-api-key" }, "e2e-discovery");
   firestore = getFirestore(app);
@@ -78,6 +100,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await deleteApp(app);
+  await deleteApp(userApp);
   await deleteAdminApp(adminApp);
 });
 
@@ -85,7 +108,11 @@ const visibleNow = (): SampleTrip[] =>
   trips.filter((t) => (t.status === "published" || t.status === "active") && t.expectedReturnAt >= now);
 
 /** Pages like FirestoreTripRepository: status in + expectedReturnAt >= now. */
-async function pageAll(extra: QueryConstraint[]): Promise<string[]> {
+async function pageAll(
+  extra: QueryConstraint[],
+  db: Firestore = userFirestore,
+  path: "trips" | "trips_public" = "trips",
+): Promise<string[]> {
   const ids: string[] = [];
   let last: QueryDocumentSnapshot | undefined;
   for (let guard = 0; guard < 20; guard++) {
@@ -97,7 +124,7 @@ async function pageAll(extra: QueryConstraint[]): Promise<string[]> {
       limit(20),
     ];
     if (last) parts.push(startAfter(last));
-    const snap = await getDocs(query(collection(firestore, "trips"), ...parts));
+    const snap = await getDocs(query(collection(db, path), ...parts));
     ids.push(...snap.docs.map((d) => d.id));
     if (snap.docs.length < 20) break;
     last = snap.docs[snap.docs.length - 1];
@@ -106,7 +133,22 @@ async function pageAll(extra: QueryConstraint[]): Promise<string[]> {
 }
 
 describe("discovery (client SDK -> emulators, seeded sample data)", () => {
-  it("a guest pages through every visible trip once, in order", async () => {
+  it("a guest pages through the rounded copies, and is refused on trips", async () => {
+    const ids = await pageAll([], firestore, "trips_public");
+    const expected = trips
+      .filter((t) => (t.status === "published" || t.status === "active") && ceilHour(t.expectedReturnAt) >= now)
+      .map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect([...ids].sort()).toEqual([...expected].sort());
+    await expect(pageAll([], firestore, "trips")).rejects.toMatchObject({ code: "permission-denied" });
+    // The copy has rounded times and no notes.
+    const withNotes = visibleNow().find((t) => t.notes !== null)!;
+    const copy = await getDoc(doc(firestore, `trips_public/${withNotes.id}`));
+    expect(copy.get("notes")).toBeUndefined();
+    expect((copy.get("departureAt") as Timestamp).toDate().getUTCMinutes()).toBe(0);
+  });
+
+  it("a signed-in user pages through every visible trip once, in order", async () => {
     const ids = await pageAll([]);
     const expected = visibleNow()
       .sort((a, b) => a.expectedReturnAt.getTime() - b.expectedReturnAt.getTime() || a.id.localeCompare(b.id))
@@ -143,7 +185,7 @@ describe("discovery (client SDK -> emulators, seeded sample data)", () => {
     // Home "recently posted": newest first, the device drops ended trips.
     const newest = await getDocs(
       query(
-        collection(firestore, "trips"),
+        collection(userFirestore, "trips"),
         where("status", "in", ["published", "active"]),
         orderBy("createdAt", "desc"),
         limit(20),
@@ -156,9 +198,9 @@ describe("discovery (client SDK -> emulators, seeded sample data)", () => {
     expect(places.size).toBe(SAMPLE_PLACES.length);
   });
 
-  it("a guest can open a visible trip but not a cancelled one", async () => {
+  it("a guest can open a visible copy but not a cancelled one", async () => {
     const visible = visibleNow()[0];
-    const snap = await getDoc(doc(firestore, `trips/${visible.id}`));
+    const snap = await getDoc(doc(firestore, `trips_public/${visible.id}`));
     expect(snap.exists()).toBe(true);
     // The public summary carries no contact details.
     const allowed = ["displayName", "photoPath", "ratingAvg", "ratingCount", "verificationLevel"];
@@ -167,7 +209,10 @@ describe("discovery (client SDK -> emulators, seeded sample data)", () => {
     }
     const cancelled = trips.find((t) => t.status === "cancelled");
     expect(cancelled).toBeDefined();
-    await expect(getDoc(doc(firestore, `trips/${cancelled!.id}`))).rejects.toMatchObject({
+    await expect(getDoc(doc(firestore, `trips_public/${cancelled!.id}`))).rejects.toMatchObject({
+      code: "permission-denied",
+    });
+    await expect(getDoc(doc(userFirestore, `trips/${cancelled!.id}`))).rejects.toMatchObject({
       code: "permission-denied",
     });
   });

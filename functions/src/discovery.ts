@@ -108,7 +108,8 @@ export async function setFavoriteHandler(
     if (profile.get("isSuspended") === true) {
       throw new HttpsError("permission-denied", "account-suspended");
     }
-    const count = Number(counter.get("count") ?? 0);
+    // Never below 0 (account deletion of a followed traveler decrements).
+    const count = Math.max(0, Number(counter.get("count") ?? 0));
     if (input.saved) {
       if (favorite.exists) return;
       const target = await tx.get(targetRef);

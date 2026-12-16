@@ -23,6 +23,20 @@ export function hasContactInfo(text: string): boolean {
   );
 }
 
+const LINK = /(https?:\/\/|www\.|\bwa\.me\b|\bt\.me\b|\b[a-z0-9-]+\.(com|net|org|qa|me|io|ly|app|co|info|biz)\b)/i;
+const HANDLE = /(^|[^\w@])@[A-Za-z0-9_.]{3,}/;
+const APP_NAMES =
+  /(whats\s*app|wh?ats?ap|telegram|insta(gram)?|snap(chat)?|tik\s*tok|واتس|واتساب|تلغرام|تليجرام|انستا|إنستا|سناب|تيك\s*توك)/i;
+
+/**
+ * Stronger check for trip text (Phase 4): phone numbers and emails as in
+ * hasContactInfo, plus links, @handles and messaging app names. Server only:
+ * trip text is never written by clients, so the rules need no copy.
+ */
+export function hasContactOrLink(text: string): boolean {
+  return hasContactInfo(text) || LINK.test(text) || HANDLE.test(text) || APP_NAMES.test(text);
+}
+
 function invalid(field: string): HttpsError {
   return new HttpsError("invalid-argument", `invalid-${field}`);
 }

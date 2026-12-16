@@ -248,9 +248,10 @@ describe("deleteMyAccount", () => {
     expect(aliceFiles).toHaveLength(0);
     await expect(adminAuth().getUser("alice")).rejects.toMatchObject({ code: "auth/user-not-found" });
 
-    // Other users are untouched.
+    // Other users' data stays, except their follow of Alice (Phase 4,
+    // BLM-T-0041: it pointed to a person who no longer exists).
     expect((await db().doc("saved_locations/bob_0").get()).exists).toBe(true);
-    expect((await db().doc("favorites/bob_traveler_alice").get()).exists).toBe(true);
+    expect((await db().doc("favorites/bob_traveler_alice").get()).exists).toBe(false);
     const [bobFiles] = await bucket().getFiles({ prefix: "users/bob/" });
     expect(bobFiles).toHaveLength(1);
     await bucket().deleteFiles({ prefix: "users/bob/" });

@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // Bilmarra Firestore security rules (Phase 2: users, user_private,
-// saved_locations, app_settings; Phase 3: trips, places, favorites).
+// saved_locations, app_settings; Phase 3: trips, places, favorites;
+// Phase 4: trips_public, owner read of own trips).
 // Everything not listed is denied (reports, favorite_counts, rate_limits).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.
@@ -109,16 +110,31 @@ service cloud.firestore {
       allow delete: if isOwnSlot() && resource.data.uid == request.auth.uid;
     }
 
-    // ---------- trips: public read of visible trips (Phase 3) ----------
-    // Guests may browse (Phase 2 decision D2). Lists must filter on status
-    // and ask for at most 20 documents, to slow down scraping. No client
-    // writes: Phase 4 publishes through a callable function.
+    function visibleTrip(data) {
+      return data.status in ['published', 'active'];
+    }
+
+    // ---------- trips: signed-in read (Phase 3, changed in Phase 4) ----------
+    // Signed-in users read visible trips; the traveler also reads their own
+    // trips in any status (My trips). Guests read trips_public instead
+    // (owner decision D3, Phase 4). Lists ask for at most 20 documents, to
+    // slow down scraping. No client writes: only Cloud Functions.
     match /trips/{tripId} {
-      function visible(data) {
-        return data.status in ['published', 'active'];
+      function readable(data) {
+        return signedIn()
+          && (visibleTrip(data) || data.travelerId == request.auth.uid);
       }
-      allow get: if visible(resource.data);
-      allow list: if request.query.limit <= 20 && visible(resource.data);
+      allow get: if readable(resource.data);
+      allow list: if request.query.limit <= 20 && readable(resource.data);
+      allow write: if false;
+    }
+
+    // ---------- trips_public: guest copy (Phase 4, decision D3) ----------
+    // Times rounded to the hour, no notes. Written only by the onTripWritten
+    // function. Everyone may read visible copies, at most 20 per list.
+    match /trips_public/{tripId} {
+      allow get: if visibleTrip(resource.data);
+      allow list: if request.query.limit <= 20 && visibleTrip(resource.data);
       allow write: if false;
     }
 
@@ -142,7 +158,7 @@ service cloud.firestore {
     }
 
     // reports (created only by reportContent), favorite_counts, rate_limits,
-    // account_deletions and every other path: no client access.
+    // audit_log, account_deletions and every other path: no client access.
     match /{document=**} {
       allow read, write: if false;
     }

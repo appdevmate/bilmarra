@@ -12,7 +12,8 @@
     "test": "vitest run --exclude \"test/e2e/**\"",
     "test:emulators": "firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage \"npm test\"",
     "seed": "npm run build && node scripts/seed_emulator.mjs",
-    "test:e2e": "npm run build && firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage,functions \"vitest run test/e2e\""
+    "test:e2e": "npm run build && firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage,functions \"vitest run test/e2e\"",
+    "tick": "npm run build && node scripts/tick_emulator.mjs"
   },
   "dependencies": {
     "firebase-admin": "^14.6.0",

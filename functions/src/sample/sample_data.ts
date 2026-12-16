@@ -9,7 +9,9 @@
  * Privacy (SPEC 19): trips hold only a municipality and a public place.
  * No home, live location, phone or email anywhere.
  */
-import { QATAR_AREAS } from "../config";
+import { AREA_NAMES, QATAR_AREAS } from "../config";
+
+export { AREA_NAMES };
 
 export interface LatLng {
   lat: number;
@@ -72,17 +74,6 @@ export interface SampleTrip {
   isSample: true;
 }
 
-/** Municipality names. Keep ids in sync with QATAR_AREAS. */
-export const AREA_NAMES: Record<string, Localized> = {
-  doha: { ar: "الدوحة", en: "Doha" },
-  al_rayyan: { ar: "الريان", en: "Al Rayyan" },
-  al_wakrah: { ar: "الوكرة", en: "Al Wakrah" },
-  al_khor: { ar: "الخور", en: "Al Khor" },
-  al_shamal: { ar: "الشمال", en: "Al Shamal" },
-  umm_salal: { ar: "أم صلال", en: "Umm Salal" },
-  al_daayen: { ar: "الضعاين", en: "Al Daayen" },
-  al_shahaniya: { ar: "الشحانية", en: "Al Shahaniya" },
-};
 
 /** Public places (shops, malls). Map points are the place, never a person. */
 export const SAMPLE_PLACES: SamplePlace[] = [

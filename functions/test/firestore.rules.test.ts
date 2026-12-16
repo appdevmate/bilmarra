@@ -301,10 +301,11 @@ const trip = (status: string, travelerId = "bob"): Record<string, unknown> => ({
   category: "malls",
   startArea: { id: "doha" },
   destination: { placeId: "villaggio" },
+  departureAt: new Date(Date.now() + 1800_000),
   expectedReturnAt: new Date(Date.now() + 3600_000),
 });
 
-describe("trips (public read of visible trips)", () => {
+describe("trips (signed-in read; guests use trips_public, Phase 4)", () => {
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const admin = ctx.firestore();
@@ -312,24 +313,68 @@ describe("trips (public read of visible trips)", () => {
       await setDoc(doc(admin, "trips/active"), trip("active"));
       await setDoc(doc(admin, "trips/draft"), trip("draft"));
       await setDoc(doc(admin, "trips/cancelled"), trip("cancelled"));
+      await setDoc(doc(admin, "trips/aliceCancelled"), trip("cancelled", "alice"));
+      await setDoc(doc(admin, "trips/aliceExpired"), trip("expired", "alice"));
+      await setDoc(doc(admin, "trips/alicePublished"), trip("published", "alice"));
     });
   });
 
-  it("guests and users can open a published or active trip", async () => {
-    await assertSucceeds(getDoc(doc(db(), "trips/published")));
-    await assertSucceeds(getDoc(doc(db(), "trips/active")));
+  it("signed-in users can open a published or active trip", async () => {
     await assertSucceeds(getDoc(doc(db("alice"), "trips/published")));
+    await assertSucceeds(getDoc(doc(db("alice"), "trips/active")));
   });
 
-  it("nobody can open a draft or cancelled trip", async () => {
-    await assertFails(getDoc(doc(db(), "trips/draft")));
-    await assertFails(getDoc(doc(db("alice"), "trips/cancelled")));
-    await assertFails(getDoc(doc(db("bob"), "trips/draft")));
-  });
-
-  it("a guest can list visible trips with a status filter and limit 20", async () => {
+  it("guests are refused on trips, even visible ones (D3)", async () => {
+    await assertFails(getDoc(doc(db(), "trips/published")));
     const q = query(
       collection(db(), "trips"),
+      where("status", "in", ["published", "active"]),
+      orderBy("expectedReturnAt"),
+      limit(20),
+    );
+    await assertFails(getDocs(q));
+  });
+
+  it("other users cannot open a draft or cancelled trip", async () => {
+    await assertFails(getDoc(doc(db("alice"), "trips/cancelled")));
+    await assertFails(getDoc(doc(db("alice"), "trips/draft")));
+    await assertFails(getDoc(doc(db("bob"), "trips/aliceCancelled")));
+  });
+
+  it("the traveler can open their own trip in any status", async () => {
+    await assertSucceeds(getDoc(doc(db("alice"), "trips/aliceCancelled")));
+    await assertSucceeds(getDoc(doc(db("alice"), "trips/aliceExpired")));
+    await assertSucceeds(getDoc(doc(db("bob"), "trips/draft")));
+  });
+
+  it("My trips: the traveler lists their own trips, at most 20", async () => {
+    const mine = query(
+      collection(db("alice"), "trips"),
+      where("travelerId", "==", "alice"),
+      orderBy("departureAt", "desc"),
+      limit(20),
+    );
+    await assertSucceeds(getDocs(mine));
+    const tooMany = query(
+      collection(db("alice"), "trips"),
+      where("travelerId", "==", "alice"),
+      limit(21),
+    );
+    await assertFails(getDocs(tooMany));
+  });
+
+  it("nobody lists another traveler's trips without the visible filter", async () => {
+    const theirs = query(
+      collection(db("alice"), "trips"),
+      where("travelerId", "==", "bob"),
+      limit(20),
+    );
+    await assertFails(getDocs(theirs));
+  });
+
+  it("a signed-in user can list visible trips with a status filter and limit 20", async () => {
+    const q = query(
+      collection(db("alice"), "trips"),
       where("status", "in", ["published", "active"]),
       orderBy("expectedReturnAt"),
       limit(20),
@@ -338,38 +383,67 @@ describe("trips (public read of visible trips)", () => {
   });
 
   it("a list without the status filter is denied", async () => {
-    await assertFails(getDocs(query(collection(db(), "trips"), limit(20))));
     await assertFails(getDocs(query(collection(db("alice"), "trips"), limit(5))));
   });
 
   it("a list that asks for hidden statuses is denied", async () => {
-    const trips = collection(db(), "trips");
+    const trips = collection(db("alice"), "trips");
     await assertFails(getDocs(query(trips, where("status", "in", ["published", "draft"]), limit(20))));
     await assertFails(getDocs(query(trips, where("status", "==", "draft"), limit(20))));
-    await assertFails(getDocs(query(collection(db("alice"), "trips"), where("status", "in", ["active", "cancelled"]), limit(5))));
-  });
-
-  it("the Home 'recently posted' query is allowed", async () => {
-    const q = query(
-      collection(db(), "trips"),
-      where("status", "in", ["published", "active"]),
-      orderBy("createdAt", "desc"),
-      limit(20),
-    );
-    await assertSucceeds(getDocs(q));
   });
 
   it("a list over 20 or without a limit is denied", async () => {
     const visible = where("status", "in", ["published", "active"]);
-    await assertFails(getDocs(query(collection(db(), "trips"), visible, limit(21))));
-    await assertFails(getDocs(query(collection(db(), "trips"), visible)));
+    await assertFails(getDocs(query(collection(db("alice"), "trips"), visible, limit(21))));
+    await assertFails(getDocs(query(collection(db("alice"), "trips"), visible)));
   });
 
   it("the app can never write trips", async () => {
     await assertFails(setDoc(doc(db("alice"), "trips/new"), trip("published", "alice")));
     await assertFails(updateDoc(doc(db("bob"), "trips/published"), { status: "completed" }));
     await assertFails(updateDoc(doc(db("bob"), "trips/published"), { acceptedRequests: 0 }));
+    await assertFails(updateDoc(doc(db("alice"), "trips/alicePublished"), { status: "cancelled" }));
+    await assertFails(updateDoc(doc(db("alice"), "trips/alicePublished"), { notes: "x" }));
     await assertFails(deleteDoc(doc(db("bob"), "trips/published")));
+  });
+});
+
+describe("trips_public (guest copy, Phase 4)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      await setDoc(doc(admin, "trips_public/published"), trip("published"));
+      await setDoc(doc(admin, "trips_public/active"), trip("active"));
+      await setDoc(doc(admin, "trips_public/cancelled"), trip("cancelled"));
+    });
+  });
+
+  it("guests and users can open a visible copy", async () => {
+    await assertSucceeds(getDoc(doc(db(), "trips_public/published")));
+    await assertSucceeds(getDoc(doc(db(), "trips_public/active")));
+    await assertSucceeds(getDoc(doc(db("alice"), "trips_public/published")));
+  });
+
+  it("a hidden copy cannot be opened", async () => {
+    await assertFails(getDoc(doc(db(), "trips_public/cancelled")));
+  });
+
+  it("guests list visible copies with a status filter and limit 20", async () => {
+    const visible = where("status", "in", ["published", "active"]);
+    await assertSucceeds(
+      getDocs(query(collection(db(), "trips_public"), visible, orderBy("expectedReturnAt"), limit(20))),
+    );
+    await assertSucceeds(
+      getDocs(query(collection(db(), "trips_public"), visible, orderBy("createdAt", "desc"), limit(20))),
+    );
+    await assertFails(getDocs(query(collection(db(), "trips_public"), visible, limit(21))));
+    await assertFails(getDocs(query(collection(db(), "trips_public"), limit(20))));
+  });
+
+  it("nobody writes trips_public", async () => {
+    await assertFails(setDoc(doc(db("alice"), "trips_public/x"), trip("published", "alice")));
+    await assertFails(updateDoc(doc(db("bob"), "trips_public/published"), { status: "active" }));
+    await assertFails(deleteDoc(doc(db(), "trips_public/published")));
   });
 });
 

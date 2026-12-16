@@ -25,6 +25,24 @@ export const QATAR_AREAS: readonly string[] = [
   "al_shahaniya",
 ];
 
+/** Arabic and English text. */
+export interface Localized {
+  ar: string;
+  en: string;
+}
+
+/** Municipality names. Keep ids in sync with QATAR_AREAS. */
+export const AREA_NAMES: Record<string, Localized> = {
+  doha: { ar: "الدوحة", en: "Doha" },
+  al_rayyan: { ar: "الريان", en: "Al Rayyan" },
+  al_wakrah: { ar: "الوكرة", en: "Al Wakrah" },
+  al_khor: { ar: "الخور", en: "Al Khor" },
+  al_shamal: { ar: "الشمال", en: "Al Shamal" },
+  umm_salal: { ar: "أم صلال", en: "Umm Salal" },
+  al_daayen: { ar: "الضعاين", en: "Al Daayen" },
+  al_shahaniya: { ar: "الشحانية", en: "Al Shahaniya" },
+};
+
 export const POLICY_TYPES = ["terms", "privacy", "guidelines"] as const;
 export type PolicyType = (typeof POLICY_TYPES)[number];
 export type PolicyVersions = Record<PolicyType, string>;
@@ -47,6 +65,11 @@ export const RATE_LIMITS = {
   deleteMyAccount: { max: 3, windowSeconds: 3600 },
   setFavorite: { max: 60, windowSeconds: 3600 },
   reportContent: { max: 10, windowSeconds: 3600 },
+  // Phase 4 (owner decision D1, 16 Dec 2026): at most 10 new trips a day.
+  publishTrip: { max: 10, windowSeconds: 86400 },
+  updateTrip: { max: 30, windowSeconds: 86400 },
+  cancelTrip: { max: 20, windowSeconds: 86400 },
+  completeTrip: { max: 20, windowSeconds: 86400 },
 } as const;
 export type RateLimitedAction = keyof typeof RATE_LIMITS;
 
@@ -77,3 +100,54 @@ export const REPORT_NOTE_MAX = 300;
 
 /** Trip statuses that anyone may see (SPEC 8). */
 export const VISIBLE_TRIP_STATUSES = ["published", "active"] as const;
+
+/** Trips that are still open (they can be edited, cancelled, requested). */
+export const OPEN_TRIP_STATUSES = VISIBLE_TRIP_STATUSES;
+
+/** Every trip status (SPEC 8). `draft` stays on the device (decision D4). */
+export const TRIP_STATUSES = [
+  "draft",
+  "published",
+  "active",
+  "completed",
+  "cancelled",
+  "expired",
+] as const;
+export type TripStatus = (typeof TRIP_STATUSES)[number];
+
+/** Trip categories. Keep in sync with lib/features/trips/domain/trip_enums.dart. */
+export const TRIP_CATEGORIES = [
+  "malls",
+  "coffee",
+  "restaurants",
+  "supermarkets",
+  "electronics",
+  "pharmacies",
+  "cinema",
+  "travel",
+  "other",
+] as const;
+export type TripCategory = (typeof TRIP_CATEGORIES)[number];
+
+export const DELIVERY_METHODS = ["meetPublic", "deliverToCustomer", "arrangePickup"] as const;
+export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
+
+/**
+ * Trip form limits. Owner decision D1 (16 Dec 2026), a business rule.
+ * Keep in sync with TripLimits in lib/features/trips/domain/trip_validator.dart.
+ */
+export const TRIP_LIMITS = {
+  minRequests: 1,
+  maxRequests: 10,
+  minWeightKg: 1,
+  maxWeightKg: 50,
+  minFeeQar: 0,
+  maxFeeQar: 1000,
+  maxNotesLength: 300,
+  maxOpenTrips: 5,
+  maxDaysAhead: 30,
+  maxTripDays: 7,
+} as const;
+
+/** International trips: off until legal review (SPEC 20). */
+export const INTERNATIONAL_TRIPS_ENABLED = false;

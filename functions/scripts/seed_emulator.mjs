@@ -1,6 +1,7 @@
 // Seeds the LOCAL EMULATOR (never a real project):
 // - app_settings/public (policy versions and safety flags)
-// - SAMPLE places, sample traveler profiles and 40 sample trips (Phase 3),
+// - SAMPLE places, sample traveler profiles and 40 sample trips (Phase 3)
+//   with their guest copies in trips_public (Phase 4),
 //   all marked isSample: true. Times are relative to now: run it again to
 //   refresh the trips (same ids, overwritten).
 // Usage (emulators running): npm --prefix functions run seed
@@ -13,6 +14,7 @@ import {
   buildSampleTrips,
   sampleTravelerProfiles,
 } from "../lib/sample/sample_data.js";
+import { buildPublicTrip } from "../lib/public_trip.js";
 import { hasContactInfo } from "../lib/validation.js";
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) {
@@ -63,10 +65,16 @@ for (const trip of trips) {
     }
   }
   const { id, ...data } = trip;
-  batch.set(db.collection("trips").doc(id), {
+  const doc = {
     ...data,
     destination: { ...data.destination, point: geo(data.destination.point) },
-  });
+  };
+  batch.set(db.collection("trips").doc(id), doc);
+  // Guest copy (Phase 4, D3). The onTripWritten trigger writes the same
+  // when the functions emulator runs; this keeps guests working without it.
+  const publicCopy = buildPublicTrip(doc);
+  if (publicCopy) batch.set(db.collection("trips_public").doc(id), publicCopy);
+  else batch.delete(db.collection("trips_public").doc(id));
 }
 await batch.commit();
 console.log(
