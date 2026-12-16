@@ -2,7 +2,8 @@
 
 Status: users, user_private, saved_locations and app_settings are final for
 Phase 2; trips (read side), places, favorites, favorite_counts and reports
-are final for Phase 3 (rules + rules tests in functions/test). Other rows are drafts,
+are final for Phase 3; trips (write side), trips_public and audit_log are
+final for Phase 4 (rules + rules tests in functions/test). Other rows are drafts,
 finalised in the phase that adds them. Nothing is deployed.
 
 Conventions:
@@ -22,7 +23,8 @@ Conventions:
 | users | Public profile | displayName, photoPath (= users/{uid}/avatar.jpg), city, bio, ratingAvg (server only), ratingCount (server only), verificationLevel (server only), completedOrders (server only), isSuspended (server only) | own doc (displayName, photoPath, city, bio only) | signed-in users | 2 |
 | user_private | Private profile (doc id = uid) | email, phone, country (server only, from Auth / createProfile), preferredLanguage, acceptedPolicies[{type, version, acceptedAt}] (server only, append-only), ageConfirmed18 (server only), fcmTokens[] (Phase 8) | own doc: preferredLanguage only | owner only (admins via functions) | 2 |
 | traveler_verifications | Level 2 identity checks | uid, provider, providerRef, status (server only), reviewedBy, reviewedAt. No document images. | create request only | owner + admin | 9 |
-| trips | Published trips | travelerId, travelerSummary{displayName, photoPath, ratingAvg, ratingCount, verificationLevel} (denormalised, server only), destination{placeId, name{ar,en}, category, areaId, areaName{ar,en}, point (the public place, GeoPoint)}, category (top level, copy of destination.category; Phase 4 publish must write both the same), startArea{id, name{ar,en}}, departureAt, expectedReturnAt, deliveryMethods[], capacity{maxRequests, smallItemsOnly, noFragile, maxWeightKg}, minServiceFeeQar, acceptedRequests (server only), status (server only), isInternational=false, isSample, notes, createdAt, updatedAt | none (Phase 4: callable publish) | everyone incl. guests: get and list only for status published/active; lists must filter on those statuses and ask for at most 20 | 3 read / 4 write |
+| trips | Published trips | travelerId, travelerSummary{displayName, photoPath, ratingAvg, ratingCount, verificationLevel} (denormalised, server only), destination{placeId, name{ar,en}, category, areaId, areaName{ar,en}, point (the public place, GeoPoint)}, category (top level, copy of destination.category; Phase 4 publish must write both the same), startArea{id, name{ar,en}}, departureAt, expectedReturnAt, deliveryMethods[], capacity{maxRequests, smallItemsOnly, noFragile, maxWeightKg}, minServiceFeeQar, acceptedRequests (server only), status (server only), isInternational=false, isSample, notes, createdAt, updatedAt | none (callables publishTrip, updateTrip, cancelTrip, completeTrip; status moves also by the tripLifecycle job) | signed-in users: get and list for status published/active (lists filter on those statuses, at most 20); the owner can read all own trips in any status. Guests: no access (they read trips_public) | 3 read / 4 write |
+| trips_public | Guest copy of a visible trip (doc id = trip id). Written only by the onTripWritten trigger, removed when the trip leaves published/active | the trips fields above except notes, createdAt; departureAt rounded down and expectedReturnAt rounded up to the hour; createdAt rounded down; timesRounded=true | none | everyone incl. guests: get and list for status published/active, at most 20 | 4 |
 | places | Destination catalog (public places only) | name{ar,en}, category, areaId, areaName{ar,en}, point (GeoPoint), isSample | none | everyone; lists at most 100 | 3 |
 | trip_requests | Item requests on a trip | tripId, customerId, travelerId, item{name, description, quantity, brand, url, imagePath, altAllowed}, estimatedPriceQar, maxBudgetQar, status (server only). Offers live in the subcollection below. | create own; status via functions | customer + traveler of the trip | 5 |
 | trip_requests/{id}/offers | Fee negotiation history | byUid, feeQar, expiresAt, status (server only) | create own offer via function | the two parties | 5 |
@@ -39,6 +41,7 @@ Conventions:
 | saved_locations | Saved delivery spots (22-J). Doc id `{uid}_{0-9}` (max 10, enforced in rules) | uid, label (1-40), areaId (Qatar municipality id), details (0-200, optional; exact map point added in Phase 3), createdAt, updatedAt | own | owner only | 2 |
 | app_settings | Doc `public`: policy versions, feature flags, limits | policyVersions{terms, privacy, guidelines}, internationalTripsEnabled=false, restrictedCategoriesEnabled=false | none | everyone (read) | 2 |
 | rate_limits | Per-user call counters (doc id = uid) | {action: {count, startedAt}} | none | none (server only) | 2 |
+| audit_log | Trip status moves, no personal data | type=trip_status, tripId, from, to, actor (uid or system), at | none | none (server only; admin view Phase 9) | 4 |
 | account_deletions | Deletion audit, no personal data | deletedAt, method | none | none (server only) | 2 |
 | admin_audit_logs | Every admin change | adminUid, action, target, before, after, at | none | admins only | 9 |
 
@@ -50,6 +53,9 @@ Conventions:
 - trips: status ASC, category ASC, expectedReturnAt ASC (Phase 3)
 - trips: status ASC, startArea.id ASC, expectedReturnAt ASC (Phase 3)
 - trips: travelerId ASC, status ASC, expectedReturnAt ASC (Phase 3)
+- trips_public: the same 5 status-based indexes as trips (Phase 4)
+- trips: travelerId ASC, departureAt DESC (Phase 4, My trips)
+- trips: status ASC, departureAt ASC (Phase 4, tripLifecycle job)
 Planned:
 - trip_requests: travelerId ASC, status ASC, createdAt DESC
 - trip_requests: customerId ASC, createdAt DESC
@@ -85,3 +91,18 @@ Model: lib/features/trips/domain/trip.dart.
 - International trips are hidden by the app; the rules do not check
   `isInternational` (Phase 4 publish callable refuses them while the flag
   is off).
+
+## Phase 4 notes
+- Built 16 Dec 2026 from plan v2 (docs/plans/phase-4-plan.md). Trip
+  lifecycle design: ADR 0007.
+- Trip states: published, active, completed, cancelled, expired. Only
+  callables and the scheduled job change them; every move is written to
+  audit_log.
+- Limits (owner decision D1): 1-10 requests, 1-50 kg, fee 0-1000 QAR,
+  notes 0-300, max 5 open trips, departure at most 30 days ahead, return at
+  most 7 days after departure, at most 10 new trips a day.
+- `travelerSummary` is refreshed by onUserProfileWritten (closes
+  BLM-R-0010). A suspended traveler's open trips are cancelled.
+- Account deletion removes the user's trips, trips_public copies and other
+  users' favorites that follow them.
+- Guests read only trips_public with rounded times (closes BLM-R-0011).
