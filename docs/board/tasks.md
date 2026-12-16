@@ -41,9 +41,11 @@
 | BLM-T-0036 | Arabic/English strings and RTL for Phase 3 | flutter-ui-developer | mobile-product-designer | Completed |
 | BLM-T-0037 | Tests: unit, widget (ar/en, 2x text, privacy), rules, functions, indexes, discovery e2e | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Completed |
 | BLM-T-0038 | Company review rounds 1-3 and fixes | Orchestrator | 5 reviewers | Completed |
-| BLM-T-0039 | Owner emulator check of Phase 3 (en + ar, paging, map, large text) | Owner | mobile-qa-automation-engineer | Backlog (waiting for owner) |
+| BLM-T-0039 | Owner emulator check of Phase 3 (en + ar, paging, map, large text) | Owner | mobile-qa-automation-engineer | Completed (passed 16 Dec 2026 after 1 fix: sign-in return path, commit 4a7e824) |
 | BLM-T-0040 | PublicProfile.isSample + Sample banner on Favorites and traveler header | senior-flutter-developer | mobile-product-designer | Backlog (Phase 4) |
 | BLM-T-0041 | Clean up other users' favorites of a deleted user (with BLM-R-0010 trigger) | firebase-backend-engineer | mobile-security-specialist | Backlog (Phase 4) |
 | BLM-T-0042 | Publish callable refuses international trips while the flag is off | firebase-backend-engineer | mobile-security-specialist | Backlog (Phase 4) |
 | BLM-T-0043 | Low test gaps: favorites limit/rate-limit messages, report note limit, MAX-1 favorite, concurrent setFavorite, more Arabic screen tests, failed refresh with 'nearest' sort and >100 trips | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 4) |
 | BLM-T-0044 | Revisit search (service vs device filters) with real numbers | flutter-architect | head-of-mobile-engineering | Backlog (Phase 10) |
+| BLM-T-0045 | Sign the user out when their account no longer exists (invalid refresh token, e.g. emulator restart or deleted elsewhere) | senior-flutter-developer | mobile-security-specialist | Backlog (Phase 4) |
+| BLM-T-0046 | Map: group pins that overlap near Doha | flutter-ui-developer | mobile-product-designer | Backlog (Phase 4) |

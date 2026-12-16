@@ -6,8 +6,8 @@ Phase 3 (home and trip discovery): BUILT and company-reviewed on 15 Dec
 (D1 trips from the Firestore emulator with seeded sample trips; D2 simple
 built-in area map, no Google Maps; D3 "near you" from an area the user
 picks, no GPS; D4 guests see times rounded to the hour on screen).
-Waiting for the owner emulator check (checklist below). Not DONE until it
-passes.
+Owner emulator check PASSED on 16 Dec 2026 after 1 fix (see below).
+Phase 3 is DONE.
 
 Phase 2 (sign-in and accounts): BUILT and company-reviewed on 15 Dec 2026,
 on the Firebase Emulator Suite (project demo-bilmarra). Owner approved the
@@ -133,10 +133,21 @@ Not run here: `flutter test integration_test` and any Android or iOS build
 indexes: `functions/test/indexes.test.ts` checks the list instead; a real
 project needs a check after the first deploy.
 
-## Owner emulator check, Phase 3 (in progress, 15 Dec 2026)
-- Passed so far (owner screenshots): Home sections and banner, search
-  "mall" to results, map with pins and trip panel, trip details as a guest
-  (rounded times, area only, fee information only, full trip button off).
+## Owner emulator check, Phase 3 (15-16 Dec 2026): PASSED after 1 fix
+- Sami's Windows PC, Android emulator (Pixel 10 Pro XL), seeded emulators.
+- Passed (owner screenshots): Home sections and banner; search "mall" and
+  "villaggio" to results; map pins and trip panel; trip details as a guest
+  (rounded times, area only, fee information only, full trip button off);
+  sign-up from a trip returns to the trip (after the fix); exact times when
+  signed in; follow a traveler, Favorites list, traveler profile; report a
+  trip, second report refused; Arabic RTL results; larger text on Home.
+  Distances matched the chosen area (Al Shamal).
+- Not checked on the device: typing Arabic in the emulator (PC keyboard;
+  covered by tests), paging past 20 trips by hand, the largest font size
+  on the trip page (covered by 2x widget tests), iOS (no Mac).
+- Found for later: after the emulators restart, the phone keeps the old
+  signed-in user (INVALID_REFRESH_TOKEN) until sign-out (BLM-T-0045); map
+  pins near Doha overlap (BLM-T-0046).
 - Bug found and fixed: a guest who tapped Follow and signed up landed on
   the Trips map, not the trip. Cause: sign-in was opened with
   `context.push`, so the sign-in guard saw the old location and lost
