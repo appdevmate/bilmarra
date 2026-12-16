@@ -19,6 +19,7 @@ import '../../domain/trip_enums.dart';
 import '../trip_labels.dart';
 import '../widgets/trip_card.dart';
 import '../widgets/trip_widgets.dart';
+import 'owner_trip_actions.dart';
 import 'report_trip_sheet.dart';
 
 /// Trip details (SPEC 9, screen 10). Public: guests can open it. Shows
@@ -153,7 +154,12 @@ class _Details extends ConsumerWidget {
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 8),
-                    AvailabilityChip(trip: trip),
+                    // Your own closed trip says why (cancelled, done,
+                    // ended). Others never see closed trips.
+                    if (own && !trip.status.isOpen)
+                      TripStatusChip(status: trip.status)
+                    else
+                      AvailabilityChip(trip: trip),
                   ],
                 ),
               ),
@@ -291,7 +297,9 @@ class _Details extends ConsumerWidget {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
-          child: _AskButton(trip: trip, own: own, now: now, returnPath: here),
+          child: own
+              ? OwnerTripActions(trip: trip, now: now)
+              : _AskButton(trip: trip, own: own, now: now, returnPath: here),
         ),
       ),
     );

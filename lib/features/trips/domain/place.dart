@@ -12,6 +12,7 @@ class Place {
     required this.area,
     this.areaId,
     this.point,
+    this.isSample = false,
   });
 
   final String id;
@@ -26,6 +27,9 @@ class Place {
 
   /// Where the place itself is (public). Never a person's location.
   final MapPoint? point;
+
+  /// Seeded test place (emulator). The UI shows the "Sample data" banner.
+  final bool isSample;
 
   @override
   bool operator ==(Object other) => other is Place && other.id == id;

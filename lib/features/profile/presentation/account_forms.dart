@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../authentication/application/auth_providers.dart';
-import '../../authentication/domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../authentication/domain/auth_validators.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../../authentication/presentation/test_mode_banner.dart';
@@ -48,7 +48,7 @@ class _AddEmailScreenState extends ConsumerState<AddEmailScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.verifyEmailSent)));
       context.pop();
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -142,7 +142,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.passwordChanged)));
       context.pop();
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } finally {
       if (mounted) setState(() => _busy = false);

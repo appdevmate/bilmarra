@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../domain/trip_enums.dart';
+import '../domain/trip_action_failure.dart';
 import '../domain/trip_validator.dart';
 
 /// Maps trip enums to localized labels and icons.
@@ -51,6 +52,12 @@ extension TripValidationErrorMessage on TripValidationError {
     TripValidationError.categoryRequired => l10n.errorCategoryRequired,
     TripValidationError.departureRequired => l10n.errorDepartureRequired,
     TripValidationError.departureInPast => l10n.errorDepartureInPast,
+    TripValidationError.departureTooFar => l10n.errorDepartureTooFar(
+      TripLimits.maxDaysAhead,
+    ),
+    TripValidationError.tripTooLong => l10n.errorTripTooLong(
+      TripLimits.maxTripDays,
+    ),
     TripValidationError.returnRequired => l10n.errorReturnRequired,
     TripValidationError.returnBeforeDeparture =>
       l10n.errorReturnBeforeDeparture,
@@ -79,4 +86,49 @@ extension TripValidationErrorMessage on TripValidationError {
 /// between cities; international trips are off by feature flag.
 abstract final class TripCategoryValues {
   static const List<TripCategory> visible = TripCategory.values;
+}
+
+extension TripStatusLabel on TripStatus {
+  String label(AppLocalizations l10n) => switch (this) {
+    TripStatus.draft => l10n.tripStatusDraft,
+    TripStatus.published => l10n.tripStatusPublished,
+    TripStatus.active => l10n.tripStatusActive,
+    TripStatus.completed => l10n.tripStatusCompleted,
+    TripStatus.cancelled => l10n.tripStatusCancelled,
+    TripStatus.expired => l10n.tripStatusExpired,
+  };
+
+  IconData get icon => switch (this) {
+    TripStatus.draft => Icons.edit_note,
+    TripStatus.published => Icons.campaign_outlined,
+    TripStatus.active => Icons.directions_walk,
+    TripStatus.completed => Icons.check_circle_outline,
+    TripStatus.cancelled => Icons.cancel_outlined,
+    TripStatus.expired => Icons.history,
+  };
+
+  /// Still open: can be requested, edited or cancelled.
+  bool get isOpen => this == TripStatus.published || this == TripStatus.active;
+}
+
+extension TripActionFailureMessage on TripActionFailure {
+  String message(AppLocalizations l10n) => switch (code) {
+    TripActionFailureCode.phoneRequired => l10n.tripActionPhoneRequired,
+    TripActionFailureCode.openTripsLimit => l10n.tripActionOpenLimit(
+      TripLimits.maxOpenTrips,
+    ),
+    TripActionFailureCode.rateLimited => l10n.tripActionRateLimited,
+    TripActionFailureCode.notEditable => l10n.tripActionNotEditable,
+    TripActionFailureCode.hasCommitments => l10n.tripActionHasCommitments,
+    TripActionFailureCode.notAllowedNow => l10n.tripActionNotAllowedNow,
+    TripActionFailureCode.contactInfo => l10n.tripActionContactInfo,
+    TripActionFailureCode.placeNotFound => l10n.tripActionPlaceNotFound,
+    TripActionFailureCode.invalidInput => l10n.tripActionInvalid,
+    TripActionFailureCode.internationalDisabled => l10n.tripActionInternational,
+    TripActionFailureCode.notFound => l10n.tripActionNotFound,
+    TripActionFailureCode.suspended => l10n.tripActionSuspended,
+    TripActionFailureCode.signInRequired => l10n.tripActionSignIn,
+    TripActionFailureCode.network => l10n.tripActionNetwork,
+    TripActionFailureCode.unknown => l10n.tripActionUnknown,
+  };
 }

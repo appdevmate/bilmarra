@@ -18,6 +18,7 @@ abstract final class AppRoutes {
   static const String favorites = '/profile/favorites';
 
   static String tripDetails(String tripId) => '$trips/$tripId';
+  static String tripEdit(String tripId) => '$trips/$tripId/edit';
   static String traveler(String uid) => '$travelersBase/$uid';
 
   // Sign-in and account (Phase 2).
@@ -65,12 +66,18 @@ abstract final class AppRoutes {
   static final RegExp _travelerPath = RegExp(
     r'^/travelers/[A-Za-z0-9_-]{1,128}$',
   );
+  static final RegExp _tripEditPath = RegExp(
+    r'^/trips/[A-Za-z0-9_-]{1,128}/edit$',
+  );
 
   /// True when [path] needs a signed-in user with a profile. Matches route
   /// patterns too: traveler profiles are for signed-in users only (their
-  /// photos and details are not public). Trip details are public.
+  /// photos and details are not public), and so is editing a trip. Trip
+  /// details are public.
   static bool isProtected(String path) =>
-      protected.contains(path) || _travelerPath.hasMatch(path);
+      protected.contains(path) ||
+      _travelerPath.hasMatch(path) ||
+      _tripEditPath.hasMatch(path);
 
   /// Places a signed-in user may return to after signing in. Anything else
   /// in a `from` parameter is ignored (no open redirects).
@@ -121,6 +128,7 @@ abstract final class AppRoutes {
     final bool known =
         returnTargets.contains(uri.path) ||
         _tripPath.hasMatch(uri.path) ||
+        _tripEditPath.hasMatch(uri.path) ||
         _travelerPath.hasMatch(uri.path);
     if (!known) return null;
     return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;

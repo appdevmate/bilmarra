@@ -7,6 +7,8 @@ import '../../../../shared/utils/formatters.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../domain/traveler_summary.dart';
 import '../../domain/trip.dart';
+import '../../domain/trip_enums.dart';
+import '../trip_labels.dart';
 
 /// "Accepting requests" / "Full" / "Closed" (SPEC 22-F).
 class AvailabilityChip extends ConsumerWidget {
@@ -57,6 +59,62 @@ class AvailabilityChip extends ConsumerWidget {
           Flexible(
             child: Text(
               label,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: fg),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The status of one of your own trips (My trips, details). Published and
+/// active trips show [AvailabilityChip] elsewhere; this names the status.
+class TripStatusChip extends StatelessWidget {
+  const TripStatusChip({required this.status, this.dense = false, super.key});
+
+  final TripStatus status;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final (Color bg, Color fg) = switch (status) {
+      TripStatus.published => (
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
+      TripStatus.active => (
+        scheme.tertiaryContainer,
+        scheme.onTertiaryContainer,
+      ),
+      TripStatus.completed => (
+        scheme.secondaryContainer,
+        scheme.onSecondaryContainer,
+      ),
+      _ => (scheme.surfaceContainerHighest, scheme.onSurfaceVariant),
+    };
+    return Container(
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: dense ? 8 : 10,
+        vertical: dense ? 2 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(status.icon, size: 14, color: fg),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              status.label(l10n),
               style: Theme.of(context).textTheme.labelSmall
                   ?.copyWith(color: fg),
               maxLines: 1,

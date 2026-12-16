@@ -262,7 +262,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stepDestinationPlacesNote =>
-      'أماكن تجريبية. البحث في Google Places يجي لاحقًا.';
+      'اختر من قائمة الأماكن عندنا. بنضيف أماكن أكثر لاحقاً.';
 
   @override
   String get stepDestinationNoResults => 'ما لقينا أماكن.';
@@ -400,8 +400,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get publishSuccess =>
-      'تم نشر الرحلة. وضع تجريبي: محفوظة على الجهاز لين تسكّر التطبيق.';
+  String get publishSuccess => 'تم نشر الرحلة.';
 
   @override
   String get publishError => 'ما قدرنا ننشر الرحلة.';
@@ -1497,4 +1496,195 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placeNotAvailable => 'هذا المكان غير متاح.';
+
+  @override
+  String errorDepartureTooFar(int days) {
+    return 'اختر وقتاً خلال $days يوم من اليوم.';
+  }
+
+  @override
+  String errorTripTooLong(int days) {
+    return 'لازم يكون الرجوع خلال $days أيام من الانطلاق.';
+  }
+
+  @override
+  String get wizardEditTitle => 'تعديل الرحلة';
+
+  @override
+  String get wizardSaveChanges => 'حفظ التعديلات';
+
+  @override
+  String get tripUpdated => 'تم تحديث الرحلة.';
+
+  @override
+  String get draftResumeTitle => 'تكمّل رحلتك؟';
+
+  @override
+  String get draftResumeBody => 'عندك رحلة ما اكتملت محفوظة على هذا الجوال.';
+
+  @override
+  String get draftResumeContinue => 'أكمل';
+
+  @override
+  String get draftResumeStartOver => 'ابدأ من جديد';
+
+  @override
+  String get phoneNeededTitle => 'أضف رقم جوالك أولاً';
+
+  @override
+  String get phoneNeededBody =>
+      'عشان تنشر رحلة، حسابك يحتاج رقم جوال. ما أحد يشوفه إلا إذا اخترت تشاركه في محادثة طلب.';
+
+  @override
+  String get phoneNeededAction => 'أضف رقم الجوال';
+
+  @override
+  String get myTripsTitle => 'رحلاتي';
+
+  @override
+  String get myTripsOpen => 'رحلات مفتوحة';
+
+  @override
+  String get myTripsPast => 'رحلات سابقة';
+
+  @override
+  String get myTripsEmpty => 'ما نشرت أي رحلة للحين.';
+
+  @override
+  String myTripsOpenCount(int count, int max) {
+    return 'الرحلات المفتوحة: $count من $max';
+  }
+
+  @override
+  String get myTripsLoadFailed => 'ما قدرنا نحمّل رحلاتك.';
+
+  @override
+  String get tripStatusDraft => 'مسودة';
+
+  @override
+  String get tripStatusPublished => 'منشورة';
+
+  @override
+  String get tripStatusActive => 'في الطريق';
+
+  @override
+  String get tripStatusCompleted => 'تمّت';
+
+  @override
+  String get tripStatusCancelled => 'ملغاة';
+
+  @override
+  String get tripStatusExpired => 'انتهت';
+
+  @override
+  String get tripEdit => 'تعديل الرحلة';
+
+  @override
+  String get tripCancel => 'إلغاء الرحلة';
+
+  @override
+  String get tripCancelConfirmTitle => 'تلغي هذه الرحلة؟';
+
+  @override
+  String get tripCancelConfirmBody =>
+      'بتنشال من البحث، وما تقدر تتراجع عن الإلغاء.';
+
+  @override
+  String get tripCancelKeep => 'خلّ الرحلة';
+
+  @override
+  String get tripCancelled => 'تم إلغاء الرحلة.';
+
+  @override
+  String get tripMarkDone => 'تحديد كمكتملة';
+
+  @override
+  String get tripMarkDoneConfirmTitle => 'تحدد الرحلة كمكتملة؟';
+
+  @override
+  String get tripMarkDoneConfirmBody => 'بتنشال من البحث.';
+
+  @override
+  String get tripMarkedDone => 'تم تحديد الرحلة كمكتملة.';
+
+  @override
+  String get tripActionPhoneRequired => 'أضف رقم جوال لحسابك أولاً.';
+
+  @override
+  String tripActionOpenLimit(int max) {
+    return 'عندك $max رحلات مفتوحة. ألغِ رحلة أو أنهِها أولاً.';
+  }
+
+  @override
+  String get tripActionRateLimited =>
+      'محاولات كثيرة. انتظر شوي وحاول مرة ثانية.';
+
+  @override
+  String get tripActionNotEditable => 'ما يمكن تعديل هذه الرحلة الحين.';
+
+  @override
+  String get tripActionHasCommitments =>
+      'هذه الرحلة فيها طلبات مقبولة، فما يمكن تعديلها.';
+
+  @override
+  String get tripActionNotAllowedNow => 'ما يمكن تنفيذ هذا على الرحلة الحين.';
+
+  @override
+  String get tripActionContactInfo =>
+      'الملاحظات ما تقبل أرقام جوال أو إيميلات أو روابط أو حسابات تواصل.';
+
+  @override
+  String get tripActionPlaceNotFound =>
+      'هذا المكان ما عاد في القائمة. اختر مكاناً ثانياً.';
+
+  @override
+  String get tripActionInvalid => 'بعض التفاصيل غير صحيحة. راجعها لو سمحت.';
+
+  @override
+  String get tripActionInternational => 'الرحلات خارج قطر غير متاحة للحين.';
+
+  @override
+  String get tripActionNotFound => 'ما لقينا الرحلة.';
+
+  @override
+  String get tripActionSuspended => 'حسابك موقوف.';
+
+  @override
+  String get tripActionSignIn => 'سجّل دخولك مرة ثانية لو سمحت.';
+
+  @override
+  String get tripActionNetwork =>
+      'ما في اتصال. تأكد من الإنترنت وحاول مرة ثانية.';
+
+  @override
+  String get tripActionUnknown => 'صار خطأ. حاول مرة ثانية.';
+
+  @override
+  String get accountGoneSignedOut => 'تم تسجيل خروجك لأن حسابك ما عاد متاحاً.';
+
+  @override
+  String mapGroupTrips(int count) {
+    return 'رحلات هنا: $count';
+  }
+
+  @override
+  String get mapGroupHint => 'كبّر الخريطة أو اختر رحلة.';
+
+  @override
+  String get draftSaveForLater => 'احفظها لوقت لاحق';
+
+  @override
+  String get reviewChange => 'تغيير';
+
+  @override
+  String get editDiscardTitle => 'تطلع بدون حفظ؟';
+
+  @override
+  String get editDiscardBody => 'بتضيع تعديلاتك.';
+
+  @override
+  String get editNotPossible => 'ما يمكن تعديل هذه الرحلة الحين.';
+
+  @override
+  String get backToTrip => 'الرجوع للرحلة';
 }

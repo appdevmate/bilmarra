@@ -52,13 +52,18 @@ class FavoritesScreen extends ConsumerWidget {
   }
 }
 
-class _Travelers extends StatelessWidget {
+class _Travelers extends ConsumerWidget {
   const _Travelers({required this.ids});
 
   final List<String> ids;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // BLM-T-0040: seeded travelers are sample data, so say so.
+    final bool anySample = ids.any(
+      (String id) =>
+          ref.watch(travelerProfileProvider(id)).value?.isSample ?? false,
+    );
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (ids.isEmpty) {
       return EmptyView(
@@ -68,7 +73,10 @@ class _Travelers extends StatelessWidget {
       );
     }
     return ListView(
-      children: <Widget>[for (final String id in ids) _TravelerTile(uid: id)],
+      children: <Widget>[
+        if (anySample) const _SampleBanner(),
+        for (final String id in ids) _TravelerTile(uid: id),
+      ],
     );
   }
 }
@@ -125,6 +133,8 @@ class _Destinations extends ConsumerWidget {
     return switch (ref.watch(placesProvider)) {
       AsyncData(:final List<Place> value) => ListView(
         children: <Widget>[
+          if (value.any((Place p) => p.isSample && ids.contains(p.id)))
+            const _SampleBanner(),
           for (final Place p in value.where((Place p) => ids.contains(p.id)))
             ListTile(
               leading: Icon(p.category.icon),
@@ -161,4 +171,14 @@ class _Destinations extends ConsumerWidget {
       _ => const LoadingView(),
     };
   }
+}
+
+class _SampleBanner extends StatelessWidget {
+  const _SampleBanner();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsetsDirectional.fromSTEB(16, 12, 16, 4),
+    child: SampleDataBanner(),
+  );
 }

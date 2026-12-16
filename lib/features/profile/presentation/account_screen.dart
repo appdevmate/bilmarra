@@ -7,7 +7,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../authentication/application/auth_providers.dart';
 import '../../authentication/data/auth_repository.dart';
-import '../../authentication/domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../authentication/domain/auth_user.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../../verification/presentation/verification_status_card.dart';
@@ -171,9 +171,9 @@ Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
     closeProgress();
     router.go(AppRoutes.home);
     messenger.showSnackBar(SnackBar(content: Text(l10n.deleteAccountDone)));
-  } on AuthFailure catch (e) {
+  } on AppFailure catch (e) {
     closeProgress();
-    if (e.code == AuthFailureCode.requiresRecentSignIn) {
+    if (e.code == AppFailureCode.requiresRecentSignIn) {
       if (!context.mounted) {
         return;
       }

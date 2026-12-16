@@ -20,8 +20,10 @@ enum TripValidationError {
   categoryRequired,
   departureRequired,
   departureInPast,
+  departureTooFar,
   returnRequired,
   returnBeforeDeparture,
+  tripTooLong,
   startAreaRequired,
   deliveryRequired,
   maxRequestsOutOfRange,
@@ -31,10 +33,9 @@ enum TripValidationError {
   notesTooLong,
 }
 
-/// Input limits for the trip form.
-///
-/// Proposal (owner to confirm): these are sanity limits for form input,
-/// not business rules. The backend re-checks them from Phase 4.
+/// Input limits for the trip form. Owner decision D1 (16 Dec 2026): a
+/// business rule. The backend checks the same values (functions/src/config.ts
+/// TRIP_LIMITS); keep the two in sync.
 abstract final class TripLimits {
   static const int minRequests = 1;
   static const int maxRequests = 10;
@@ -43,6 +44,13 @@ abstract final class TripLimits {
   static const int minFeeQar = 0;
   static const int maxFeeQar = 1000;
   static const int maxNotesLength = 300;
+  static const int maxOpenTrips = 5;
+
+  /// Departure at most this many days ahead.
+  static const int maxDaysAhead = 30;
+
+  /// Return at most this many days after departure.
+  static const int maxTripDays = 7;
 }
 
 /// Pure validation for the trip wizard. No Flutter imports: unit tested.
@@ -72,6 +80,10 @@ class TripValidator {
         }
         return <TripValidationError>[
           if (!dep.isAfter(now)) TripValidationError.departureInPast,
+          if (dep.isAfter(
+            now.add(const Duration(days: TripLimits.maxDaysAhead)),
+          ))
+            TripValidationError.departureTooFar,
         ];
       case TripWizardStep.expectedReturn:
         final DateTime? ret = draft.expectedReturnAt;
@@ -82,6 +94,11 @@ class TripValidator {
         return <TripValidationError>[
           if (dep != null && !ret.isAfter(dep))
             TripValidationError.returnBeforeDeparture,
+          if (dep != null &&
+              ret.isAfter(
+                dep.add(const Duration(days: TripLimits.maxTripDays)),
+              ))
+            TripValidationError.tripTooLong,
         ];
       case TripWizardStep.startArea:
         return <TripValidationError>[

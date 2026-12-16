@@ -15,6 +15,7 @@ class PublicProfile {
     this.ratingCount = 0,
     this.completedOrders = 0,
     this.isSuspended = false,
+    this.isSample = false,
   });
 
   final String uid;
@@ -28,6 +29,9 @@ class PublicProfile {
   final int completedOrders;
   final bool isSuspended;
 
+  /// Seeded test traveler (emulator). The UI shows the "Sample data" banner.
+  final bool isSample;
+
   static PublicProfile fromJson(String uid, Map<String, Object?> json) =>
       PublicProfile(
         uid: uid,
@@ -40,6 +44,7 @@ class PublicProfile {
         ratingCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
         completedOrders: (json['completedOrders'] as num?)?.toInt() ?? 0,
         isSuspended: json['isSuspended'] == true,
+        isSample: json['isSample'] == true,
       );
 }
 

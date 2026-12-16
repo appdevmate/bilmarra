@@ -9,7 +9,9 @@ import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/features/onboarding/presentation/splash_screen.dart';
 import 'package:bilmarra/features/favorites/application/favorites_providers.dart';
 import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
 import 'package:bilmarra/features/trips/data/trip_repository.dart';
+import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/shared/utils/formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,9 +40,20 @@ extension TestUserCopy on AuthUser {
   );
 }
 
+/// [kTestUser] with a phone number on the account (needed to post a trip,
+/// Phase 2 decision D3).
+const AuthUser kTestUserWithPhone = AuthUser(
+  uid: 'test-user',
+  email: 'sara@example.com',
+  emailVerified: true,
+  phoneNumber: '+97455512345',
+  providerIds: <String>{'password', 'phone'},
+);
+
 /// Fake services with [kTestUser] signed in and a completed profile.
 ({FakeAuthRepository auth, FakeProfileRepository profiles}) signedInFakes({
   int level = 0,
+  bool withPhone = false,
 }) {
   final FakeProfileRepository profiles = FakeProfileRepository(
     profiles: <String, PublicProfile>{
@@ -52,7 +65,12 @@ extension TestUserCopy on AuthUser {
       ),
     },
   )..currentUid = kTestUser.uid;
-  return (auth: FakeAuthRepository(signedIn: kTestUser), profiles: profiles);
+  return (
+    auth: FakeAuthRepository(
+      signedIn: withPhone ? kTestUserWithPhone : kTestUser,
+    ),
+    profiles: profiles,
+  );
 }
 
 /// Fixed "now" for stable tests: Monday 14 Dec 2026, 10:00.
@@ -68,6 +86,7 @@ Future<void> pumpBilmarraApp(
   bool onboardingSeen = true,
   String? themeMode,
   TripRepository? repository,
+  MyTripsRepository? myTrips,
   FakeAuthRepository? auth,
   FakeProfileRepository? profiles,
   FakeSavedLocationRepository? savedLocations,
@@ -76,10 +95,11 @@ Future<void> pumpBilmarraApp(
   Map<String, Object> prefs = const <String, Object>{},
   Size size = const Size(1170, 2532),
   bool signedIn = false,
+  bool withPhone = false,
 }) async {
   if (signedIn && auth == null) {
     final ({FakeAuthRepository auth, FakeProfileRepository profiles}) fakes =
-        signedInFakes();
+        signedInFakes(withPhone: withPhone);
     auth = fakes.auth;
     profiles ??= fakes.profiles;
   }
@@ -95,14 +115,23 @@ Future<void> pumpBilmarraApp(
     ...prefs,
   });
   final SharedPreferences sharedPrefs = await SharedPreferences.getInstance();
+  final TripRepository trips =
+      repository ?? SampleTripRepository(clock: () => kTestNow);
+  final MyTripsRepository mine =
+      myTrips ??
+      (trips is SampleTripRepository
+          ? SampleMyTripsRepository(trips, clock: () => kTestNow)
+          : SampleMyTripsRepository(
+              SampleTripRepository(clock: () => kTestNow, trips: <Trip>[]),
+              clock: () => kTestNow,
+            ));
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPrefs),
         clockProvider.overrideWithValue(() => kTestNow),
-        tripRepositoryProvider.overrideWithValue(
-          repository ?? SampleTripRepository(clock: () => kTestNow),
-        ),
+        tripRepositoryProvider.overrideWithValue(trips),
+        myTripsRepositoryProvider.overrideWithValue(mine),
         favoritesRepositoryProvider.overrideWithValue(
           favorites ?? FakeFavoritesRepository(),
         ),

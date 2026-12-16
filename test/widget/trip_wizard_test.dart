@@ -1,14 +1,26 @@
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
-import 'package:bilmarra/features/trips/presentation/trips_screen.dart';
-import 'package:bilmarra/features/trips/presentation/widgets/trip_card.dart';
+import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+import 'package:bilmarra/features/trips/presentation/details/trip_details_screen.dart';
 import 'package:bilmarra/features/trips/presentation/wizard/trip_wizard_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/test_app.dart';
 
-Future<void> openWizard(WidgetTester tester, {String localeCode = 'en'}) async {
-  await pumpBilmarraApp(tester, localeCode: localeCode, signedIn: true);
+Future<void> openWizard(
+  WidgetTester tester, {
+  String localeCode = 'en',
+  Map<String, Object> prefs = const <String, Object>{},
+  SampleTripRepository? repository,
+}) async {
+  await pumpBilmarraApp(
+    tester,
+    localeCode: localeCode,
+    signedIn: true,
+    withPhone: true,
+    prefs: prefs,
+    repository: repository,
+  );
   await passSplash(tester);
   await tester.tap(find.byType(FloatingActionButton));
   await tester.pumpAndSettle();
@@ -115,18 +127,14 @@ void main() {
     await tester.tap(find.text('Publish trip'));
     await tester.pumpAndSettle();
 
+    // Phase 4: the new trip's page opens, with the owner's actions.
     expect(find.byType(TripWizardScreen), findsNothing);
-    expect(find.byType(TripsScreen), findsOneWidget);
-    // Newest first: the user's trip is at the top, shown as "You".
-    final Finder firstCard = find.byType(TripCard).first;
-    expect(
-      find.descendant(of: firstCard, matching: find.text('You')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: firstCard, matching: find.text('Villaggio Mall')),
-      findsOneWidget,
-    );
+    expect(find.byType(TripDetailsScreen), findsOneWidget);
+    expect(find.text('Trip published.'), findsOneWidget);
+    expect(find.text('Villaggio Mall'), findsWidgets);
+    expect(find.text('Edit trip'), findsOneWidget);
+    expect(find.text('Cancel trip'), findsOneWidget);
+    expect(find.text('Ask Them to Bring It'), findsNothing);
   });
 
   testWidgets('wizard works in Arabic (RTL)', (WidgetTester tester) async {

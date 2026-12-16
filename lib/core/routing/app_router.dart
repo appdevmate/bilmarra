@@ -172,6 +172,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, GoRouterState state) => TripDetailsScreen(
                       tripId: state.pathParameters['tripId']!,
                     ),
+                    routes: <RouteBase>[
+                      // Edit one of your own trips (Phase 4). Signed-in
+                      // users only (AppRoutes.isProtected); the screen
+                      // checks the owner and sends anyone else back.
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: rootKey,
+                        pageBuilder: (_, GoRouterState state) =>
+                            MaterialPage<void>(
+                              fullscreenDialog: true,
+                              child: TripWizardScreen(
+                                editTripId: state.pathParameters['tripId'],
+                              ),
+                            ),
+                      ),
+                    ],
                   ),
                 ],
               ),

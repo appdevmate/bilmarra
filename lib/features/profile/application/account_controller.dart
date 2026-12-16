@@ -31,7 +31,7 @@ class AccountController {
 
   /// Deletes the account on the backend, clears this user's device data
   /// (view mode) and signs out. Language and theme are device settings and
-  /// stay. Throws AuthFailure (for example "sign in again first").
+  /// stay. Throws AppFailure (for example "sign in again first").
   Future<void> deleteAccount() async {
     final AccountDeletionInProgress flag = _ref.read(
       accountDeletionInProgressProvider.notifier,

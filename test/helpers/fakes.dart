@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:bilmarra/features/authentication/data/auth_repository.dart';
-import 'package:bilmarra/features/authentication/domain/auth_failure.dart';
+import 'package:bilmarra/core/errors/app_failure.dart';
 import 'package:bilmarra/features/authentication/domain/auth_user.dart';
 import 'package:bilmarra/features/authentication/domain/phone_verification.dart';
 import 'package:bilmarra/features/profile/data/profile_repository.dart';
@@ -45,7 +45,7 @@ class FakeAuthRepository implements AuthRepository {
   final List<String> calls = <String>[];
 
   /// The next call throws this failure, once.
-  AuthFailure? failNext;
+  AppFailure? failNext;
 
   /// Emulator phone code accepted by [confirmPhoneCode].
   static const String testCode = '123456';
@@ -56,7 +56,7 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   void _maybeFail() {
-    final AuthFailure? f = failNext;
+    final AppFailure? f = failNext;
     if (f != null) {
       failNext = null;
       throw f;
@@ -69,6 +69,15 @@ class FakeAuthRepository implements AuthRepository {
   @override
   AuthUser? get currentUser => _user;
 
+  /// What [checkAccount] answers (BLM-T-0045 tests).
+  AccountCheck accountCheck = AccountCheck.ok;
+
+  @override
+  Future<AccountCheck> checkAccount() async {
+    calls.add('checkAccount');
+    return _user == null ? AccountCheck.ok : accountCheck;
+  }
+
   @override
   Future<void> signInWithEmail({
     required String email,
@@ -77,7 +86,7 @@ class FakeAuthRepository implements AuthRepository {
     calls.add('signInWithEmail');
     _maybeFail();
     if (passwords[email.trim()] != password) {
-      throw const AuthFailure(AuthFailureCode.invalidCredentials);
+      throw const AppFailure(AppFailureCode.invalidCredentials);
     }
     emit(
       AuthUser(
@@ -96,7 +105,7 @@ class FakeAuthRepository implements AuthRepository {
     calls.add('signUpWithEmail');
     _maybeFail();
     if (passwords.containsKey(email.trim())) {
-      throw const AuthFailure(AuthFailureCode.emailInUse);
+      throw const AppFailure(AppFailureCode.emailInUse);
     }
     passwords[email.trim()] = password;
     emit(
@@ -160,7 +169,7 @@ class FakeAuthRepository implements AuthRepository {
     calls.add('confirmPhoneCode:$smsCode');
     _maybeFail();
     if (smsCode != testCode) {
-      throw const AuthFailure(AuthFailureCode.invalidCode);
+      throw const AppFailure(AppFailureCode.invalidCode);
     }
     final String phone = verificationId.substring(4);
     final AuthUser? u = _user;
@@ -185,7 +194,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signInWithProvider(SocialProvider provider) async {
     calls.add('signInWithProvider:${provider.name}');
     _maybeFail();
-    throw const AuthFailure(AuthFailureCode.notAvailable);
+    throw const AppFailure(AppFailureCode.notAvailable);
   }
 
   @override
@@ -259,10 +268,16 @@ class FakeProfileRepository implements ProfileRepository {
   /// Level returned by createProfile / refreshVerification.
   int level = 0;
 
-  AuthFailure? failNext;
+  AppFailure? failNext;
   NewProfile? lastCreated;
 
   PublicProfile? profileOf(String uid) => _public[uid];
+
+  /// Adds another user's public profile (for example a sample traveler).
+  void putPublicProfile(PublicProfile profile) {
+    _public[profile.uid] = profile;
+    _changes.add(null);
+  }
 
   /// Adds another user's public profile (for traveler pages).
   void addPublic({
@@ -284,7 +299,7 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   void _maybeFail() {
-    final AuthFailure? f = failNext;
+    final AppFailure? f = failNext;
     if (f != null) {
       failNext = null;
       throw f;
@@ -311,13 +326,13 @@ class FakeProfileRepository implements ProfileRepository {
     _maybeFail();
     final String uid = currentUid!;
     if (_public.containsKey(uid)) {
-      throw const AuthFailure(AuthFailureCode.profileExists);
+      throw const AppFailure(AppFailureCode.profileExists);
     }
     // Same checks as the backend (invalid-argument maps to "unknown").
     if (!profile.ageConfirmed18 ||
         ProfileValidators.displayName(profile.displayName) != null ||
         ProfileValidators.bio(profile.bio) != null) {
-      throw const AuthFailure(AuthFailureCode.unknown, 'invalid-argument');
+      throw const AppFailure(AppFailureCode.unknown, 'invalid-argument');
     }
     lastCreated = profile;
     _public[uid] = PublicProfile(

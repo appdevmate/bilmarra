@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../authentication/domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/qatar_area.dart';
 import '../domain/saved_location.dart';
 
@@ -59,17 +59,17 @@ class FirestoreSavedLocationRepository implements SavedLocationRepository {
       return await action();
     } on FirebaseException catch (e) {
       _logFailure(e);
-      throw AuthFailure(
+      throw AppFailure(
         e.code == 'unavailable'
-            ? AuthFailureCode.network
-            : AuthFailureCode.unknown,
+            ? AppFailureCode.network
+            : AppFailureCode.unknown,
         e.code,
       );
     } on SavedLocationLimitReached {
       rethrow;
     } on Exception catch (e) {
       _logFailure(e);
-      throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
+      throw AppFailure(AppFailureCode.unknown, e.runtimeType.toString());
     }
   }
 

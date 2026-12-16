@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/auth_providers.dart';
-import '../domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/auth_validators.dart';
 import 'auth_messages.dart';
 import 'test_mode_banner.dart';
@@ -42,10 +42,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     try {
       await ref.read(authRepositoryProvider).sendPasswordReset(_email.text);
       if (mounted) setState(() => _sent = true);
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (!mounted) return;
       // Unknown email: show the same success message (no account guessing).
-      if (e.code == AuthFailureCode.invalidCredentials) {
+      if (e.code == AppFailureCode.invalidCredentials) {
         setState(() => _sent = true);
       } else {
         setState(() => _error = l10n.authFailure(e.code));

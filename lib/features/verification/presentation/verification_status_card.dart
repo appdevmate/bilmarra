@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
-import '../../authentication/domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../authentication/domain/auth_user.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../../profile/application/profile_providers.dart';
@@ -45,7 +45,7 @@ class _VerificationStatusCardState
           ),
         ),
       );
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.authFailure(e.code))));
     } finally {
       if (mounted) setState(() => _busy = false);

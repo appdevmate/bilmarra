@@ -6,7 +6,7 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../authentication/domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../application/profile_providers.dart';
 import '../domain/policy.dart';
@@ -70,9 +70,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
             ),
           );
       // The profile stream updates and the router moves on.
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (!mounted) return;
-      if (e.code == AuthFailureCode.policyOutdated) {
+      if (e.code == AppFailureCode.policyOutdated) {
         ref.invalidate(policyVersionsProvider);
         setState(() => _policies = false);
       }

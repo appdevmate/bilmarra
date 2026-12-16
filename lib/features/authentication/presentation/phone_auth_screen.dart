@@ -11,7 +11,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../profile/application/account_controller.dart';
 import '../application/auth_providers.dart';
 import '../data/auth_repository.dart';
-import '../domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/auth_user.dart';
 import '../domain/auth_validators.dart';
 import '../domain/phone_verification.dart';
@@ -72,7 +72,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
     });
     try {
       await action(ref.read(authRepositoryProvider));
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } finally {
       if (mounted) setState(() => _busy = false);

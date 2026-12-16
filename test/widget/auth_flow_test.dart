@@ -1,4 +1,4 @@
-import 'package:bilmarra/features/authentication/domain/auth_failure.dart';
+import 'package:bilmarra/core/errors/app_failure.dart';
 import 'package:bilmarra/features/authentication/presentation/phone_auth_screen.dart';
 import 'package:bilmarra/features/authentication/presentation/sign_in_screen.dart';
 import 'package:bilmarra/features/authentication/presentation/verify_email_screen.dart';
@@ -216,7 +216,7 @@ void main() {
   ) async {
     final FakeProfileRepository profiles = FakeProfileRepository()
       ..currentUid = 'uid-+97455512345'
-      ..failNext = const AuthFailure(AuthFailureCode.policyOutdated);
+      ..failNext = const AppFailure(AppFailureCode.policyOutdated);
     await pumpBilmarraApp(
       tester,
       auth: FakeAuthRepository(signedIn: kTestUser.copyNoProfile()),

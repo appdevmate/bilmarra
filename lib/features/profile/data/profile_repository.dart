@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
-import '../../authentication/domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/policy.dart';
 import '../domain/qatar_area.dart';
 import '../domain/user_profile.dart';
@@ -72,17 +72,17 @@ class FirebaseProfileRepository implements ProfileRepository {
       throw mapFunctionsError(e);
     } on FirebaseException catch (e) {
       _logFailure(e);
-      throw AuthFailure(
+      throw AppFailure(
         e.code == 'unavailable'
-            ? AuthFailureCode.network
-            : AuthFailureCode.unknown,
+            ? AppFailureCode.network
+            : AppFailureCode.unknown,
         '${e.plugin}/${e.code}',
       );
-    } on AuthFailure {
+    } on AppFailure {
       rethrow;
     } on Exception catch (e) {
       _logFailure(e);
-      throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
+      throw AppFailure(AppFailureCode.unknown, e.runtimeType.toString());
     }
   }
 

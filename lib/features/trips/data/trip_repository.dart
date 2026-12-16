@@ -1,16 +1,14 @@
 import '../domain/place.dart';
 import '../domain/trip.dart';
-import '../domain/trip_draft.dart';
 import '../domain/trip_query.dart';
 
-/// Reads trips and places (Phase 3) and publishes trips.
+/// Reads trips and places for discovery (Phase 3).
 ///
 /// - [FirestoreTripRepository]: trips and places from Firestore (the
 ///   emulator with seeded SAMPLE data until a real project is approved).
 /// - [SampleTripRepository]: in memory, for widget tests.
 ///
-/// [publish] stays an in-memory MOCK until Phase 4 adds the callable
-/// function, so the app never writes trip status itself.
+/// Publishing and the user's own trips live in MyTripsRepository (Phase 4).
 abstract interface class TripRepository {
   /// Firestore rules allow at most 20 trips per list query.
   static const int pageSize = 20;
@@ -44,6 +42,4 @@ abstract interface class TripRepository {
   Future<List<Place>> fetchPlaces();
 
   Future<List<Area>> fetchAreas();
-
-  Future<Trip> publish(TripDraft draft);
 }

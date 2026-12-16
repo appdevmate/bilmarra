@@ -168,7 +168,7 @@
   "wizardClose": "Close",
   "stepDestinationTitle": "Where are you going?",
   "stepDestinationSearchHint": "Search a place",
-  "stepDestinationPlacesNote": "Sample places. Google Places search comes later.",
+  "stepDestinationPlacesNote": "Choose from our list of places. More places come later.",
   "stepDestinationNoResults": "No places found.",
   "stepCategoryTitle": "What kind of place is it?",
   "stepDepartureTitle": "When do you leave?",
@@ -223,7 +223,7 @@
       }
     }
   },
-  "publishSuccess": "Trip published. Sample mode: saved on this device only until you close the app.",
+  "publishSuccess": "Trip published.",
   "publishError": "Could not publish the trip.",
   "errorDestinationRequired": "Choose a destination.",
   "errorCategoryRequired": "Choose a category.",
@@ -770,5 +770,101 @@
   "unsaveAction": "Remove from saved",
   "placesLoadFailed": "Could not load places.",
   "refreshFailed": "Could not refresh. Showing the last list.",
-  "placeNotAvailable": "This place is not available."
+  "placeNotAvailable": "This place is not available.",
+  "errorDepartureTooFar": "Choose a time within the next {days} days.",
+  "@errorDepartureTooFar": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "errorTripTooLong": "The return must be within {days} days of leaving.",
+  "@errorTripTooLong": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "wizardEditTitle": "Edit trip",
+  "wizardSaveChanges": "Save changes",
+  "tripUpdated": "Trip updated.",
+  "draftResumeTitle": "Continue your trip?",
+  "draftResumeBody": "You have an unfinished trip saved on this phone.",
+  "draftResumeContinue": "Continue",
+  "draftResumeStartOver": "Start again",
+  "phoneNeededTitle": "Add your phone number first",
+  "phoneNeededBody": "To post a trip, your account needs a phone number. Nobody sees it unless you choose to share it in an order chat.",
+  "phoneNeededAction": "Add phone number",
+  "myTripsTitle": "My trips",
+  "myTripsOpen": "Open trips",
+  "myTripsPast": "Past trips",
+  "myTripsEmpty": "You have not posted a trip yet.",
+  "myTripsOpenCount": "Open trips: {count} of {max}",
+  "@myTripsOpenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "myTripsLoadFailed": "Could not load your trips.",
+  "tripStatusDraft": "Draft",
+  "tripStatusPublished": "Published",
+  "tripStatusActive": "On the way",
+  "tripStatusCompleted": "Done",
+  "tripStatusCancelled": "Cancelled",
+  "tripStatusExpired": "Ended",
+  "tripEdit": "Edit trip",
+  "tripCancel": "Cancel trip",
+  "tripCancelConfirmTitle": "Cancel this trip?",
+  "tripCancelConfirmBody": "It will be removed from search. You cannot undo this.",
+  "tripCancelKeep": "Keep trip",
+  "tripCancelled": "Trip cancelled.",
+  "tripMarkDone": "Mark as done",
+  "tripMarkDoneConfirmTitle": "Mark this trip as done?",
+  "tripMarkDoneConfirmBody": "It will be removed from search.",
+  "tripMarkedDone": "Trip marked as done.",
+  "tripActionPhoneRequired": "Add a phone number to your account first.",
+  "tripActionOpenLimit": "You already have {max} open trips. Cancel or finish one first.",
+  "@tripActionOpenLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "tripActionRateLimited": "Too many tries. Please wait a while and try again.",
+  "tripActionNotEditable": "This trip can no longer be changed.",
+  "tripActionHasCommitments": "This trip has accepted requests, so it cannot be changed.",
+  "tripActionNotAllowedNow": "This cannot be done for this trip right now.",
+  "tripActionContactInfo": "Notes cannot include phone numbers, emails, links or social media names.",
+  "tripActionPlaceNotFound": "This place is no longer in the list. Choose another place.",
+  "tripActionInvalid": "Some details are not valid. Please check them.",
+  "tripActionInternational": "Trips outside Qatar are not available yet.",
+  "tripActionNotFound": "Trip not found.",
+  "tripActionSuspended": "Your account is suspended.",
+  "tripActionSignIn": "Please sign in again.",
+  "tripActionNetwork": "No connection. Check your internet and try again.",
+  "tripActionUnknown": "Something went wrong. Please try again.",
+  "accountGoneSignedOut": "You were signed out because your account is no longer available.",
+  "mapGroupTrips": "Trips here: {count}",
+  "@mapGroupTrips": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapGroupHint": "Zoom in or choose a trip.",
+  "draftSaveForLater": "Save for later",
+  "reviewChange": "Change",
+  "editDiscardTitle": "Leave without saving?",
+  "editDiscardBody": "Your changes will be lost.",
+  "editNotPossible": "This trip can no longer be edited.",
+  "backToTrip": "Back to the trip"
 }

@@ -9,7 +9,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../profile/application/account_controller.dart';
 import '../application/auth_providers.dart';
-import '../domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/auth_user.dart';
 import 'auth_messages.dart';
 import 'test_mode_banner.dart';
@@ -89,7 +89,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     });
     try {
       await action();
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) {
         setState(() {
           _message = l10n.authFailure(e.code);

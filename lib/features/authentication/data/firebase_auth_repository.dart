@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart' hide PhoneCodeSent;
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/auth_user.dart';
 import '../domain/phone_verification.dart';
 import 'auth_repository.dart';
@@ -48,7 +48,7 @@ class FirebaseAuthRepository implements AuthRepository {
   User get _user {
     final User? user = _auth.currentUser;
     if (user == null) {
-      throw const AuthFailure(AuthFailureCode.requiresRecentSignIn);
+      throw const AppFailure(AppFailureCode.requiresRecentSignIn);
     }
     return user;
   }
@@ -59,22 +59,22 @@ class FirebaseAuthRepository implements AuthRepository {
     } on FirebaseAuthException catch (e) {
       _logFailure(e);
       throw mapFirebaseAuthError(e.code);
-    } on AuthFailure {
+    } on AppFailure {
       rethrow;
     } on GoogleSignInException catch (e) {
       _logFailure(e);
-      throw AuthFailure(
+      throw AppFailure(
         e.code == GoogleSignInExceptionCode.canceled
-            ? AuthFailureCode.cancelled
-            : AuthFailureCode.unknown,
+            ? AppFailureCode.cancelled
+            : AppFailureCode.unknown,
         e.code.name,
       );
     } on TimeoutException {
-      throw const AuthFailure(AuthFailureCode.network, 'timeout');
+      throw const AppFailure(AppFailureCode.network, 'timeout');
     } on Exception catch (e) {
       _logFailure(e);
       // Never let a platform error escape as something screens cannot show.
-      throw AuthFailure(AuthFailureCode.unknown, e.runtimeType.toString());
+      throw AppFailure(AppFailureCode.unknown, e.runtimeType.toString());
     }
   }
 
@@ -118,6 +118,25 @@ class FirebaseAuthRepository implements AuthRepository {
       _guard(() => _user.sendEmailVerification());
 
   @override
+  Future<AccountCheck> checkAccount() async {
+    final User? user = _auth.currentUser;
+    if (user == null) return AccountCheck.ok;
+    try {
+      await user.reload();
+      await user.getIdToken(true);
+      return AccountCheck.ok;
+    } on FirebaseAuthException catch (e) {
+      _logFailure(e);
+      return isAccountGoneError(e.code, e.message)
+          ? AccountCheck.gone
+          : AccountCheck.unknown;
+    } on Exception catch (e) {
+      _logFailure(e);
+      return AccountCheck.unknown;
+    }
+  }
+
+  @override
   Future<void> reloadUser() => _guard(() async {
     await _user.reload();
     // reload() does not always emit on userChanges(); force a token refresh.
@@ -137,12 +156,9 @@ class FirebaseAuthRepository implements AuthRepository {
       done.completeError(
         error is FirebaseAuthException
             ? mapFirebaseAuthError(error.code)
-            : error is AuthFailure
+            : error is AppFailure
             ? error
-            : AuthFailure(
-                AuthFailureCode.unknown,
-                error.runtimeType.toString(),
-              ),
+            : AppFailure(AppFailureCode.unknown, error.runtimeType.toString()),
       );
     }
 
@@ -219,8 +235,8 @@ class FirebaseAuthRepository implements AuthRepository {
         );
       case SocialProvider.google:
         if (_googleServerClientId.isEmpty) {
-          throw const AuthFailure(
-            AuthFailureCode.notAvailable,
+          throw const AppFailure(
+            AppFailureCode.notAvailable,
             'google-not-configured',
           );
         }
@@ -229,7 +245,7 @@ class FirebaseAuthRepository implements AuthRepository {
         final GoogleSignInAccount account = await google.authenticate();
         final String? idToken = account.authentication.idToken;
         if (idToken == null) {
-          throw const AuthFailure(AuthFailureCode.unknown, 'no-id-token');
+          throw const AppFailure(AppFailureCode.unknown, 'no-id-token');
         }
         await _auth.signInWithCredential(
           GoogleAuthProvider.credential(idToken: idToken),
@@ -243,10 +259,7 @@ class FirebaseAuthRepository implements AuthRepository {
     required String email,
   }) => _guard(() async {
     if (!usesTestAccounts) {
-      throw const AuthFailure(
-        AuthFailureCode.notAvailable,
-        'test-accounts-off',
-      );
+      throw const AppFailure(AppFailureCode.notAvailable, 'test-accounts-off');
     }
     // The Auth emulator accepts unsigned ID tokens: a JSON object with the
     // identity claims. This never reaches a real project (see
@@ -291,7 +304,7 @@ class FirebaseAuthRepository implements AuthRepository {
     final User user = _user;
     final String? email = user.email;
     if (email == null) {
-      throw const AuthFailure(AuthFailureCode.notAvailable, 'no-email');
+      throw const AppFailure(AppFailureCode.notAvailable, 'no-email');
     }
     await user.reauthenticateWithCredential(
       EmailAuthProvider.credential(email: email, password: currentPassword),
@@ -321,34 +334,34 @@ class FirebaseAuthRepository implements AuthRepository {
   });
 }
 
-/// Maps Firebase Auth error codes to [AuthFailure]. Public for tests.
-AuthFailure mapFirebaseAuthError(String code) {
-  final AuthFailureCode mapped = switch (code) {
+/// Maps Firebase Auth error codes to [AppFailure]. Public for tests.
+AppFailure mapFirebaseAuthError(String code) {
+  final AppFailureCode mapped = switch (code) {
     'user-not-found' ||
     'wrong-password' ||
     'invalid-credential' ||
     'invalid-login-credentials' ||
-    'user-disabled' => AuthFailureCode.invalidCredentials,
-    'email-already-in-use' => AuthFailureCode.emailInUse,
+    'user-disabled' => AppFailureCode.invalidCredentials,
+    'email-already-in-use' => AppFailureCode.emailInUse,
     'credential-already-in-use' ||
     'provider-already-linked' ||
     'account-exists-with-different-credential' =>
-      AuthFailureCode.credentialInUse,
-    'weak-password' => AuthFailureCode.weakPassword,
-    'invalid-email' => AuthFailureCode.invalidEmail,
-    'invalid-phone-number' => AuthFailureCode.invalidPhone,
-    'invalid-verification-code' => AuthFailureCode.invalidCode,
-    'session-expired' || 'code-expired' => AuthFailureCode.codeExpired,
-    'too-many-requests' || 'quota-exceeded' => AuthFailureCode.tooManyRequests,
-    'network-request-failed' => AuthFailureCode.network,
-    'requires-recent-login' => AuthFailureCode.requiresRecentSignIn,
+      AppFailureCode.credentialInUse,
+    'weak-password' => AppFailureCode.weakPassword,
+    'invalid-email' => AppFailureCode.invalidEmail,
+    'invalid-phone-number' => AppFailureCode.invalidPhone,
+    'invalid-verification-code' => AppFailureCode.invalidCode,
+    'session-expired' || 'code-expired' => AppFailureCode.codeExpired,
+    'too-many-requests' || 'quota-exceeded' => AppFailureCode.tooManyRequests,
+    'network-request-failed' => AppFailureCode.network,
+    'requires-recent-login' => AppFailureCode.requiresRecentSignIn,
     'web-context-canceled' ||
     'canceled' ||
-    'cancelled' => AuthFailureCode.cancelled,
-    'operation-not-allowed' => AuthFailureCode.notAvailable,
-    _ => AuthFailureCode.unknown,
+    'cancelled' => AppFailureCode.cancelled,
+    'operation-not-allowed' => AppFailureCode.notAvailable,
+    _ => AppFailureCode.unknown,
   };
-  return AuthFailure(mapped, code);
+  return AppFailure(mapped, code);
 }
 
 /// Debug builds print the real error, so a failed call can be diagnosed from

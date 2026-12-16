@@ -548,7 +548,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepDestinationPlacesNote.
   ///
   /// In en, this message translates to:
-  /// **'Sample places. Google Places search comes later.'**
+  /// **'Choose from our list of places. More places come later.'**
   String get stepDestinationPlacesNote;
 
   /// No description provided for @stepDestinationNoResults.
@@ -794,7 +794,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Trip published. Sample mode: saved on this device only until you close the app.'**
+  /// **'Trip published.'**
   String get publishSuccess;
 
   /// No description provided for @publishError.
@@ -2668,6 +2668,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This place is not available.'**
   String get placeNotAvailable;
+
+  /// No description provided for @errorDepartureTooFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time within the next {days} days.'**
+  String errorDepartureTooFar(int days);
+
+  /// No description provided for @errorTripTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The return must be within {days} days of leaving.'**
+  String errorTripTooLong(int days);
+
+  /// No description provided for @wizardEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit trip'**
+  String get wizardEditTitle;
+
+  /// No description provided for @wizardSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get wizardSaveChanges;
+
+  /// No description provided for @tripUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip updated.'**
+  String get tripUpdated;
+
+  /// No description provided for @draftResumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue your trip?'**
+  String get draftResumeTitle;
+
+  /// No description provided for @draftResumeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an unfinished trip saved on this phone.'**
+  String get draftResumeBody;
+
+  /// No description provided for @draftResumeContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get draftResumeContinue;
+
+  /// No description provided for @draftResumeStartOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get draftResumeStartOver;
+
+  /// No description provided for @phoneNeededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your phone number first'**
+  String get phoneNeededTitle;
+
+  /// No description provided for @phoneNeededBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To post a trip, your account needs a phone number. Nobody sees it unless you choose to share it in an order chat.'**
+  String get phoneNeededBody;
+
+  /// No description provided for @phoneNeededAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add phone number'**
+  String get phoneNeededAction;
+
+  /// No description provided for @myTripsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My trips'**
+  String get myTripsTitle;
+
+  /// No description provided for @myTripsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open trips'**
+  String get myTripsOpen;
+
+  /// No description provided for @myTripsPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past trips'**
+  String get myTripsPast;
+
+  /// No description provided for @myTripsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not posted a trip yet.'**
+  String get myTripsEmpty;
+
+  /// No description provided for @myTripsOpenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Open trips: {count} of {max}'**
+  String myTripsOpenCount(int count, int max);
+
+  /// No description provided for @myTripsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your trips.'**
+  String get myTripsLoadFailed;
+
+  /// No description provided for @tripStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get tripStatusDraft;
+
+  /// No description provided for @tripStatusPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get tripStatusPublished;
+
+  /// No description provided for @tripStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get tripStatusActive;
+
+  /// No description provided for @tripStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tripStatusCompleted;
+
+  /// No description provided for @tripStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get tripStatusCancelled;
+
+  /// No description provided for @tripStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get tripStatusExpired;
+
+  /// No description provided for @tripEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit trip'**
+  String get tripEdit;
+
+  /// No description provided for @tripCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel trip'**
+  String get tripCancel;
+
+  /// No description provided for @tripCancelConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this trip?'**
+  String get tripCancelConfirmTitle;
+
+  /// No description provided for @tripCancelConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from search. You cannot undo this.'**
+  String get tripCancelConfirmBody;
+
+  /// No description provided for @tripCancelKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep trip'**
+  String get tripCancelKeep;
+
+  /// No description provided for @tripCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip cancelled.'**
+  String get tripCancelled;
+
+  /// No description provided for @tripMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as done'**
+  String get tripMarkDone;
+
+  /// No description provided for @tripMarkDoneConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this trip as done?'**
+  String get tripMarkDoneConfirmTitle;
+
+  /// No description provided for @tripMarkDoneConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from search.'**
+  String get tripMarkDoneConfirmBody;
+
+  /// No description provided for @tripMarkedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip marked as done.'**
+  String get tripMarkedDone;
+
+  /// No description provided for @tripActionPhoneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a phone number to your account first.'**
+  String get tripActionPhoneRequired;
+
+  /// No description provided for @tripActionOpenLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have {max} open trips. Cancel or finish one first.'**
+  String tripActionOpenLimit(int max);
+
+  /// No description provided for @tripActionRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Please wait a while and try again.'**
+  String get tripActionRateLimited;
+
+  /// No description provided for @tripActionNotEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip can no longer be changed.'**
+  String get tripActionNotEditable;
+
+  /// No description provided for @tripActionHasCommitments.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip has accepted requests, so it cannot be changed.'**
+  String get tripActionHasCommitments;
+
+  /// No description provided for @tripActionNotAllowedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be done for this trip right now.'**
+  String get tripActionNotAllowedNow;
+
+  /// No description provided for @tripActionContactInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes cannot include phone numbers, emails, links or social media names.'**
+  String get tripActionContactInfo;
+
+  /// No description provided for @tripActionPlaceNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This place is no longer in the list. Choose another place.'**
+  String get tripActionPlaceNotFound;
+
+  /// No description provided for @tripActionInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details are not valid. Please check them.'**
+  String get tripActionInvalid;
+
+  /// No description provided for @tripActionInternational.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips outside Qatar are not available yet.'**
+  String get tripActionInternational;
+
+  /// No description provided for @tripActionNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip not found.'**
+  String get tripActionNotFound;
+
+  /// No description provided for @tripActionSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is suspended.'**
+  String get tripActionSuspended;
+
+  /// No description provided for @tripActionSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again.'**
+  String get tripActionSignIn;
+
+  /// No description provided for @tripActionNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get tripActionNetwork;
+
+  /// No description provided for @tripActionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get tripActionUnknown;
+
+  /// No description provided for @accountGoneSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out because your account is no longer available.'**
+  String get accountGoneSignedOut;
+
+  /// No description provided for @mapGroupTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips here: {count}'**
+  String mapGroupTrips(int count);
+
+  /// No description provided for @mapGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in or choose a trip.'**
+  String get mapGroupHint;
+
+  /// No description provided for @draftSaveForLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Save for later'**
+  String get draftSaveForLater;
+
+  /// No description provided for @reviewChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get reviewChange;
+
+  /// No description provided for @editDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get editDiscardTitle;
+
+  /// No description provided for @editDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes will be lost.'**
+  String get editDiscardBody;
+
+  /// No description provided for @editNotPossible.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip can no longer be edited.'**
+  String get editNotPossible;
+
+  /// No description provided for @backToTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the trip'**
+  String get backToTrip;
 }
 
 class _AppLocalizationsDelegate

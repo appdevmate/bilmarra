@@ -7,7 +7,7 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/auth_providers.dart';
-import '../domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/auth_validators.dart';
 import 'auth_messages.dart';
 import 'test_mode_banner.dart';
@@ -61,7 +61,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
       }
       TextInput.finishAutofillContext();
       // The router moves on (verify email / complete profile / back).
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } finally {
       if (mounted) setState(() => _busy = false);

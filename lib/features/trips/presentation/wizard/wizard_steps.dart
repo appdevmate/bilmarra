@@ -682,7 +682,7 @@ class _ReviewStep extends ConsumerWidget {
         Card(
           child: Column(
             children: <Widget>[
-              for (final (String label, String value) in rows)
+              for (final (int i, (String label, String value)) in rows.indexed)
                 ListTile(
                   dense: true,
                   title: Text(
@@ -693,6 +693,14 @@ class _ReviewStep extends ConsumerWidget {
                     value,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
+                  // Rows follow the step order: tap to change that step.
+                  trailing: Icon(
+                    Icons.edit_outlined,
+                    semanticLabel: l10n.reviewChange,
+                  ),
+                  onTap: () => ref
+                      .read(tripWizardControllerProvider.notifier)
+                      .goToStep(TripWizardStep.values[i]),
                 ),
             ],
           ),

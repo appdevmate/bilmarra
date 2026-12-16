@@ -3,42 +3,46 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../shared/utils/localized_text.dart';
 import '../domain/map_point.dart';
 import '../domain/place.dart';
+import '../domain/start_areas.dart';
 import '../domain/traveler_summary.dart';
 import '../domain/trip.dart';
-import '../domain/trip_draft.dart';
 import '../domain/trip_enums.dart';
 import '../domain/trip_query.dart';
 import 'chunk_merge.dart';
 import 'sample_data.dart';
-import 'sample_trip_repository.dart';
 import 'trip_repository.dart';
 
 /// Trips and places from Firestore (Phase 3). Until the owner approves a
 /// real Firebase project this reads the local emulator, filled with SAMPLE
 /// data by `npm --prefix functions run seed`.
 ///
-/// Read-only: [publish] keeps the trip in memory on this device (MOCK until
-/// Phase 4 adds the callable function). Queries match the rules: status
-/// filter + limit <= 20 (firestore.rules, trips).
+/// Read-only. Signed-in users read `trips`; guests read `trips_public`, the
+/// backend copy with times rounded to the hour and no notes (owner decision
+/// D3, Phase 4). [collection] picks one (see tripsCollectionProvider).
+/// Queries match the rules: status filter + limit <= 20.
+/// Publishing and the user's own trips: [MyTripsRepository].
 class FirestoreTripRepository implements TripRepository {
   FirestoreTripRepository(
     this._db, {
     required this._clock,
     String? Function()? currentUid,
+    this.collection = signedInCollection,
   }) : _currentUid = currentUid ?? (() => null);
+
+  static const String signedInCollection = 'trips';
+  static const String guestCollection = 'trips_public';
 
   final FirebaseFirestore _db;
   final DateTime Function() _clock;
   final String? Function() _currentUid;
 
-  /// Trips published with the wizard on this device (MOCK, lost on restart).
-  final List<Trip> _local = <Trip>[];
-  int _nextLocalId = 1;
+  /// `trips` (signed in) or `trips_public` (guests).
+  final String collection;
 
   static const List<String> _visibleStatuses = <String>['published', 'active'];
 
   CollectionReference<Map<String, dynamic>> get _trips =>
-      _db.collection('trips');
+      _db.collection(collection);
 
   Query<Map<String, dynamic>> _visibleQuery() => _trips
       .where('status', whereIn: _visibleStatuses)
@@ -79,10 +83,8 @@ class FirestoreTripRepository implements TripRepository {
       q = q.startAfterDocument(token);
     }
     final QuerySnapshot<Map<String, dynamic>> snap = await _run(q);
-    final List<Trip> trips = _parseAll(snap.docs);
-    if (after == null) trips.insertAll(0, _localMatching(filter));
     return TripPage(
-      trips: trips,
+      trips: _parseAll(snap.docs),
       next: snap.docs.length == pageLimit ? TripCursor(snap.docs.last) : null,
     );
   }
@@ -114,10 +116,11 @@ class FirestoreTripRepository implements TripRepository {
       },
       _compareDocs,
     );
-    final List<Trip> trips = _parseAll(page.items);
-    if (after == null) trips.insertAll(0, _localMatching(filter));
     final List<ChunkCursor<_Doc>>? next = page.next;
-    return TripPage(trips: trips, next: next == null ? null : TripCursor(next));
+    return TripPage(
+      trips: _parseAll(page.items),
+      next: next == null ? null : TripCursor(next),
+    );
   }
 
   /// Firestore's order for `orderBy('expectedReturnAt')`: then document id.
@@ -134,16 +137,6 @@ class FirestoreTripRepository implements TripRepository {
   Future<QuerySnapshot<Map<String, dynamic>>> _run(
     Query<Map<String, dynamic>> q,
   ) => q.get();
-
-  List<Trip> _localMatching(TripServerFilter f) => _local
-      .where(
-        (Trip t) =>
-            t.expectedReturnAt.isAfter(_clock()) &&
-            (f.placeIds == null || f.placeIds!.contains(t.destination.id)) &&
-            (f.category == null || t.category == f.category) &&
-            (f.areaId == null || t.startArea.id == f.areaId),
-      )
-      .toList();
 
   List<Trip> _parseAll(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
     final List<Trip> out = <Trip>[];
@@ -165,18 +158,13 @@ class FirestoreTripRepository implements TripRepository {
         .limit(TripRepository.pageSize)
         .get();
     final DateTime now = _clock();
-    return <Trip>[
-      ..._local.where((Trip t) => t.expectedReturnAt.isAfter(now)),
-      ..._parseAll(snap.docs)
-          .where((Trip t) => t.expectedReturnAt.isAfter(now)),
-    ];
+    return _parseAll(snap.docs)
+        .where((Trip t) => t.expectedReturnAt.isAfter(now))
+        .toList();
   }
 
   @override
   Future<Trip?> fetchTrip(String id) async {
-    for (final Trip t in _local) {
-      if (t.id == id) return t;
-    }
     try {
       final DocumentSnapshot<Map<String, dynamic>> d = await _trips
           .doc(id)
@@ -216,19 +204,9 @@ class FirestoreTripRepository implements TripRepository {
     return places.isEmpty ? SamplePlaces.all : places;
   }
 
+  /// Qatar municipalities, the ids the backend accepts (Phase 4).
   @override
-  Future<List<Area>> fetchAreas() async => SampleAreas.all;
-
-  @override
-  Future<Trip> publish(TripDraft draft) async {
-    final Trip trip = buildLocalTrip(
-      draft,
-      id: 'local_trip_${_nextLocalId++}',
-      now: _clock(),
-    );
-    _local.insert(0, trip);
-    return trip;
-  }
+  Future<List<Area>> fetchAreas() async => StartAreas.all;
 }
 
 typedef _Doc = QueryDocumentSnapshot<Map<String, dynamic>>;
@@ -272,6 +250,7 @@ Place? placeFromFirestore(String id, Map<String, dynamic> data) {
     area: _text(data['areaName']) ?? _qatar,
     areaId: data['areaId'] as String?,
     point: _point(data['point']),
+    isSample: data['isSample'] == true,
   );
 }
 

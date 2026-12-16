@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../authentication/domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../application/profile_providers.dart';
 import '../data/photo_processor.dart';
@@ -91,7 +91,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.saved)));
       context.pop();
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -130,7 +130,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
           .read(profileRepositoryProvider)
           .uploadPhoto(uid: widget.profile.uid, jpeg: jpeg);
       container.invalidate(photoUrlProvider);
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } on Exception {
       if (mounted) setState(() => _error = l10n.errorGeneric);
@@ -151,7 +151,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
           .read(profileRepositoryProvider)
           .removePhoto(widget.profile.uid);
       container.invalidate(photoUrlProvider);
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } finally {
       if (mounted) setState(() => _photoBusy = false);

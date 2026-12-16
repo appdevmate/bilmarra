@@ -409,27 +409,37 @@ void main() {
       expect(ids, isNot(contains('cancelled')));
     });
 
-    test('publish adds a sample trip visible in search', () async {
-      final SampleTripRepository repo = SampleTripRepository(clock: () => now);
-      final Trip trip = await repo.publish(
-        TripDraft(
-          destination: SamplePlaces.lulu,
-          category: TripCategory.supermarkets,
-          departureAt: now.add(const Duration(hours: 1)),
-          expectedReturnAt: now.add(const Duration(hours: 3)),
-          startArea: SampleAreas.lusail,
-          minServiceFeeText: '20',
-          maxWeightKgText: '8',
-          notes: '  ',
-        ),
-      );
-      expect(trip.status, TripStatus.published);
-      expect(trip.isSample, isTrue);
-      expect(trip.minServiceFeeQar, 20);
-      expect(trip.capacity.maxWeightKg, 8);
-      expect(trip.notes, isNull);
-      expect(await repo.fetchTrip(trip.id), isNotNull);
-    });
+    test(
+      'SampleMyTripsRepository publish adds a trip visible in search',
+      () async {
+        final SampleTripRepository repo = SampleTripRepository(
+          clock: () => now,
+        );
+        final SampleMyTripsRepository mine = SampleMyTripsRepository(
+          repo,
+          clock: () => now,
+        );
+        final String id = await mine.publish(
+          TripDraft(
+            destination: SamplePlaces.lulu,
+            category: TripCategory.supermarkets,
+            departureAt: now.add(const Duration(hours: 1)),
+            expectedReturnAt: now.add(const Duration(hours: 3)),
+            startArea: SampleAreas.lusail,
+            minServiceFeeText: '20',
+            maxWeightKgText: '8',
+            notes: '  ',
+          ),
+        );
+        final Trip trip = repo.byId(id)!;
+        expect(trip.status, TripStatus.published);
+        expect(trip.isSample, isTrue);
+        expect(trip.minServiceFeeQar, 20);
+        expect(trip.capacity.maxWeightKg, 8);
+        expect(trip.notes, isNull);
+        expect(await repo.fetchTrip(id), isNotNull);
+      },
+    );
 
     test('hidden trips are not found', () async {
       final SampleTripRepository repo = SampleTripRepository(

@@ -266,7 +266,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepDestinationPlacesNote =>
-      'Sample places. Google Places search comes later.';
+      'Choose from our list of places. More places come later.';
 
   @override
   String get stepDestinationNoResults => 'No places found.';
@@ -403,8 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get publishSuccess =>
-      'Trip published. Sample mode: saved on this device only until you close the app.';
+  String get publishSuccess => 'Trip published.';
 
   @override
   String get publishError => 'Could not publish the trip.';
@@ -1487,4 +1486,201 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeNotAvailable => 'This place is not available.';
+
+  @override
+  String errorDepartureTooFar(int days) {
+    return 'Choose a time within the next $days days.';
+  }
+
+  @override
+  String errorTripTooLong(int days) {
+    return 'The return must be within $days days of leaving.';
+  }
+
+  @override
+  String get wizardEditTitle => 'Edit trip';
+
+  @override
+  String get wizardSaveChanges => 'Save changes';
+
+  @override
+  String get tripUpdated => 'Trip updated.';
+
+  @override
+  String get draftResumeTitle => 'Continue your trip?';
+
+  @override
+  String get draftResumeBody =>
+      'You have an unfinished trip saved on this phone.';
+
+  @override
+  String get draftResumeContinue => 'Continue';
+
+  @override
+  String get draftResumeStartOver => 'Start again';
+
+  @override
+  String get phoneNeededTitle => 'Add your phone number first';
+
+  @override
+  String get phoneNeededBody =>
+      'To post a trip, your account needs a phone number. Nobody sees it unless you choose to share it in an order chat.';
+
+  @override
+  String get phoneNeededAction => 'Add phone number';
+
+  @override
+  String get myTripsTitle => 'My trips';
+
+  @override
+  String get myTripsOpen => 'Open trips';
+
+  @override
+  String get myTripsPast => 'Past trips';
+
+  @override
+  String get myTripsEmpty => 'You have not posted a trip yet.';
+
+  @override
+  String myTripsOpenCount(int count, int max) {
+    return 'Open trips: $count of $max';
+  }
+
+  @override
+  String get myTripsLoadFailed => 'Could not load your trips.';
+
+  @override
+  String get tripStatusDraft => 'Draft';
+
+  @override
+  String get tripStatusPublished => 'Published';
+
+  @override
+  String get tripStatusActive => 'On the way';
+
+  @override
+  String get tripStatusCompleted => 'Done';
+
+  @override
+  String get tripStatusCancelled => 'Cancelled';
+
+  @override
+  String get tripStatusExpired => 'Ended';
+
+  @override
+  String get tripEdit => 'Edit trip';
+
+  @override
+  String get tripCancel => 'Cancel trip';
+
+  @override
+  String get tripCancelConfirmTitle => 'Cancel this trip?';
+
+  @override
+  String get tripCancelConfirmBody =>
+      'It will be removed from search. You cannot undo this.';
+
+  @override
+  String get tripCancelKeep => 'Keep trip';
+
+  @override
+  String get tripCancelled => 'Trip cancelled.';
+
+  @override
+  String get tripMarkDone => 'Mark as done';
+
+  @override
+  String get tripMarkDoneConfirmTitle => 'Mark this trip as done?';
+
+  @override
+  String get tripMarkDoneConfirmBody => 'It will be removed from search.';
+
+  @override
+  String get tripMarkedDone => 'Trip marked as done.';
+
+  @override
+  String get tripActionPhoneRequired =>
+      'Add a phone number to your account first.';
+
+  @override
+  String tripActionOpenLimit(int max) {
+    return 'You already have $max open trips. Cancel or finish one first.';
+  }
+
+  @override
+  String get tripActionRateLimited =>
+      'Too many tries. Please wait a while and try again.';
+
+  @override
+  String get tripActionNotEditable => 'This trip can no longer be changed.';
+
+  @override
+  String get tripActionHasCommitments =>
+      'This trip has accepted requests, so it cannot be changed.';
+
+  @override
+  String get tripActionNotAllowedNow =>
+      'This cannot be done for this trip right now.';
+
+  @override
+  String get tripActionContactInfo =>
+      'Notes cannot include phone numbers, emails, links or social media names.';
+
+  @override
+  String get tripActionPlaceNotFound =>
+      'This place is no longer in the list. Choose another place.';
+
+  @override
+  String get tripActionInvalid =>
+      'Some details are not valid. Please check them.';
+
+  @override
+  String get tripActionInternational =>
+      'Trips outside Qatar are not available yet.';
+
+  @override
+  String get tripActionNotFound => 'Trip not found.';
+
+  @override
+  String get tripActionSuspended => 'Your account is suspended.';
+
+  @override
+  String get tripActionSignIn => 'Please sign in again.';
+
+  @override
+  String get tripActionNetwork =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get tripActionUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get accountGoneSignedOut =>
+      'You were signed out because your account is no longer available.';
+
+  @override
+  String mapGroupTrips(int count) {
+    return 'Trips here: $count';
+  }
+
+  @override
+  String get mapGroupHint => 'Zoom in or choose a trip.';
+
+  @override
+  String get draftSaveForLater => 'Save for later';
+
+  @override
+  String get reviewChange => 'Change';
+
+  @override
+  String get editDiscardTitle => 'Leave without saving?';
+
+  @override
+  String get editDiscardBody => 'Your changes will be lost.';
+
+  @override
+  String get editNotPossible => 'This trip can no longer be edited.';
+
+  @override
+  String get backToTrip => 'Back to the trip';
 }

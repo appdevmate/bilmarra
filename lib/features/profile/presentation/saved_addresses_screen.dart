@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../authentication/domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../application/profile_providers.dart';
 import '../data/saved_location_repository.dart';
@@ -131,7 +131,7 @@ class SavedAddressesScreen extends ConsumerWidget {
     if (ok != true) return;
     try {
       await ref.read(savedLocationRepositoryProvider).delete(a.id);
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l10n.authFailure(e.code))));
@@ -210,7 +210,7 @@ class _AddressFormState extends ConsumerState<_AddressForm> {
       if (mounted) {
         setState(() => _error = l10n.addressesFull(SavedLocation.maxPerUser));
       }
-    } on AuthFailure catch (e) {
+    } on AppFailure catch (e) {
       if (mounted) setState(() => _error = l10n.authFailure(e.code));
     } finally {
       if (mounted) setState(() => _busy = false);

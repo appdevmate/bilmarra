@@ -1,5 +1,5 @@
 import 'package:bilmarra/core/localization/generated/app_localizations.dart';
-import 'package:bilmarra/features/authentication/domain/auth_failure.dart';
+import 'package:bilmarra/core/errors/app_failure.dart';
 import 'package:bilmarra/features/authentication/domain/auth_validators.dart';
 import 'package:bilmarra/features/authentication/presentation/auth_messages.dart';
 import 'package:bilmarra/features/profile/domain/profile_validators.dart';
@@ -12,10 +12,10 @@ void main() {
 
     test('[$lang] every sign-in error has its own message', () {
       final Set<String> seen = <String>{};
-      for (final AuthFailureCode code in AuthFailureCode.values) {
+      for (final AppFailureCode code in AppFailureCode.values) {
         final String m = l10n.authFailure(code);
         expect(m.trim(), isNotEmpty, reason: '$code');
-        if (code != AuthFailureCode.unknown) {
+        if (code != AppFailureCode.unknown) {
           expect(seen.add(m), isTrue, reason: 'duplicate text for $code');
         }
       }

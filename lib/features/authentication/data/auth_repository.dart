@@ -4,7 +4,7 @@ import '../domain/phone_verification.dart';
 /// Account sign-in and identity. Firebase version:
 /// [FirebaseAuthRepository]; tests use a fake.
 ///
-/// Every method throws [AuthFailure] on failure.
+/// Every method throws [AppFailure] on failure.
 abstract interface class AuthRepository {
   /// Emits on sign-in, sign-out and profile changes (email verified,
   /// phone linked). Null means signed out.
@@ -71,4 +71,31 @@ abstract interface class AuthRepository {
   Future<bool> hasAdminClaim();
 
   Future<void> signOut();
+
+  /// Asks Firebase whether the signed-in account still exists (Phase 4,
+  /// BLM-T-0045). [AccountCheck.gone] when it was deleted or disabled, or
+  /// its sign-in can no longer be refreshed (for example the emulators
+  /// were restarted). [AccountCheck.unknown] on network errors: stay
+  /// signed in.
+  Future<AccountCheck> checkAccount();
+}
+
+enum AccountCheck { ok, gone, unknown }
+
+/// Firebase Auth errors that mean the account is gone for this device.
+/// Pure: unit tested. Android reports some only in the message.
+bool isAccountGoneError(String code, String? message) {
+  const Set<String> codes = <String>{
+    'user-not-found',
+    'user-disabled',
+    'user-token-expired',
+    'invalid-user-token',
+    'invalid-refresh-token',
+  };
+  if (codes.contains(code)) return true;
+  final String m = (message ?? '').toUpperCase();
+  return m.contains('INVALID_REFRESH_TOKEN') ||
+      m.contains('USER_NOT_FOUND') ||
+      m.contains('USER_DISABLED') ||
+      m.contains('TOKEN_EXPIRED');
 }

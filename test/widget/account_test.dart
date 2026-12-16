@@ -1,5 +1,5 @@
 import 'package:bilmarra/core/preferences/preferences_provider.dart';
-import 'package:bilmarra/features/authentication/domain/auth_failure.dart';
+import 'package:bilmarra/core/errors/app_failure.dart';
 import 'package:bilmarra/features/authentication/domain/auth_user.dart';
 import 'package:bilmarra/features/authentication/presentation/sign_in_screen.dart';
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
@@ -246,8 +246,8 @@ void main() {
   ) async {
     final ({FakeAuthRepository auth, FakeProfileRepository profiles}) fakes =
         signedInFakes();
-    fakes.profiles.failNext = const AuthFailure(
-      AuthFailureCode.requiresRecentSignIn,
+    fakes.profiles.failNext = const AppFailure(
+      AppFailureCode.requiresRecentSignIn,
     );
     await pumpBilmarraApp(tester, auth: fakes.auth, profiles: fakes.profiles);
     await openProfile(tester);

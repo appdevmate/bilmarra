@@ -20,7 +20,10 @@ void main() {
   late ProviderContainer container;
   late TripWizardController wizard;
 
+  late SampleTripRepository trips;
+
   setUp(() async {
+    trips = SampleTripRepository(clock: () => now);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     container = ProviderContainer(
@@ -29,8 +32,9 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
-        tripRepositoryProvider.overrideWithValue(
-          SampleTripRepository(clock: () => now),
+        tripRepositoryProvider.overrideWithValue(trips),
+        myTripsRepositoryProvider.overrideWithValue(
+          SampleMyTripsRepository(trips, clock: () => now),
         ),
       ],
     );
@@ -81,8 +85,8 @@ void main() {
 
   test('publish jumps to the first bad step instead of publishing', () async {
     wizard.setDestination(SamplePlaces.villaggio);
-    final Trip? trip = await wizard.publish();
-    expect(trip, isNull);
+    final String? id = await wizard.publish();
+    expect(id, isNull);
     expect(state().step, TripWizardStep.departure);
     expect(state().showErrors, isTrue);
   });
@@ -110,9 +114,10 @@ void main() {
     expect(state().step, TripWizardStep.review);
     expect(state().isLast, isTrue);
 
-    final Trip? trip = await wizard.publish();
-    expect(trip, isNotNull);
-    expect(trip!.status, TripStatus.published);
+    final String? id = await wizard.publish();
+    expect(id, isNotNull);
+    final Trip trip = trips.byId(id!)!;
+    expect(trip.status, TripStatus.published);
     expect(trip.capacity.maxRequests, 4);
     expect(trip.notes, 'Ground floor only');
     final List<Trip> after = (await container.read(homeTripsProvider.future))

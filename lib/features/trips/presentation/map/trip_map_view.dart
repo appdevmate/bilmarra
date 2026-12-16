@@ -12,6 +12,7 @@ import '../../domain/map_point.dart';
 import '../../domain/place.dart';
 import '../../domain/trip.dart';
 import '../widgets/trip_card.dart';
+import 'pin_groups.dart';
 
 /// Simple built-in map of Qatar (owner decision D2, Phase 3). No external
 /// map service, no API key, no cost. Pins are PUBLIC PLACES (malls, shops)
@@ -39,8 +40,12 @@ class _PlacePin {
 }
 
 class _TripMapViewState extends ConsumerState<TripMapView> {
+  static const double _maxScale = 8;
   final TransformationController _transform = TransformationController();
-  String? _selectedId;
+
+  /// The places whose trips the panel shows: one place, or a group of
+  /// overlapping places at the highest zoom.
+  Set<String> _selectedIds = <String>{};
 
   @override
   void dispose() {
@@ -65,9 +70,9 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Locale locale = Localizations.localeOf(context);
     final List<_PlacePin> pins = _pins();
-    final _PlacePin? selected = pins
-        .where((_PlacePin p) => p.place.id == _selectedId)
-        .firstOrNull;
+    final List<_PlacePin> selected = pins
+        .where((_PlacePin p) => _selectedIds.contains(p.place.id))
+        .toList();
     final String homeArea = ref.watch(homeAreaProvider);
 
     return LayoutBuilder(
@@ -113,7 +118,7 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
                             Positioned.fill(
                               child: InteractiveViewer(
                                 transformationController: _transform,
-                                maxScale: 8,
+                                maxScale: _maxScale,
                                 child: CustomPaint(
                                   size: box.biggest,
                                   painter: _QatarPainter(
@@ -126,22 +131,38 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
                             ),
                             AnimatedBuilder(
                               animation: _transform,
-                              builder: (BuildContext context, _) => Stack(
-                                textDirection: TextDirection.ltr,
-                                children: <Widget>[
+                              builder: (BuildContext context, _) {
+                                final List<Offset> at = <Offset>[
                                   for (final _PlacePin p in pins)
-                                    _pinWidget(
-                                      context,
-                                      p,
-                                      MatrixUtils.transformPoint(
-                                        _transform.value,
-                                        proj.offset(p.place.point!),
-                                      ),
-                                      selected: p == selected,
-                                      locale: locale,
+                                    MatrixUtils.transformPoint(
+                                      _transform.value,
+                                      proj.offset(p.place.point!),
                                     ),
-                                ],
-                              ),
+                                ];
+                                // BLM-T-0046: pins that would overlap
+                                // become one numbered group.
+                                final List<List<int>> groups =
+                                    groupOverlappingPins(at);
+                                return Stack(
+                                  textDirection: TextDirection.ltr,
+                                  children: <Widget>[
+                                    for (final List<int> g in groups)
+                                      g.length == 1
+                                          ? _pinWidget(
+                                              context,
+                                              pins[g.first],
+                                              at[g.first],
+                                              selected: _selectedIds.contains(
+                                                pins[g.first].place.id,
+                                              ),
+                                              locale: locale,
+                                            )
+                                          : _groupWidget(context, <_PlacePin>[
+                                              for (final int i in g) pins[i],
+                                            ], groupCentre(at, g)),
+                                  ],
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -154,9 +175,9 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: outer.maxHeight * 0.5),
             child: _SelectedPanel(
-              pin: selected,
+              pins: selected,
               cardsHeight: outer.maxHeight * 0.35,
-              onClose: () => setState(() => _selectedId = null),
+              onClose: () => setState(() => _selectedIds = <String>{}),
             ),
           ),
         ],
@@ -189,7 +210,7 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
           message: p.place.name.resolve(locale),
           child: InkResponse(
             radius: tap / 2,
-            onTap: () => setState(() => _selectedId = p.place.id),
+            onTap: () => setState(() => _selectedIds = <String>{p.place.id}),
             child: SizedBox(
               width: tap,
               height: tap,
@@ -221,16 +242,83 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
       ),
     );
   }
+
+  /// Several places too close to tell apart. Tap: zoom in on them; at the
+  /// highest zoom, show all their trips together.
+  Widget _groupWidget(BuildContext context, List<_PlacePin> group, Offset at) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final int count = group.fold<int>(
+      0,
+      (int sum, _PlacePin p) => sum + p.trips.length,
+    );
+    final bool selected = group.every(
+      (_PlacePin p) => _selectedIds.contains(p.place.id),
+    );
+    const double tap = 48;
+    return Positioned(
+      left: at.dx - tap / 2,
+      top: at.dy - tap / 2,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: '${l10n.mapGroupTrips(count)}. ${l10n.mapGroupHint}',
+        excludeSemantics: true,
+        child: InkResponse(
+          radius: tap / 2,
+          onTap: () => _openGroup(group, at),
+          child: Container(
+            width: tap,
+            height: tap,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? scheme.tertiary : scheme.primary,
+              border: Border.all(color: scheme.onPrimary, width: 2),
+            ),
+            child: Text(
+              '$count',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                color: selected ? scheme.onTertiary : scheme.onPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openGroup(List<_PlacePin> group, Offset at) {
+    final double scale = _transform.value.getMaxScaleOnAxis();
+    final double next = math.min(scale * 2.5, _maxScale);
+    if (next > scale * 1.01) {
+      // Zoom in around the group, keeping it under the finger.
+      final Matrix4 zoom = Matrix4.identity()
+        ..translateByDouble(at.dx, at.dy, 0, 1)
+        ..scaleByDouble(next / scale, next / scale, 1, 1)
+        ..translateByDouble(-at.dx, -at.dy, 0, 1);
+      _transform.value = zoom.multiplied(_transform.value);
+      return;
+    }
+    setState(
+      () =>
+          _selectedIds = <String>{for (final _PlacePin p in group) p.place.id},
+    );
+  }
 }
 
 class _SelectedPanel extends StatelessWidget {
   const _SelectedPanel({
-    required this.pin,
+    required this.pins,
     required this.cardsHeight,
     required this.onClose,
   });
 
-  final _PlacePin? pin;
+  /// One place, or a group of places too close together to tell apart.
+  final List<_PlacePin> pins;
 
   /// Most height for the row of cards.
   final double cardsHeight;
@@ -240,8 +328,7 @@ class _SelectedPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Locale locale = Localizations.localeOf(context);
-    final _PlacePin? p = pin;
-    if (p == null) {
+    if (pins.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
@@ -251,6 +338,7 @@ class _SelectedPanel extends StatelessWidget {
         ),
       );
     }
+    final List<Trip> trips = <Trip>[for (final _PlacePin p in pins) ...p.trips];
     return Material(
       elevation: 3,
       color: Theme.of(context).colorScheme.surfaceContainer,
@@ -263,10 +351,16 @@ class _SelectedPanel extends StatelessWidget {
             children: <Widget>[
               ListTile(
                 title: Text(
-                  p.place.name.resolve(locale),
+                  pins.length == 1
+                      ? pins.first.place.name.resolve(locale)
+                      : pins
+                            .map((_PlacePin p) => p.place.name.resolve(locale))
+                            .join(' · '),
                   style: Theme.of(context).textTheme.titleMedium,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                subtitle: Text(l10n.mapTripsCount(p.trips.length)),
+                subtitle: Text(l10n.mapTripsCount(trips.length)),
                 trailing: IconButton(
                   tooltip: l10n.close,
                   icon: const Icon(Icons.close),
@@ -283,20 +377,19 @@ class _SelectedPanel extends StatelessWidget {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
-                  itemCount: p.trips.length,
+                  itemCount: trips.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 12),
                   itemBuilder: (BuildContext context, int i) =>
                       SingleChildScrollView(
                         primary: false,
                         child: TripCard(
-                          trip: p.trips[i],
+                          trip: trips[i],
                           width: math.min(
                             300,
                             MediaQuery.sizeOf(context).width - 48,
                           ),
-                          onTap: () => context.push(
-                            AppRoutes.tripDetails(p.trips[i].id),
-                          ),
+                          onTap: () =>
+                              context.push(AppRoutes.tripDetails(trips[i].id)),
                         ),
                       ),
                 ),

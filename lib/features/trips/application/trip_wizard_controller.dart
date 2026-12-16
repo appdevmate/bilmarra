@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/clock_provider.dart';
+import '../../profile/application/profile_providers.dart';
 import '../domain/place.dart';
 import '../domain/trip.dart';
+import '../domain/trip_action_failure.dart';
 import '../domain/trip_draft.dart';
 import '../domain/trip_enums.dart';
 import '../domain/trip_validator.dart';
@@ -15,6 +17,7 @@ class TripWizardState {
     this.step = TripWizardStep.destination,
     this.showErrors = false,
     this.isPublishing = false,
+    this.editingTripId,
   });
 
   final TripDraft draft;
@@ -24,6 +27,11 @@ class TripWizardState {
   final bool showErrors;
   final bool isPublishing;
 
+  /// Set when the wizard edits an existing trip (Phase 4) instead of
+  /// creating one.
+  final String? editingTripId;
+
+  bool get isEditing => editingTripId != null;
   int get stepNumber => step.index + 1;
   static int get totalSteps => TripWizardStep.values.length;
   bool get isFirst => step.index == 0;
@@ -34,15 +42,52 @@ class TripWizardState {
     TripWizardStep? step,
     bool? showErrors,
     bool? isPublishing,
+    String? editingTripId,
   }) => TripWizardState(
     draft: draft ?? this.draft,
     step: step ?? this.step,
     showErrors: showErrors ?? this.showErrors,
     isPublishing: isPublishing ?? this.isPublishing,
+    editingTripId: editingTripId ?? this.editingTripId,
   );
 }
 
+/// The draft of an existing trip, for editing. Pure: unit tested.
+TripDraft draftFromTrip(Trip trip) => TripDraft(
+  destination: trip.destination,
+  category: trip.category,
+  departureAt: trip.departureAt,
+  expectedReturnAt: trip.expectedReturnAt,
+  startArea: trip.startArea,
+  deliveryMethods: Set<DeliveryMethod>.of(trip.deliveryMethods),
+  maxRequests: trip.capacity.maxRequests,
+  smallItemsOnly: trip.capacity.smallItemsOnly,
+  noFragile: trip.capacity.noFragile,
+  maxWeightKgText: trip.capacity.maxWeightKg?.toString() ?? '',
+  minServiceFeeText: trip.minServiceFeeQar.toString(),
+  notes: trip.notes ?? '',
+);
+
+/// Which wizard step a backend field belongs to (an invalid-argument
+/// error opens that step).
+TripWizardStep? stepForField(String? field) => switch (field) {
+  'placeId' => TripWizardStep.destination,
+  'category' => TripWizardStep.category,
+  'departureAt' => TripWizardStep.departure,
+  'expectedReturnAt' => TripWizardStep.expectedReturn,
+  'startAreaId' => TripWizardStep.startArea,
+  'deliveryMethods' => TripWizardStep.delivery,
+  'capacity' || 'maxRequests' || 'maxWeightKg' => TripWizardStep.capacity,
+  'minServiceFeeQar' => TripWizardStep.fee,
+  'notes' => TripWizardStep.notes,
+  _ => null,
+};
+
 /// Drives the "I'm Going" wizard. One instance per open wizard screen.
+///
+/// A new trip's draft is kept on this device while the user works on it
+/// (owner decision D4): saved at each step, cleared after publishing or
+/// when the user discards it. Editing never saves a draft.
 class TripWizardController extends Notifier<TripWizardState> {
   static const TripValidator _validator = TripValidator();
 
@@ -50,6 +95,7 @@ class TripWizardController extends Notifier<TripWizardState> {
   TripWizardState build() => const TripWizardState();
 
   DateTime get _now => ref.read(clockProvider)();
+  String? get _uid => ref.read(currentUidProvider);
 
   List<TripValidationError> get currentErrors =>
       _validator.validateStep(state.step, state.draft, now: _now);
@@ -85,6 +131,47 @@ class TripWizardController extends Notifier<TripWizardState> {
       _update(state.draft.copyWith(minServiceFeeText: v));
   void setNotes(String v) => _update(state.draft.copyWith(notes: v));
 
+  /// Opens an existing trip for editing, on the review step (every value
+  /// filled in; tap a row to change it).
+  void startEdit(Trip trip) {
+    state = TripWizardState(
+      draft: draftFromTrip(trip),
+      step: TripWizardStep.review,
+      editingTripId: trip.id,
+    );
+  }
+
+  /// Continues a draft saved on this device.
+  void restoreDraft(TripDraft draft) {
+    state = TripWizardState(draft: draft);
+  }
+
+  /// The draft saved on this device for the signed-in user, if any.
+  /// Places and areas must be loaded first.
+  TripDraft? savedDraft({
+    required List<Place> places,
+    required List<Area> areas,
+  }) {
+    final String? uid = _uid;
+    if (uid == null) return null;
+    return ref
+        .read(tripDraftStoreProvider)
+        .load(uid, places: places, areas: areas);
+  }
+
+  /// Saves a started new trip on this device (D4). No-op when editing.
+  Future<void> saveDraft() async {
+    final String? uid = _uid;
+    if (uid == null || state.isEditing) return;
+    await ref.read(tripDraftStoreProvider).save(uid, state.draft);
+  }
+
+  Future<void> discardDraft() async {
+    final String? uid = _uid;
+    if (uid == null) return;
+    await ref.read(tripDraftStoreProvider).clear(uid);
+  }
+
   /// Goes to the next step if this one is valid. Returns true if it moved.
   bool next() {
     if (currentErrors.isNotEmpty) {
@@ -96,6 +183,7 @@ class TripWizardController extends Notifier<TripWizardState> {
       step: TripWizardStep.values[state.step.index + 1],
       showErrors: false,
     );
+    saveDraft();
     return true;
   }
 
@@ -107,9 +195,15 @@ class TripWizardController extends Notifier<TripWizardState> {
     );
   }
 
-  /// Publishes through the repository (MOCK in Phase 1).
-  /// Returns the trip, or `null` if checks fail (it jumps to the bad step).
-  Future<Trip?> publish() async {
+  /// Jumps to a step (from a review row).
+  void goToStep(TripWizardStep step) {
+    state = state.copyWith(step: step, showErrors: false);
+  }
+
+  /// Publishes a new trip, or saves the edited one, through the backend.
+  /// Returns the trip id, or null if local checks fail (it jumps to the bad
+  /// step). Throws [TripActionFailure]; an invalid field opens its step.
+  Future<String?> publish() async {
     final TripWizardStep? bad = _validator.firstInvalidStep(
       state.draft,
       now: _now,
@@ -120,12 +214,30 @@ class TripWizardController extends Notifier<TripWizardState> {
     }
     state = state.copyWith(isPublishing: true);
     try {
-      final Trip trip = await ref
-          .read(tripRepositoryProvider)
-          .publish(state.draft);
+      final String? editing = state.editingTripId;
+      final String id;
+      if (editing != null) {
+        await ref.read(myTripsRepositoryProvider).update(editing, state.draft);
+        id = editing;
+        ref.invalidate(tripDetailsProvider(editing));
+      } else {
+        id = await ref.read(myTripsRepositoryProvider).publish(state.draft);
+        await discardDraft();
+      }
       ref.invalidate(homeTripsProvider);
       ref.invalidate(tripSearchProvider);
-      return trip;
+      return id;
+    } on TripActionFailure catch (f) {
+      final TripWizardStep? step = switch (f.code) {
+        TripActionFailureCode.contactInfo => TripWizardStep.notes,
+        TripActionFailureCode.placeNotFound => TripWizardStep.destination,
+        TripActionFailureCode.invalidInput => stepForField(f.detail),
+        _ => null,
+      };
+      if (step != null && ref.mounted) {
+        state = state.copyWith(step: step, showErrors: true);
+      }
+      rethrow;
     } finally {
       if (ref.mounted) state = state.copyWith(isPublishing: false);
     }

@@ -1,27 +1,27 @@
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../profile/domain/profile_validators.dart';
-import '../domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/auth_validators.dart';
 
 /// Localized text for account errors and form errors.
 extension AuthMessages on AppLocalizations {
-  String authFailure(AuthFailureCode code) => switch (code) {
-    AuthFailureCode.invalidCredentials => authErrorInvalidCredentials,
-    AuthFailureCode.emailInUse => authErrorEmailInUse,
-    AuthFailureCode.weakPassword => authErrorWeakPassword,
-    AuthFailureCode.invalidEmail => authErrorInvalidEmail,
-    AuthFailureCode.invalidPhone => authErrorInvalidPhone,
-    AuthFailureCode.invalidCode => authErrorInvalidCode,
-    AuthFailureCode.codeExpired => authErrorCodeExpired,
-    AuthFailureCode.tooManyRequests => authErrorTooManyRequests,
-    AuthFailureCode.network => authErrorNetwork,
-    AuthFailureCode.requiresRecentSignIn => authErrorRecentSignIn,
-    AuthFailureCode.credentialInUse => authErrorCredentialInUse,
-    AuthFailureCode.cancelled => authErrorCancelled,
-    AuthFailureCode.notAvailable => authErrorNotAvailable,
-    AuthFailureCode.policyOutdated => authErrorPolicyOutdated,
-    AuthFailureCode.profileExists => authErrorProfileExists,
-    AuthFailureCode.unknown => errorGeneric,
+  String authFailure(AppFailureCode code) => switch (code) {
+    AppFailureCode.invalidCredentials => authErrorInvalidCredentials,
+    AppFailureCode.emailInUse => authErrorEmailInUse,
+    AppFailureCode.weakPassword => authErrorWeakPassword,
+    AppFailureCode.invalidEmail => authErrorInvalidEmail,
+    AppFailureCode.invalidPhone => authErrorInvalidPhone,
+    AppFailureCode.invalidCode => authErrorInvalidCode,
+    AppFailureCode.codeExpired => authErrorCodeExpired,
+    AppFailureCode.tooManyRequests => authErrorTooManyRequests,
+    AppFailureCode.network => authErrorNetwork,
+    AppFailureCode.requiresRecentSignIn => authErrorRecentSignIn,
+    AppFailureCode.credentialInUse => authErrorCredentialInUse,
+    AppFailureCode.cancelled => authErrorCancelled,
+    AppFailureCode.notAvailable => authErrorNotAvailable,
+    AppFailureCode.policyOutdated => authErrorPolicyOutdated,
+    AppFailureCode.profileExists => authErrorProfileExists,
+    AppFailureCode.unknown => errorGeneric,
   };
 
   String? authField(AuthFieldError? error) => switch (error) {

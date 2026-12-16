@@ -66,6 +66,10 @@ class _Body extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          if (profile.isSample) ...<Widget>[
+            const SampleDataBanner(),
+            const SizedBox(height: 12),
+          ],
           Center(
             child: ProfileAvatar(
               name: profile.displayName,
@@ -137,7 +141,8 @@ class _Body extends ConsumerWidget {
               ),
             ],
             AsyncData(:final List<Trip> value) => <Widget>[
-              if (value.any((Trip t) => t.isSample)) ...<Widget>[
+              if (!profile.isSample &&
+                  value.any((Trip t) => t.isSample)) ...<Widget>[
                 const SampleDataBanner(),
                 const SizedBox(height: 8),
               ],

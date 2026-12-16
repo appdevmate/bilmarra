@@ -9,7 +9,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../profile/domain/policy.dart';
 import '../application/auth_providers.dart';
 import '../data/auth_repository.dart';
-import '../domain/auth_failure.dart';
+import '../../../core/errors/app_failure.dart';
 import '../domain/phone_verification.dart';
 import 'auth_messages.dart';
 import 'test_account_dialog.dart';
@@ -50,8 +50,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         await repo.signInWithProvider(provider);
       }
       // The router moves on once the session changes.
-    } on AuthFailure catch (e) {
-      if (e.code != AuthFailureCode.cancelled && mounted) {
+    } on AppFailure catch (e) {
+      if (e.code != AppFailureCode.cancelled && mounted) {
         setState(() => _error = l10n.authFailure(e.code));
       }
     } finally {

@@ -1,5 +1,5 @@
 import 'package:bilmarra/features/authentication/data/firebase_auth_repository.dart';
-import 'package:bilmarra/features/authentication/domain/auth_failure.dart';
+import 'package:bilmarra/core/errors/app_failure.dart';
 import 'package:bilmarra/features/profile/data/callable_errors.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +17,7 @@ void main() {
       ]) {
         expect(
           mapFirebaseAuthError(code).code,
-          AuthFailureCode.invalidCredentials,
+          AppFailureCode.invalidCredentials,
           reason: code,
         );
       }
@@ -27,52 +27,52 @@ void main() {
   test('other Firebase Auth codes', () {
     expect(
       mapFirebaseAuthError('email-already-in-use').code,
-      AuthFailureCode.emailInUse,
+      AppFailureCode.emailInUse,
     );
     expect(
       mapFirebaseAuthError('invalid-verification-code').code,
-      AuthFailureCode.invalidCode,
+      AppFailureCode.invalidCode,
     );
     expect(
       mapFirebaseAuthError('session-expired').code,
-      AuthFailureCode.codeExpired,
+      AppFailureCode.codeExpired,
     );
     expect(
       mapFirebaseAuthError('too-many-requests').code,
-      AuthFailureCode.tooManyRequests,
+      AppFailureCode.tooManyRequests,
     );
     expect(
       mapFirebaseAuthError('network-request-failed').code,
-      AuthFailureCode.network,
+      AppFailureCode.network,
     );
     expect(
       mapFirebaseAuthError('requires-recent-login').code,
-      AuthFailureCode.requiresRecentSignIn,
+      AppFailureCode.requiresRecentSignIn,
     );
-    expect(mapFirebaseAuthError('something-new').code, AuthFailureCode.unknown);
+    expect(mapFirebaseAuthError('something-new').code, AppFailureCode.unknown);
   });
 
   test('callable function errors', () {
-    AuthFailureCode map(String code, String message) => mapFunctionsError(
+    AppFailureCode map(String code, String message) => mapFunctionsError(
       FirebaseFunctionsException(code: code, message: message),
     ).code;
     expect(
       map('failed-precondition', 'policy-outdated'),
-      AuthFailureCode.policyOutdated,
+      AppFailureCode.policyOutdated,
     );
     expect(
       map('failed-precondition', 'recent-sign-in-required'),
-      AuthFailureCode.requiresRecentSignIn,
+      AppFailureCode.requiresRecentSignIn,
     );
     expect(
       map('already-exists', 'profile-exists'),
-      AuthFailureCode.profileExists,
+      AppFailureCode.profileExists,
     );
     expect(
       map('resource-exhausted', 'rate-limited'),
-      AuthFailureCode.tooManyRequests,
+      AppFailureCode.tooManyRequests,
     );
-    expect(map('unavailable', ''), AuthFailureCode.network);
-    expect(map('internal', ''), AuthFailureCode.unknown);
+    expect(map('unavailable', ''), AppFailureCode.network);
+    expect(map('internal', ''), AppFailureCode.unknown);
   });
 }
