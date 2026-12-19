@@ -114,6 +114,8 @@ class _OwnerTripActionsState extends ConsumerState<OwnerTripActions> {
     )) {
       return;
     }
+    // The screen can close while the dialog is open (sign-out, deep link).
+    if (!mounted) return;
     await _run((TripActions a) => a.cancel(widget.trip.id), l10n.tripCancelled);
   }
 
@@ -127,6 +129,7 @@ class _OwnerTripActionsState extends ConsumerState<OwnerTripActions> {
     )) {
       return;
     }
+    if (!mounted) return;
     await _run(
       (TripActions a) => a.complete(widget.trip.id),
       l10n.tripMarkedDone,

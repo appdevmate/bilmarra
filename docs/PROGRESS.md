@@ -1,6 +1,15 @@
 # Bilmarra progress
 
 ## Current phase
+Phase 4 (trip publishing and management): BUILT and company-reviewed on
+16-19 Dec 2026, on the Firebase Emulator Suite. Owner approved plan v2 on
+16 Dec 2026 with D1 limits (1-10 requests, 1-50 kg, fee 0-1000 QAR, notes
+300, max 5 open trips, departure at most 30 days ahead, return at most 7
+days after departure, 10 new trips a day), D2 listed places only, D3 guest
+copy `trips_public` with rounded times, D4 unfinished trip on the phone
+only. All 5 company reviewers APPROVE (round 2). Waiting for the owner
+emulator / phone check. Branch `claude/project-thread-8t34wl`.
+
 Phase 3 (home and trip discovery): BUILT and company-reviewed on 15 Dec
 2026, on the Firebase Emulator Suite. Owner approved plan v3 on 15 Dec 2026
 (D1 trips from the Firestore emulator with seeded sample trips; D2 simple
@@ -26,6 +35,82 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 | Node / npm | 22.23.5 / 10.9.9 |
 | Firebase CLI | 15.39.0, installed in the session |
 | FlutterFire CLI | Not installed (not needed until a real Firebase project) |
+
+## Done (Phase 4)
+- Backend (callables, 2nd gen): `publishTrip`, `updateTrip`, `cancelTrip`,
+  `completeTrip`. Each checks sign-in, an active profile, the D1 limits, a
+  strict key list, listed places only, no contact details or links in
+  notes, international off (BLM-T-0042). Publish also needs a phone and
+  counts open trips inside a transaction. Rate limits per day: 10 / 30 /
+  20 / 20. Every status move is in a transaction and written to
+  `audit_log` (no personal data).
+- Scheduled job `tripLifecycle` (every 15 min, Asia/Qatar): published ->
+  active at departure, open -> expired after return; removes stale guest
+  copies. Locally: `npm --prefix functions run tick`.
+- Guest copy `trips_public` (D3, closes BLM-R-0011): written only by
+  `onTripWritten` inside a transaction; times rounded to the hour, no
+  notes. Guests can no longer read `trips`.
+- `onUserProfileWritten` refreshes the traveler summary on open trips and
+  cancels open trips on suspension (closes BLM-R-0010). Account deletion
+  removes the user's trips, guest copies and other users' follows of them
+  (BLM-T-0041).
+- App: the trip wizard publishes through the backend and opens the new
+  trip; phone gate; unfinished trip saved on the phone per user (D4),
+  resume or start again; edit a published trip (opens on review); My trips
+  on the Post tab (open count "x of 5", open and past); Edit / Mark as done
+  / Cancel with confirmations on the trip page.
+- Map: overlapping pins join a group; tap zooms in (BLM-T-0046).
+- Signed out with a message when the account no longer exists, for example
+  after an emulator restart (BLM-T-0045).
+- Sample data banner on Favorites and the traveler profile (BLM-T-0040).
+- AuthFailure renamed AppFailure; SessionStatus in its own file
+  (BLM-T-0031).
+- Android backup leaves out device preferences (trip draft, searches).
+- About 60 new Arabic and English strings. Design: ADR 0007.
+
+## Phase 4 exit check (SPEC 29) and what was not tested
+| Exit check | Where it is tested |
+|---|---|
+| Wizard publishes a trip | widget: trip_wizard_test "a trip can be published through all 10 steps"; phase4_review_test "a trip can be published in Arabic at large text"; e2e trips.e2e "publish, guest copy, My trips ..." |
+| Status rules | backend trips.test "cancelTrip and completeTrip (state table)", "updateTrip", "review round 1 additions" (races, suspension); rules tests |
+| Scheduled expiry | backend trips.test "scheduled trip job" (pure moves, idempotent, pages, race with cancel, stale guest copies) |
+Not tested here (manual or later):
+- The real app against the emulators on a device (owner check below).
+  `integration_test/` still covers only the sign-in flow.
+- Android build with the new backup rules (no Android SDK in the cloud);
+  before release run `adb shell bmgr backupnow` and check prefs are left
+  out (store-readiness item).
+- Cloud Scheduler on a real project (needs Blaze, owner decision).
+- App Check on the new callables (off on emulators).
+- `npm --prefix functions run tick` by hand (the code it runs is tested).
+- Full Arabic edit flow at 2x text (Arabic My trips + owner actions at 2x
+  and Arabic publish at 2x are tested). Open finding for the owner.
+- iOS (no Mac). On iOS, preferences go into iCloud/device backups
+  (BLM-R-0016).
+
+## Owner check, Phase 4 (waiting)
+Steps (one at a time when asked):
+1. Pull branch `claude/project-thread-8t34wl`, run `flutter pub get`.
+2. Start the emulators, then `npm --prefix functions run seed`.
+3. `flutter run` (or `.\tool\run_on_phone.ps1`). Sign up, add a phone.
+4. Post tab > I'm Going: publish a trip; it opens. Edit it; cancel one;
+   publish 5 and see the 6th refused.
+5. Sign out: the trip shows to the guest with rounded times.
+6. `npm --prefix functions run tick` after a departure time: the trip
+   becomes active; after the return time: expired.
+7. Repeat a publish in Arabic.
+
+## Company review (Phase 4)
+| Reviewer | First verdict | Final verdict |
+|---|---|---|
+| code-review-specialist | CHANGES REQUESTED (3 major, 7 minor) | APPROVE (round 2; 5 minors fixed after) |
+| mobile-security-specialist | CHANGES REQUESTED (1 medium, 3 low, 2 info) | APPROVE (guest copy transaction; risks BLM-R-0014/15/16 for the owner) |
+| flutter-architect | CHANGES REQUESTED (2 medium, 8 minor) | APPROVE (3 low: sample repo move in Phase 5, safety-net comment added, R-0014 owner acceptance) |
+| mobile-product-designer | CHANGES REQUESTED (1 high, 4 medium, 7 low) | APPROVE (all 12 fixed) |
+| mobile-qa-automation-engineer | CHANGES REQUESTED (8 major, 4 minor) | APPROVE with conditions: this section (done), double-send test fixed (done), Arabic edit at 2x listed for the owner |
+Doers: firebase-backend-engineer, senior-flutter-developer,
+flutter-ui-developer. Plan reviewers: flutter-architect,
+mobile-security-specialist (plan v2).
 
 ## Done (Phase 3)
 - Home: area chooser, search field, category strip, sections For you,
@@ -91,10 +176,12 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 ## Mocked / sample (labelled in code and UI)
 - Phase 3: 18 places, 10 travelers and 40 trips are SAMPLE data seeded in
   the emulator (isSample: true, "Sample data" banner on Home, results,
-  map, details and traveler trips). Not yet on the Favorites list or the
-  traveler profile header (needs PublicProfile.isSample, Phase 4: BLM-T-0040).
-- Publishing a trip still stays in memory on the device (Phase 4 adds the
-  callable). The map is a simple outline of Qatar, not Google Maps (D2).
+  map, details, traveler trips, Favorites and the traveler profile).
+- Phase 4: publishing is real (callables on the emulator). The trip job
+  runs only with `npm --prefix functions run tick` on the emulator (no
+  Cloud Scheduler until a real project). `SampleTripRepository` and
+  `SampleMyTripsRepository` in lib/ are test-only mocks, not used by the
+  app (move to test/ in Phase 5). The map is a simple outline of Qatar, not Google Maps (D2).
 - "Ask them to bring it": says "coming in the next update" (Phase 5).
 - Phase 2 runs on the Firebase emulators only. The "Test server" banner shows
   on every sign-in screen. No real SMS, Google or Apple sign-in yet: test
@@ -102,12 +189,30 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 - Policy texts (terms, privacy, guidelines) are drafts, version
   2026-12-15-draft. Legal review needed before release.
 - All trips, travelers, places and areas: `lib/features/trips/data/sample_data.dart`.
-- Publishing a trip: `SampleTripRepository` keeps it in memory only (lost on restart).
 - Google Places search: not connected (sample place list).
 - Notifications icon: shows "Coming soon".
 
 ## Not in Phase 1
 Firebase, sign-in, Cloud Functions, maps, flavors (dev/staging/prod).
+
+## Last check run (19 Dec 2026, cloud machine, Phase 4 after review round 2)
+```
+$ dart format --output=none --set-exit-if-changed lib test
+Formatted 148 files (0 changed)
+$ flutter analyze
+No issues found!
+$ flutter test
+00:49 +260: All tests passed!
+$ npm --prefix functions run lint      (tsc + eslint: no errors)
+$ npm --prefix functions run build     (no errors)
+$ firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage "npm --prefix functions test"
+ Test Files  6 passed (6)
+      Tests  207 passed (207)
+$ npm --prefix functions run test:e2e  (client SDK against all emulators)
+ Test Files  3 passed (3)
+      Tests  11 passed (11)
+```
+Not run here: Android or iOS builds, `flutter test integration_test`.
 
 ## Last check run (15 Dec 2026, cloud machine, Phase 3 after review fixes)
 ```
@@ -265,11 +370,13 @@ Later (each needs the owner's OK first):
 - Arabic text for the iOS photo and camera permission messages (InfoPlist.strings).
 
 ## Open questions for the owner
-- Phase 3: accept that the "Sample data" banner is not yet on Favorites and
-  the traveler profile header (fixed in Phase 4, BLM-T-0040)?
+- Phase 4 open findings to accept or fix later: guests see the traveler's
+  name and photo on trip cards (BLM-R-0014); any signed-in user sees exact
+  trip times and notes (BLM-R-0015); on iOS, phone preferences go into
+  iCloud backup (BLM-R-0016); full Arabic edit flow at large text not
+  covered by an automatic test.
 - Wording: Arabic "مسافر" for the traveler mode. The designer proposes
   "موصّل" (the person who delivers). Keep or change?
-- Form limits (proposal, not yet a business rule): 1-10 requests per trip,
-  1-50 kg, fee 0-1000 QAR, notes 300 characters.
 - Final app ID before the first store upload (temporary: com.bilmarra.app).
-- Firebase region and Blaze plan (only when you want real users).
+- Firebase region and Blaze plan (only when you want real users; the
+  scheduled trip job also needs Blaze).

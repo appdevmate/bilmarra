@@ -199,6 +199,18 @@ void main() {
     expect(find.text('Edit trip'), findsNothing);
   });
 
+  for (final String id in <String>['mine_cancelled', 'mine_active']) {
+    testWidgets('own trip "$id" cannot be edited (deep link)', (
+      WidgetTester tester,
+    ) async {
+      await openPostTab(tester);
+      final BuildContext context = tester.element(find.byType(PostTripScreen));
+      GoRouterHelper(context).go('/trips/$id/edit');
+      await tester.pumpAndSettle();
+      expect(find.text('This trip can no longer be edited.'), findsOneWidget);
+    });
+  }
+
   testWidgets('without a phone number the wizard asks for one first', (
     WidgetTester tester,
   ) async {

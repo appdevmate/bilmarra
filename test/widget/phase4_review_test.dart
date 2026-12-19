@@ -153,7 +153,9 @@ void main() {
     await tester.tap(find.text('Publish trip'));
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsWidgets);
-    await tester.tap(find.byType(FilledButton).last, warnIfMissed: false);
+    final Finder primary = find.byKey(const Key('wizard-primary'));
+    expect(tester.widget<FilledButton>(primary).onPressed, isNull);
+    await tester.tap(primary, warnIfMissed: false);
     await tester.pump();
     mine.gate.complete();
     await tester.pumpAndSettle();

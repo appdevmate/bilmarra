@@ -328,6 +328,7 @@ class _Wizard extends ConsumerWidget {
                     Expanded(
                       flex: 2,
                       child: FilledButton(
+                        key: const Key('wizard-primary'),
                         onPressed: state.isPublishing
                             ? null
                             : state.isLast
@@ -413,9 +414,14 @@ class _Wizard extends ConsumerWidget {
         ],
       ),
     );
-    if (choice == 'save') await controller.saveDraft();
-    if (choice == 'discard' && !state.isEditing) {
-      await controller.discardDraft();
+    try {
+      if (choice == 'save') await controller.saveDraft();
+      if (choice == 'discard' && !state.isEditing) {
+        await controller.discardDraft();
+      }
+    } on Object {
+      // Phone storage failed: leave anyway, the draft only lives on the
+      // phone and is not worth trapping the user in the wizard.
     }
     if ((choice == 'save' || choice == 'discard') && context.mounted) leave();
   }

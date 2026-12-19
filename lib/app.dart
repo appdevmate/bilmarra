@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,10 +59,15 @@ class _BilmarraAppState extends ConsumerState<BilmarraApp> {
   }
 
   bool _checkingAccount = false;
+  bool _checkAgain = false;
 
   Future<void> _checkAccount() async {
-    // Start-up and resume can both ask: run one check at a time.
-    if (_checkingAccount) return;
+    // Start-up and resume can both ask: run one check at a time. A new
+    // sign-in during a check is checked again right after it.
+    if (_checkingAccount) {
+      _checkAgain = true;
+      return;
+    }
     final AuthRepository auth = ref.read(authRepositoryProvider);
     final String? uid = auth.currentUser?.uid;
     if (uid == null) return;
@@ -73,6 +80,10 @@ class _BilmarraAppState extends ConsumerState<BilmarraApp> {
       await auth.signOut();
     } finally {
       _checkingAccount = false;
+      if (_checkAgain) {
+        _checkAgain = false;
+        if (mounted && auth.currentUser?.uid != uid) unawaited(_checkAccount());
+      }
     }
     if (!mounted) return;
     final Locale locale =

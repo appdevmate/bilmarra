@@ -508,8 +508,10 @@ export async function runTripLifecycle(
       if (snap.size < pageSize || moved === 0) break;
     }
   }
-  // Safety net for the guest copy: a copy whose (rounded up) return time
-  // has passed is checked against its trip and removed if not visible.
+  // Safety net for the guest copy (best effort): a copy whose rounded-up
+  // return time has passed is checked against its trip and removed if not
+  // visible. A page where nothing is removed ends the loop; normally the
+  // trip has expired first, so such pages do not happen.
   for (let pass = 0; pass < 50; pass++) {
     const stale = await firestore
       .collection("trips_public")
@@ -593,7 +595,11 @@ export async function syncTravelerTrips(
         audit(tx, doc.id, status as TripStatus, "cancelled", "system");
         return "cancelled" as const;
       }
-      tx.update(doc.ref, { travelerSummary: travelerSummaryFrom(after) });
+      // Read the profile now, not the event's copy: profile triggers can
+      // arrive out of order, and an older name must not win.
+      const profile = await tx.get(firestore.collection("users").doc(uid));
+      if (!profile.exists) return null;
+      tx.update(doc.ref, { travelerSummary: travelerSummaryFrom(profile.data()!) });
       return "updated" as const;
     });
     if (done === "cancelled") out.cancelled++;

@@ -490,6 +490,39 @@ void main() {
       },
     );
 
+    test('wizard: two publishes at once send one; a failed draft clean-up '
+        'still returns the id', () async {
+      final SampleTripRepository trips = SampleTripRepository(clock: () => now);
+      final _CountingMyTrips mine = _CountingMyTrips(trips, clock: () => now);
+      final ProviderContainer c = ProviderContainer(
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository(signedIn: kTestUserWithPhone),
+          ),
+          profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+          tripRepositoryProvider.overrideWithValue(trips),
+          myTripsRepositoryProvider.overrideWithValue(mine),
+          tripDraftStoreProvider.overrideWithValue(_BrokenDraftStore(prefs)),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(tripWizardControllerProvider, (_, _) {});
+      c.listen(currentUidProvider, (_, _) {});
+      await c.read(authStateProvider.future);
+      final TripWizardController w = c.read(
+        tripWizardControllerProvider.notifier,
+      );
+      w.restoreDraft(fullDraft());
+      final List<String?> ids = await Future.wait(<Future<String?>>[
+        w.publish(),
+        w.publish(),
+      ]);
+      expect(mine.publishes, 1);
+      expect(ids.whereType<String>(), hasLength(1));
+    });
+
     test('wizard: editing saves changes and never stores a draft', () async {
       final SampleTripRepository trips = SampleTripRepository(clock: () => now);
       final SampleMyTripsRepository mine = SampleMyTripsRepository(
@@ -528,4 +561,26 @@ void main() {
       expect(trips.byId(id)!.minServiceFeeQar, 40);
     });
   });
+}
+
+/// Counts publish calls. Test code.
+class _CountingMyTrips extends SampleMyTripsRepository {
+  _CountingMyTrips(super.trips, {required super.clock});
+
+  int publishes = 0;
+
+  @override
+  Future<String> publish(TripDraft draft) async {
+    publishes++;
+    await Future<void>.delayed(Duration.zero);
+    return super.publish(draft);
+  }
+}
+
+/// Phone storage that fails on clear. Test code.
+class _BrokenDraftStore extends TripDraftStore {
+  _BrokenDraftStore(super.prefs);
+
+  @override
+  Future<void> clear(String uid) => Future<void>.error(StateError('disk'));
 }
