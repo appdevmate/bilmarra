@@ -14,8 +14,10 @@ import '../../features/onboarding/application/onboarding_controller.dart';
 import '../../features/onboarding/presentation/language_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
-import '../../features/orders/presentation/orders_screen.dart';
 import '../../features/profile/application/profile_providers.dart';
+import '../../features/requests/presentation/request_details_screen.dart';
+import '../../features/requests/presentation/request_form_screen.dart';
+import '../../features/requests/presentation/requests_screen.dart';
 import '../../features/profile/domain/policy.dart';
 import '../../features/profile/presentation/account_forms.dart';
 import '../../features/profile/presentation/account_screen.dart';
@@ -187,6 +189,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                               ),
                             ),
                       ),
+                      // Ask the traveler to bring an item (Phase 5).
+                      // Signed-in users only (AppRoutes.isProtected).
+                      GoRoute(
+                        path: 'request',
+                        parentNavigatorKey: rootKey,
+                        pageBuilder: (_, GoRouterState state) =>
+                            MaterialPage<void>(
+                              fullscreenDialog: true,
+                              child: RequestFormScreen(
+                                tripId: state.pathParameters['tripId']!,
+                              ),
+                            ),
+                      ),
                     ],
                   ),
                 ],
@@ -205,7 +220,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: <RouteBase>[
               GoRoute(
                 path: AppRoutes.orders,
-                builder: (_, _) => const OrdersScreen(),
+                builder: (_, _) => const RequestsScreen(),
+                routes: <RouteBase>[
+                  // One request (Phase 5); only its two parties can read it.
+                  GoRoute(
+                    path: 'requests/:requestId',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, GoRouterState state) => RequestDetailsScreen(
+                      requestId: state.pathParameters['requestId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

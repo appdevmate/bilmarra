@@ -6,7 +6,7 @@ import '../domain/trip_query.dart';
 ///
 /// - [FirestoreTripRepository]: trips and places from Firestore (the
 ///   emulator with seeded SAMPLE data until a real project is approved).
-/// - [SampleTripRepository]: in memory, for widget tests.
+/// - SampleTripRepository (test/helpers): in memory, for widget tests.
 ///
 /// Publishing and the user's own trips live in MyTripsRepository (Phase 4).
 abstract interface class TripRepository {

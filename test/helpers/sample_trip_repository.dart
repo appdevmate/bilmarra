@@ -1,15 +1,17 @@
 import 'dart:async';
 
-import '../domain/place.dart';
-import '../domain/traveler_summary.dart';
-import '../domain/trip.dart';
-import '../domain/trip_action_failure.dart';
-import '../domain/trip_draft.dart';
-import '../domain/trip_enums.dart';
-import '../domain/trip_query.dart';
-import 'my_trips_repository.dart';
+import 'package:bilmarra/features/trips/domain/place.dart';
+import 'package:bilmarra/features/trips/domain/traveler_summary.dart';
+import 'package:bilmarra/features/trips/domain/trip.dart';
+import 'package:bilmarra/features/trips/domain/trip_action_failure.dart';
+import 'package:bilmarra/features/trips/domain/trip_draft.dart';
+import 'package:bilmarra/features/trips/domain/trip_enums.dart';
+import 'package:bilmarra/features/trips/domain/trip_query.dart';
+import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
+
 import 'sample_data.dart';
-import 'trip_repository.dart';
+
+import 'package:bilmarra/features/trips/data/trip_repository.dart';
 
 /// MOCK repository for tests. Keeps trips in memory only. No backend, no
 /// network. The app itself reads Firestore (FirestoreTripRepository).

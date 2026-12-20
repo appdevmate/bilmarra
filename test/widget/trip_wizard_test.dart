@@ -1,6 +1,8 @@
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
 import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
-import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+
+import '../helpers/sample_trip_repository.dart';
+
 import 'package:bilmarra/features/trips/presentation/details/trip_details_screen.dart';
 import 'package:bilmarra/features/trips/presentation/wizard/trip_wizard_screen.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -21,6 +21,11 @@ abstract final class AppRoutes {
   static String tripEdit(String tripId) => '$trips/$tripId/edit';
   static String traveler(String uid) => '$travelersBase/$uid';
 
+  // Requests (Phase 5).
+  static String tripRequest(String tripId) => '$trips/$tripId/request';
+  static String requestDetails(String requestId) =>
+      '$orders/requests/$requestId';
+
   // Sign-in and account (Phase 2).
   static const String signIn = '/sign-in';
   static const String signInEmail = '/sign-in/email';
@@ -69,15 +74,23 @@ abstract final class AppRoutes {
   static final RegExp _tripEditPath = RegExp(
     r'^/trips/[A-Za-z0-9_-]{1,128}/edit$',
   );
+  static final RegExp _tripRequestPath = RegExp(
+    r'^/trips/([A-Za-z0-9_-]{1,128})/request$',
+  );
+  static final RegExp _requestPath = RegExp(
+    r'^/orders/requests/[A-Za-z0-9_-]{1,128}$',
+  );
 
   /// True when [path] needs a signed-in user with a profile. Matches route
   /// patterns too: traveler profiles are for signed-in users only (their
-  /// photos and details are not public), and so is editing a trip. Trip
-  /// details are public.
+  /// photos and details are not public), and so are editing a trip, the
+  /// request form and request pages (Phase 5). Trip details are public.
   static bool isProtected(String path) =>
       protected.contains(path) ||
       _travelerPath.hasMatch(path) ||
-      _tripEditPath.hasMatch(path);
+      _tripEditPath.hasMatch(path) ||
+      _tripRequestPath.hasMatch(path) ||
+      _requestPath.hasMatch(path);
 
   /// Places a signed-in user may return to after signing in. Anything else
   /// in a `from` parameter is ignored (no open redirects).
@@ -107,7 +120,12 @@ abstract final class AppRoutes {
   /// [from] if a guest may see it (a trip, the Trips tab), else Home.
   static String guestReturnPath(String? from) {
     final String? back = safeReturnPath(from);
-    if (back == null || isProtected(Uri.parse(back).path)) return home;
+    if (back == null) return home;
+    final String path = Uri.parse(back).path;
+    // Leaving sign-in from the request form goes back to the trip.
+    final RegExpMatch? form = _tripRequestPath.firstMatch(path);
+    if (form != null) return tripDetails(form.group(1)!);
+    if (isProtected(path)) return home;
     return back;
   }
 
@@ -129,6 +147,8 @@ abstract final class AppRoutes {
         returnTargets.contains(uri.path) ||
         _tripPath.hasMatch(uri.path) ||
         _tripEditPath.hasMatch(uri.path) ||
+        _tripRequestPath.hasMatch(uri.path) ||
+        _requestPath.hasMatch(uri.path) ||
         _travelerPath.hasMatch(uri.path);
     if (!known) return null;
     return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;

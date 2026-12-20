@@ -881,24 +881,6 @@ abstract class AppLocalizations {
   /// **'Notes must be {max} characters or less.'**
   String errorNotesTooLong(int max);
 
-  /// No description provided for @ordersTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'My orders'**
-  String get ordersTitle;
-
-  /// No description provided for @ordersEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No orders yet.'**
-  String get ordersEmpty;
-
-  /// No description provided for @ordersComingLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Requests and orders come in Phases 5 to 7.'**
-  String get ordersComingLater;
-
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
@@ -1894,12 +1876,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For your safety, sign in again, then delete your account.'**
   String get deleteAccountSignInAgainBody;
-
-  /// No description provided for @askComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Requests open in the next update. You will be able to ask this traveler to bring your item and agree the fee in chat.'**
-  String get askComingSoon;
 
   /// No description provided for @askToBring.
   ///
@@ -3022,6 +2998,684 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to the trip'**
   String get backToTrip;
+
+  /// No description provided for @requestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My requests'**
+  String get requestsTitle;
+
+  /// No description provided for @requestsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'I asked'**
+  String get requestsSent;
+
+  /// No description provided for @requestsReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'For my trips'**
+  String get requestsReceived;
+
+  /// No description provided for @requestsSentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not asked anyone yet.'**
+  String get requestsSentEmpty;
+
+  /// No description provided for @requestsSentEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a trip and ask the traveler to bring your item.'**
+  String get requestsSentEmptyHint;
+
+  /// No description provided for @requestsReceivedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests for your trips yet.'**
+  String get requestsReceivedEmpty;
+
+  /// No description provided for @requestsReceivedEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone asks you to bring something, it shows here.'**
+  String get requestsReceivedEmptyHint;
+
+  /// No description provided for @requestsFindTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a trip'**
+  String get requestsFindTrip;
+
+  /// No description provided for @requestsLoadMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more requests.'**
+  String get requestsLoadMoreFailed;
+
+  /// No description provided for @requestStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{status, select, submitted{Sent} reviewing{Seen by the traveler} negotiating{Agreeing the fee} quoteAccepted{Fee agreed} rejected{Declined} cancelled{Cancelled} expired{Expired} other{Request}}'**
+  String requestStatus(String status);
+
+  /// No description provided for @requestCloseReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} other{This request is closed.}}'**
+  String requestCloseReason(String reason);
+
+  /// No description provided for @declineReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, notAvailable{I can\'t do it any more} itemNotFound{The item is not sold there} tooFar{The hand-over is too far for me} feeTooLow{The fee is too low} other{Another reason}}'**
+  String declineReasonLabel(String reason);
+
+  /// No description provided for @offerStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{status, select, open{Waiting for an answer} countered{Answered with another offer} accepted{Accepted} expired{Expired} closed{Closed} other{}}'**
+  String offerStatusLabel(String status);
+
+  /// No description provided for @requestFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask them to bring it'**
+  String get requestFormTitle;
+
+  /// No description provided for @requestItemName.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name'**
+  String get requestItemName;
+
+  /// No description provided for @requestItemNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Starbucks coffee'**
+  String get requestItemNameHint;
+
+  /// No description provided for @requestDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get requestDescription;
+
+  /// No description provided for @requestQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get requestQuantity;
+
+  /// No description provided for @requestPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated item price (QAR)'**
+  String get requestPrice;
+
+  /// No description provided for @requestBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum budget (QAR)'**
+  String get requestBudget;
+
+  /// No description provided for @requestBudgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The most the traveler may spend on the item.'**
+  String get requestBudgetHint;
+
+  /// No description provided for @requestFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Your suggested fee (QAR)'**
+  String get requestFee;
+
+  /// No description provided for @requestFeeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The traveler asks from {fee}. You can agree on another fee.'**
+  String requestFeeHint(String fee);
+
+  /// No description provided for @requestBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred brand (optional)'**
+  String get requestBrand;
+
+  /// No description provided for @requestAltAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'A similar item is OK'**
+  String get requestAltAllowed;
+
+  /// No description provided for @requestAltAllowedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the exact item is not there.'**
+  String get requestAltAllowedHint;
+
+  /// No description provided for @requestAltNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this exact item'**
+  String get requestAltNo;
+
+  /// No description provided for @requestLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Product link (optional)'**
+  String get requestLink;
+
+  /// No description provided for @requestLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A shop link that starts with https://'**
+  String get requestLinkHint;
+
+  /// No description provided for @requestDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'How to hand it over'**
+  String get requestDelivery;
+
+  /// No description provided for @requestInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Special instructions (optional)'**
+  String get requestInstructions;
+
+  /// No description provided for @requestPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Item photo (optional)'**
+  String get requestPhoto;
+
+  /// No description provided for @requestPhotoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo'**
+  String get requestPhotoAdd;
+
+  /// No description provided for @requestPhotoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the photo'**
+  String get requestPhotoRemove;
+
+  /// No description provided for @requestPhotoPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you and this traveler can see it. Location data is removed.'**
+  String get requestPhotoPrivacy;
+
+  /// No description provided for @requestAllowedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This item is allowed: it is not on the prohibited list.'**
+  String get requestAllowedConfirm;
+
+  /// No description provided for @requestSeeGuidelines.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Community Guidelines'**
+  String get requestSeeGuidelines;
+
+  /// No description provided for @requestSafetyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the traveler buys'**
+  String get requestSafetyTitle;
+
+  /// No description provided for @requestSafetyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree how and when you pay before the traveler buys. Bilmarra does not handle payments. Keep receipts and meet in public places.'**
+  String get requestSafetyNote;
+
+  /// No description provided for @requestTotalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'About {total} in total: item {price} + fee {fee}. Information only.'**
+  String requestTotalInfo(String total, String price, String fee);
+
+  /// No description provided for @requestSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get requestSend;
+
+  /// No description provided for @requestSentMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent.'**
+  String get requestSentMessage;
+
+  /// No description provided for @requestFormClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t ask on this trip now.'**
+  String get requestFormClosed;
+
+  /// No description provided for @requestPhoneNeededBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To send a request, your account needs a phone number. Nobody sees it unless you choose to share it in an order chat.'**
+  String get requestPhoneNeededBody;
+
+  /// No description provided for @requestFixErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the marked fields.'**
+  String get requestFixErrors;
+
+  /// No description provided for @requestRepeatPrefilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in from your earlier request. Check the details.'**
+  String get requestRepeatPrefilled;
+
+  /// No description provided for @requestErrorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get requestErrorRequired;
+
+  /// No description provided for @requestErrorTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Too short'**
+  String get requestErrorTooShort;
+
+  /// No description provided for @requestErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long (at most {max} characters)'**
+  String requestErrorTooLong(int max);
+
+  /// No description provided for @requestErrorRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number from {min} to {max}'**
+  String requestErrorRange(int min, int max);
+
+  /// No description provided for @requestErrorBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'The budget must be at least the item price.'**
+  String get requestErrorBudget;
+
+  /// No description provided for @requestErrorContact.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone numbers, emails, links or social media names.'**
+  String get requestErrorContact;
+
+  /// No description provided for @requestErrorLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a shop link that starts with https://'**
+  String get requestErrorLink;
+
+  /// No description provided for @requestErrorAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm the item is allowed.'**
+  String get requestErrorAllowed;
+
+  /// No description provided for @requestErrorDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how to hand it over.'**
+  String get requestErrorDelivery;
+
+  /// No description provided for @requestDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get requestDetailsTitle;
+
+  /// No description provided for @requestNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is not available.'**
+  String get requestNotAvailable;
+
+  /// No description provided for @requestNotAvailableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It may belong to someone else, or it was removed.'**
+  String get requestNotAvailableHint;
+
+  /// No description provided for @requestSectionItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get requestSectionItem;
+
+  /// No description provided for @requestSectionTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip'**
+  String get requestSectionTrip;
+
+  /// No description provided for @requestSectionPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get requestSectionPeople;
+
+  /// No description provided for @requestSectionOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee offers'**
+  String get requestSectionOffers;
+
+  /// No description provided for @requestQuantityLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity: {count}'**
+  String requestQuantityLine(int count);
+
+  /// No description provided for @requestBrandLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand: {brand}'**
+  String requestBrandLine(String brand);
+
+  /// No description provided for @requestLinkLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Link: {host}'**
+  String requestLinkLine(String host);
+
+  /// No description provided for @requestLinkCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get requestLinkCopy;
+
+  /// No description provided for @requestLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied. Check it before you open it.'**
+  String get requestLinkCopied;
+
+  /// No description provided for @requestPriceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated item price: {amount}'**
+  String requestPriceLine(String amount);
+
+  /// No description provided for @requestBudgetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum budget: {amount}'**
+  String requestBudgetLine(String amount);
+
+  /// No description provided for @requestInstructionsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions: {text}'**
+  String requestInstructionsLine(String text);
+
+  /// No description provided for @requestDeletedUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted user'**
+  String get requestDeletedUser;
+
+  /// No description provided for @requestTextRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Details removed'**
+  String get requestTextRemoved;
+
+  /// No description provided for @requestCustomerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked by: {name}'**
+  String requestCustomerLine(String name);
+
+  /// No description provided for @requestTravelerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Traveler: {name}'**
+  String requestTravelerLine(String name);
+
+  /// No description provided for @requestCurrentOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer on the table: {amount}'**
+  String requestCurrentOffer(String amount);
+
+  /// No description provided for @requestOfferExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by {time}'**
+  String requestOfferExpires(String time);
+
+  /// No description provided for @requestAgreedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee agreed: {amount}'**
+  String requestAgreedTitle(String amount);
+
+  /// No description provided for @requestAgreedNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: agree how and when to pay. Chat opens in the next update.'**
+  String get requestAgreedNext;
+
+  /// No description provided for @requestFeeInfoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees are information only. Bilmarra does not handle payments.'**
+  String get requestFeeInfoNote;
+
+  /// No description provided for @requestWaitingOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the other person to answer your offer.'**
+  String get requestWaitingOther;
+
+  /// No description provided for @requestOfferYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You offered {amount}'**
+  String requestOfferYou(String amount);
+
+  /// No description provided for @requestOfferCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer offered {amount}'**
+  String requestOfferCustomer(String amount);
+
+  /// No description provided for @requestOfferTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'The traveler offered {amount}'**
+  String requestOfferTraveler(String amount);
+
+  /// No description provided for @requestOfferNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String requestOfferNote(String note);
+
+  /// No description provided for @requestAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept {amount}'**
+  String requestAccept(String amount);
+
+  /// No description provided for @requestCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer another fee'**
+  String get requestCounter;
+
+  /// No description provided for @requestDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get requestDecline;
+
+  /// No description provided for @requestCancelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get requestCancelAction;
+
+  /// No description provided for @requestAcceptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree on {amount}?'**
+  String requestAcceptTitle(String amount);
+
+  /// No description provided for @requestAcceptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The fee is recorded for you both. With the item it is about {total} in total. Agree how and when to pay before buying. Bilmarra does not handle payments.'**
+  String requestAcceptBody(String total);
+
+  /// No description provided for @requestAcceptYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get requestAcceptYes;
+
+  /// No description provided for @requestAcceptedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee agreed.'**
+  String get requestAcceptedMessage;
+
+  /// No description provided for @requestCounterFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee (QAR)'**
+  String get requestCounterFee;
+
+  /// No description provided for @requestCounterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Short note (optional)'**
+  String get requestCounterNote;
+
+  /// No description provided for @requestCounterSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send offer'**
+  String get requestCounterSend;
+
+  /// No description provided for @requestCounterSentMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer sent.'**
+  String get requestCounterSentMessage;
+
+  /// No description provided for @requestOffersLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 offer left} other{{count} offers left}}'**
+  String requestOffersLeft(int count);
+
+  /// No description provided for @requestDeclineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this request?'**
+  String get requestDeclineTitle;
+
+  /// No description provided for @requestDeclineReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get requestDeclineReason;
+
+  /// No description provided for @requestDeclinedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Request declined.'**
+  String get requestDeclinedMessage;
+
+  /// No description provided for @requestCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this request?'**
+  String get requestCancelTitle;
+
+  /// No description provided for @requestCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The traveler will see that you cancelled.'**
+  String get requestCancelBody;
+
+  /// No description provided for @requestCancelAgreedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The fee was agreed. The other person will see that you cancelled, and the place on the trip opens again.'**
+  String get requestCancelAgreedBody;
+
+  /// No description provided for @requestCancelledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Request cancelled.'**
+  String get requestCancelledMessage;
+
+  /// No description provided for @requestKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get requestKeep;
+
+  /// No description provided for @requestAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Request again'**
+  String get requestAgain;
+
+  /// No description provided for @requestAgainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an open trip to the same place. Your details are filled in.'**
+  String get requestAgainHint;
+
+  /// No description provided for @requestViewTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'View the trip'**
+  String get requestViewTrip;
+
+  /// No description provided for @requestTripRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests ({count})'**
+  String requestTripRequests(int count);
+
+  /// No description provided for @requestTripRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests for this trip'**
+  String get requestTripRequestsTitle;
+
+  /// No description provided for @requestTripRequestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests for this trip yet.'**
+  String get requestTripRequestsEmpty;
+
+  /// No description provided for @requestCardFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee {amount}'**
+  String requestCardFee(String amount);
+
+  /// No description provided for @requestFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'{code, select, phoneRequired{Add a phone number first.} ownTrip{This is your own trip.} tripClosed{This trip no longer takes requests.} tripFull{This trip is full.} declinedBefore{The traveler declined your request on this trip.} openRequestOnTrip{You already have an open request on this trip.} openRequestsLimit{You have 10 open requests. Wait for answers or cancel one.} tripWaitingLimit{This trip has too many waiting requests. Try again later.} offersLimit{No more offers on this request. Accept, decline or cancel it.} offerExpired{This offer expired.} offerChanged{The offer changed. Please check it again.} ownOffer{You made this offer. Wait for the answer.} notOpen{This request is no longer open.} otherUnavailable{The other person is not available.} contactInfo{No phone numbers, emails, links or social media names.} badLink{This link is not allowed. Use a shop link that starts with https://} photoInvalid{The photo could not be used. Choose another one.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This request is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
+  String requestFailure(String code);
 }
 
 class _AppLocalizationsDelegate

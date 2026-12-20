@@ -2,7 +2,7 @@ import 'package:bilmarra/core/preferences/preferences_provider.dart';
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
 import 'package:bilmarra/features/onboarding/presentation/language_screen.dart';
 import 'package:bilmarra/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:bilmarra/features/orders/presentation/orders_screen.dart';
+import 'package:bilmarra/features/requests/presentation/requests_screen.dart';
 import 'package:bilmarra/features/profile/presentation/profile_screen.dart';
 import 'package:bilmarra/features/trips/presentation/post_trip_screen.dart';
 import 'package:bilmarra/features/trips/presentation/trips_screen.dart';
@@ -60,7 +60,7 @@ void main() {
     final Map<String, Type> tabs = <String, Type>{
       'Trips': TripsScreen,
       'Post trip': PostTripScreen,
-      'Orders': OrdersScreen,
+      'Orders': RequestsScreen,
       'Profile': ProfileScreen,
       'Home': HomeScreen,
     };

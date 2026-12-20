@@ -8,7 +8,11 @@ import 'package:bilmarra/features/profile/domain/user_profile.dart';
 import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/features/onboarding/presentation/splash_screen.dart';
 import 'package:bilmarra/features/favorites/application/favorites_providers.dart';
-import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+import 'package:bilmarra/features/requests/application/requests_providers.dart';
+import 'package:bilmarra/features/requests/data/requests_repository.dart';
+
+import 'sample_trip_repository.dart';
+
 import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
 import 'package:bilmarra/features/trips/data/trip_repository.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
@@ -19,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_requests.dart';
 import 'fakes.dart';
 
 /// Signed-in test user with a completed profile (see [pumpBilmarraApp]).
@@ -92,6 +97,7 @@ Future<void> pumpBilmarraApp(
   FakeSavedLocationRepository? savedLocations,
   FakeFavoritesRepository? favorites,
   FakeReportRepository? reports,
+  RequestsRepository? requests,
   Map<String, Object> prefs = const <String, Object>{},
   Size size = const Size(1170, 2532),
   bool signedIn = false,
@@ -137,6 +143,9 @@ Future<void> pumpBilmarraApp(
         ),
         reportRepositoryProvider.overrideWithValue(
           reports ?? FakeReportRepository(),
+        ),
+        requestsRepositoryProvider.overrideWithValue(
+          requests ?? FakeRequestsRepository(),
         ),
         authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
         profileRepositoryProvider.overrideWithValue(

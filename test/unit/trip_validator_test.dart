@@ -1,4 +1,5 @@
-import 'package:bilmarra/features/trips/data/sample_data.dart';
+import '../helpers/sample_data.dart';
+
 import 'package:bilmarra/features/trips/domain/trip_draft.dart';
 import 'package:bilmarra/features/trips/domain/trip_enums.dart';
 import 'package:bilmarra/features/trips/domain/trip_validator.dart';

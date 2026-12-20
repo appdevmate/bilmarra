@@ -1,7 +1,9 @@
 import 'package:bilmarra/features/authentication/application/auth_providers.dart';
 import 'package:bilmarra/features/favorites/presentation/favorites_screen.dart';
-import 'package:bilmarra/features/trips/data/sample_data.dart';
-import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+
+import '../helpers/sample_data.dart';
+import '../helpers/sample_trip_repository.dart';
+
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_report.dart';
 import 'package:bilmarra/features/trips/presentation/details/trip_details_screen.dart';
@@ -306,17 +308,20 @@ void main() {
       );
     });
 
-    testWidgets('a signed-in user sees exact times and the coming-soon note', (
-      WidgetTester tester,
-    ) async {
-      await pumpBilmarraApp(tester, signedIn: true);
-      await passSplash(tester);
-      await go(tester, '/trips/sample_trip_1');
-      expect(find.textContaining('rounded to the hour'), findsNothing);
-      await tester.tap(find.text('Ask Them to Bring It'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('next update'), findsOneWidget);
-    });
+    testWidgets(
+      'a signed-in user sees exact times; Ask opens the request form',
+      (WidgetTester tester) async {
+        await pumpBilmarraApp(tester, signedIn: true);
+        await passSplash(tester);
+        await go(tester, '/trips/sample_trip_1');
+        expect(find.textContaining('rounded to the hour'), findsNothing);
+        await tester.tap(find.text('Ask Them to Bring It'));
+        await tester.pumpAndSettle();
+        // No phone on this account yet (Phase 2 decision D3).
+        expect(find.text('Add your phone number first'), findsOneWidget);
+        expect(find.textContaining('To send a request'), findsOneWidget);
+      },
+    );
 
     testWidgets('a full trip cannot be asked', (WidgetTester tester) async {
       await pumpBilmarraApp(tester, signedIn: true);

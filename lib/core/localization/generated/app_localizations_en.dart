@@ -456,15 +456,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ordersTitle => 'My orders';
-
-  @override
-  String get ordersEmpty => 'No orders yet.';
-
-  @override
-  String get ordersComingLater => 'Requests and orders come in Phases 5 to 7.';
-
-  @override
   String get profileTitle => 'My account';
 
   @override
@@ -1038,10 +1029,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountSignInAgainBody =>
       'For your safety, sign in again, then delete your account.';
-
-  @override
-  String get askComingSoon =>
-      'Requests open in the next update. You will be able to ask this traveler to bring your item and agree the fee in chat.';
 
   @override
   String get askToBring => 'Ask Them to Bring It';
@@ -1686,4 +1673,492 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToTrip => 'Back to the trip';
+
+  @override
+  String get requestsTitle => 'My requests';
+
+  @override
+  String get requestsSent => 'I asked';
+
+  @override
+  String get requestsReceived => 'For my trips';
+
+  @override
+  String get requestsSentEmpty => 'You have not asked anyone yet.';
+
+  @override
+  String get requestsSentEmptyHint =>
+      'Find a trip and ask the traveler to bring your item.';
+
+  @override
+  String get requestsReceivedEmpty => 'No requests for your trips yet.';
+
+  @override
+  String get requestsReceivedEmptyHint =>
+      'When someone asks you to bring something, it shows here.';
+
+  @override
+  String get requestsFindTrip => 'Find a trip';
+
+  @override
+  String get requestsLoadMoreFailed => 'Could not load more requests.';
+
+  @override
+  String requestStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'submitted': 'Sent',
+      'reviewing': 'Seen by the traveler',
+      'negotiating': 'Agreeing the fee',
+      'quoteAccepted': 'Fee agreed',
+      'rejected': 'Declined',
+      'cancelled': 'Cancelled',
+      'expired': 'Expired',
+      'other': 'Request',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String requestCloseReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'declined': 'The traveler declined this request.',
+      'tripFull': 'The trip became full.',
+      'byCustomer': 'The customer cancelled this request.',
+      'byTraveler': 'The traveler cancelled this request.',
+      'tripCancelled': 'The trip was cancelled.',
+      'tripClosed': 'The trip ended.',
+      'offerExpired': 'The last offer expired with no answer.',
+      'suspended': 'An account was suspended.',
+      'accountDeleted': 'An account was deleted.',
+      'other': 'This request is closed.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String declineReasonLabel(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notAvailable': 'I can\'t do it any more',
+      'itemNotFound': 'The item is not sold there',
+      'tooFar': 'The hand-over is too far for me',
+      'feeTooLow': 'The fee is too low',
+      'other': 'Another reason',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String offerStatusLabel(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'open': 'Waiting for an answer',
+      'countered': 'Answered with another offer',
+      'accepted': 'Accepted',
+      'expired': 'Expired',
+      'closed': 'Closed',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get requestFormTitle => 'Ask them to bring it';
+
+  @override
+  String get requestItemName => 'Item name';
+
+  @override
+  String get requestItemNameHint => 'For example: Starbucks coffee';
+
+  @override
+  String get requestDescription => 'Description (optional)';
+
+  @override
+  String get requestQuantity => 'Quantity';
+
+  @override
+  String get requestPrice => 'Estimated item price (QAR)';
+
+  @override
+  String get requestBudget => 'Maximum budget (QAR)';
+
+  @override
+  String get requestBudgetHint =>
+      'The most the traveler may spend on the item.';
+
+  @override
+  String get requestFee => 'Your suggested fee (QAR)';
+
+  @override
+  String requestFeeHint(String fee) {
+    return 'The traveler asks from $fee. You can agree on another fee.';
+  }
+
+  @override
+  String get requestBrand => 'Preferred brand (optional)';
+
+  @override
+  String get requestAltAllowed => 'A similar item is OK';
+
+  @override
+  String get requestAltAllowedHint => 'If the exact item is not there.';
+
+  @override
+  String get requestAltNo => 'Only this exact item';
+
+  @override
+  String get requestLink => 'Product link (optional)';
+
+  @override
+  String get requestLinkHint => 'A shop link that starts with https://';
+
+  @override
+  String get requestDelivery => 'How to hand it over';
+
+  @override
+  String get requestInstructions => 'Special instructions (optional)';
+
+  @override
+  String get requestPhoto => 'Item photo (optional)';
+
+  @override
+  String get requestPhotoAdd => 'Add a photo';
+
+  @override
+  String get requestPhotoRemove => 'Remove the photo';
+
+  @override
+  String get requestPhotoPrivacy =>
+      'Only you and this traveler can see it. Location data is removed.';
+
+  @override
+  String get requestAllowedConfirm =>
+      'This item is allowed: it is not on the prohibited list.';
+
+  @override
+  String get requestSeeGuidelines => 'Read the Community Guidelines';
+
+  @override
+  String get requestSafetyTitle => 'Before the traveler buys';
+
+  @override
+  String get requestSafetyNote =>
+      'Agree how and when you pay before the traveler buys. Bilmarra does not handle payments. Keep receipts and meet in public places.';
+
+  @override
+  String requestTotalInfo(String total, String price, String fee) {
+    return 'About $total in total: item $price + fee $fee. Information only.';
+  }
+
+  @override
+  String get requestSend => 'Send request';
+
+  @override
+  String get requestSentMessage => 'Request sent.';
+
+  @override
+  String get requestFormClosed => 'You can\'t ask on this trip now.';
+
+  @override
+  String get requestPhoneNeededBody =>
+      'To send a request, your account needs a phone number. Nobody sees it unless you choose to share it in an order chat.';
+
+  @override
+  String get requestFixErrors => 'Please check the marked fields.';
+
+  @override
+  String get requestRepeatPrefilled =>
+      'Filled in from your earlier request. Check the details.';
+
+  @override
+  String get requestErrorRequired => 'Required';
+
+  @override
+  String get requestErrorTooShort => 'Too short';
+
+  @override
+  String requestErrorTooLong(int max) {
+    return 'Too long (at most $max characters)';
+  }
+
+  @override
+  String requestErrorRange(int min, int max) {
+    return 'Enter a whole number from $min to $max';
+  }
+
+  @override
+  String get requestErrorBudget =>
+      'The budget must be at least the item price.';
+
+  @override
+  String get requestErrorContact =>
+      'No phone numbers, emails, links or social media names.';
+
+  @override
+  String get requestErrorLink => 'Use a shop link that starts with https://';
+
+  @override
+  String get requestErrorAllowed => 'Please confirm the item is allowed.';
+
+  @override
+  String get requestErrorDelivery => 'Choose how to hand it over.';
+
+  @override
+  String get requestDetailsTitle => 'Request';
+
+  @override
+  String get requestNotAvailable => 'This request is not available.';
+
+  @override
+  String get requestNotAvailableHint =>
+      'It may belong to someone else, or it was removed.';
+
+  @override
+  String get requestSectionItem => 'Item';
+
+  @override
+  String get requestSectionTrip => 'Trip';
+
+  @override
+  String get requestSectionPeople => 'People';
+
+  @override
+  String get requestSectionOffers => 'Fee offers';
+
+  @override
+  String requestQuantityLine(int count) {
+    return 'Quantity: $count';
+  }
+
+  @override
+  String requestBrandLine(String brand) {
+    return 'Brand: $brand';
+  }
+
+  @override
+  String requestLinkLine(String host) {
+    return 'Link: $host';
+  }
+
+  @override
+  String get requestLinkCopy => 'Copy link';
+
+  @override
+  String get requestLinkCopied => 'Link copied. Check it before you open it.';
+
+  @override
+  String requestPriceLine(String amount) {
+    return 'Estimated item price: $amount';
+  }
+
+  @override
+  String requestBudgetLine(String amount) {
+    return 'Maximum budget: $amount';
+  }
+
+  @override
+  String requestInstructionsLine(String text) {
+    return 'Instructions: $text';
+  }
+
+  @override
+  String get requestDeletedUser => 'Deleted user';
+
+  @override
+  String get requestTextRemoved => 'Details removed';
+
+  @override
+  String requestCustomerLine(String name) {
+    return 'Asked by: $name';
+  }
+
+  @override
+  String requestTravelerLine(String name) {
+    return 'Traveler: $name';
+  }
+
+  @override
+  String requestCurrentOffer(String amount) {
+    return 'Offer on the table: $amount';
+  }
+
+  @override
+  String requestOfferExpires(String time) {
+    return 'Answer by $time';
+  }
+
+  @override
+  String requestAgreedTitle(String amount) {
+    return 'Fee agreed: $amount';
+  }
+
+  @override
+  String get requestAgreedNext =>
+      'Next: agree how and when to pay. Chat opens in the next update.';
+
+  @override
+  String get requestFeeInfoNote =>
+      'Fees are information only. Bilmarra does not handle payments.';
+
+  @override
+  String get requestWaitingOther =>
+      'Waiting for the other person to answer your offer.';
+
+  @override
+  String requestOfferYou(String amount) {
+    return 'You offered $amount';
+  }
+
+  @override
+  String requestOfferCustomer(String amount) {
+    return 'The customer offered $amount';
+  }
+
+  @override
+  String requestOfferTraveler(String amount) {
+    return 'The traveler offered $amount';
+  }
+
+  @override
+  String requestOfferNote(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String requestAccept(String amount) {
+    return 'Accept $amount';
+  }
+
+  @override
+  String get requestCounter => 'Offer another fee';
+
+  @override
+  String get requestDecline => 'Decline';
+
+  @override
+  String get requestCancelAction => 'Cancel request';
+
+  @override
+  String requestAcceptTitle(String amount) {
+    return 'Agree on $amount?';
+  }
+
+  @override
+  String requestAcceptBody(String total) {
+    return 'The fee is recorded for you both. With the item it is about $total in total. Agree how and when to pay before buying. Bilmarra does not handle payments.';
+  }
+
+  @override
+  String get requestAcceptYes => 'Agree';
+
+  @override
+  String get requestAcceptedMessage => 'Fee agreed.';
+
+  @override
+  String get requestCounterFee => 'Fee (QAR)';
+
+  @override
+  String get requestCounterNote => 'Short note (optional)';
+
+  @override
+  String get requestCounterSend => 'Send offer';
+
+  @override
+  String get requestCounterSentMessage => 'Offer sent.';
+
+  @override
+  String requestOffersLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count offers left',
+      one: '1 offer left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get requestDeclineTitle => 'Decline this request?';
+
+  @override
+  String get requestDeclineReason => 'Reason (optional)';
+
+  @override
+  String get requestDeclinedMessage => 'Request declined.';
+
+  @override
+  String get requestCancelTitle => 'Cancel this request?';
+
+  @override
+  String get requestCancelBody => 'The traveler will see that you cancelled.';
+
+  @override
+  String get requestCancelAgreedBody =>
+      'The fee was agreed. The other person will see that you cancelled, and the place on the trip opens again.';
+
+  @override
+  String get requestCancelledMessage => 'Request cancelled.';
+
+  @override
+  String get requestKeep => 'Keep it';
+
+  @override
+  String get requestAgain => 'Request again';
+
+  @override
+  String get requestAgainHint =>
+      'Choose an open trip to the same place. Your details are filled in.';
+
+  @override
+  String get requestViewTrip => 'View the trip';
+
+  @override
+  String requestTripRequests(int count) {
+    return 'Requests ($count)';
+  }
+
+  @override
+  String get requestTripRequestsTitle => 'Requests for this trip';
+
+  @override
+  String get requestTripRequestsEmpty => 'No requests for this trip yet.';
+
+  @override
+  String requestCardFee(String amount) {
+    return 'Fee $amount';
+  }
+
+  @override
+  String requestFailure(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'phoneRequired': 'Add a phone number first.',
+      'ownTrip': 'This is your own trip.',
+      'tripClosed': 'This trip no longer takes requests.',
+      'tripFull': 'This trip is full.',
+      'declinedBefore': 'The traveler declined your request on this trip.',
+      'openRequestOnTrip': 'You already have an open request on this trip.',
+      'openRequestsLimit':
+          'You have 10 open requests. Wait for answers or cancel one.',
+      'tripWaitingLimit':
+          'This trip has too many waiting requests. Try again later.',
+      'offersLimit':
+          'No more offers on this request. Accept, decline or cancel it.',
+      'offerExpired': 'This offer expired.',
+      'offerChanged': 'The offer changed. Please check it again.',
+      'ownOffer': 'You made this offer. Wait for the answer.',
+      'notOpen': 'This request is no longer open.',
+      'otherUnavailable': 'The other person is not available.',
+      'contactInfo': 'No phone numbers, emails, links or social media names.',
+      'badLink':
+          'This link is not allowed. Use a shop link that starts with https://',
+      'photoInvalid': 'The photo could not be used. Choose another one.',
+      'invalidInput': 'Some details are not valid. Please check them.',
+      'rateLimited': 'Too many tries. Please wait a while and try again.',
+      'notFound': 'This request is not available.',
+      'suspended': 'Your account is suspended.',
+      'signInRequired': 'Please sign in again.',
+      'network': 'No connection. Check your internet and try again.',
+      'other': 'Something went wrong. Please try again.',
+    });
+    return '$_temp0';
+  }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+import '../helpers/sample_trip_repository.dart';
+
 import 'package:bilmarra/features/trips/data/trip_draft_store.dart';
 import 'package:bilmarra/features/trips/domain/place.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';

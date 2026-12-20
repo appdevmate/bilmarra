@@ -1,4 +1,5 @@
-import 'package:bilmarra/features/trips/data/sample_data.dart';
+import 'sample_data.dart';
+
 import 'package:bilmarra/features/trips/domain/place.dart';
 import 'package:bilmarra/features/trips/domain/traveler_summary.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';

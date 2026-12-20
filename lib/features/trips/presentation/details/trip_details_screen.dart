@@ -12,6 +12,7 @@ import '../../../../shared/widgets/state_views.dart';
 import '../../../favorites/domain/favorites.dart';
 import '../../../favorites/presentation/favorite_button.dart';
 import '../../../profile/application/profile_providers.dart';
+import '../../../requests/presentation/requests_screen.dart';
 import '../../application/trips_providers.dart';
 import '../../domain/map_point.dart';
 import '../../domain/trip.dart';
@@ -298,7 +299,15 @@ class _Details extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
           child: own
-              ? OwnerTripActions(trip: trip, now: now)
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    TripRequestsButton(tripId: trip.id),
+                    const SizedBox(height: 8),
+                    OwnerTripActions(trip: trip, now: now),
+                  ],
+                )
               : _AskButton(trip: trip, own: own, now: now, returnPath: here),
         ),
       ),
@@ -321,8 +330,8 @@ class _Details extends ConsumerWidget {
   }
 }
 
-/// "Ask Them to Bring It" (SPEC 10). Requests are built in Phase 5: until
-/// then it says so. Guests sign in first and come back here.
+/// "Ask Them to Bring It" (SPEC 10): opens the request form. Guests sign
+/// in first and come back here.
 class _AskButton extends ConsumerWidget {
   const _AskButton({
     required this.trip,
@@ -361,19 +370,7 @@ class _AskButton extends ConsumerWidget {
           context.go(AppRoutes.signInFrom(returnPath));
           return;
         }
-        showDialog<void>(
-          context: context,
-          builder: (BuildContext context) => AlertDialog(
-            title: Text(l10n.askToBring),
-            content: Text(l10n.askComingSoon),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.ok),
-              ),
-            ],
-          ),
-        );
+        context.push(AppRoutes.tripRequest(trip.id));
       },
     );
   }

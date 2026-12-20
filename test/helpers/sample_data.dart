@@ -1,15 +1,15 @@
-// MOCK DATA. Realistic sample data for widget tests and the in-memory
+// MOCK DATA (test only, BLM-T-0054). Realistic sample data for widget tests and the in-memory
 // "I'm Going" publish (until Phase 4). The emulator seed has the same places
 // (functions/src/sample/sample_data.ts).
 // These are not real people, trips or reviews. Replaced by Firestore data
 // (through the emulator first) in Phases 2 to 4.
 
-import '../../../shared/utils/localized_text.dart';
-import '../domain/map_point.dart';
-import '../domain/place.dart';
-import '../domain/traveler_summary.dart';
-import '../domain/trip.dart';
-import '../domain/trip_enums.dart';
+import 'package:bilmarra/shared/utils/localized_text.dart';
+import 'package:bilmarra/features/trips/domain/map_point.dart';
+import 'package:bilmarra/features/trips/domain/place.dart';
+import 'package:bilmarra/features/trips/domain/traveler_summary.dart';
+import 'package:bilmarra/features/trips/domain/trip.dart';
+import 'package:bilmarra/features/trips/domain/trip_enums.dart';
 
 abstract final class SampleAreas {
   static const Area westBay = Area(

@@ -9,8 +9,10 @@ import 'package:bilmarra/features/trips/application/trip_wizard_controller.dart'
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/features/trips/data/firestore_trip_repository.dart';
 import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
-import 'package:bilmarra/features/trips/data/sample_data.dart';
-import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+
+import '../helpers/sample_data.dart';
+import '../helpers/sample_trip_repository.dart';
+
 import 'package:bilmarra/features/trips/data/trip_draft_store.dart';
 import 'package:bilmarra/features/trips/domain/start_areas.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';

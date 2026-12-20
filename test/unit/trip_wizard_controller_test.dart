@@ -4,8 +4,10 @@ import 'package:bilmarra/features/authentication/application/auth_providers.dart
 import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/features/trips/application/trip_wizard_controller.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
-import 'package:bilmarra/features/trips/data/sample_data.dart';
-import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+
+import '../helpers/sample_data.dart';
+import '../helpers/sample_trip_repository.dart';
+
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_enums.dart';
 import 'package:bilmarra/features/trips/domain/trip_validator.dart';

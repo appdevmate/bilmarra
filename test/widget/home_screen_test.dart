@@ -1,4 +1,5 @@
-import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+import '../helpers/sample_trip_repository.dart';
+
 import 'package:bilmarra/features/trips/domain/trip_query.dart';
 import 'package:bilmarra/features/trips/presentation/search/search_screen.dart';
 import 'package:bilmarra/features/trips/presentation/trips_screen.dart';

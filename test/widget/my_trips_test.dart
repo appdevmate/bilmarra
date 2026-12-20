@@ -4,8 +4,10 @@ import 'package:bilmarra/features/favorites/presentation/favorites_screen.dart';
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
 import 'package:bilmarra/features/profile/domain/qatar_area.dart';
 import 'package:bilmarra/features/profile/domain/user_profile.dart';
-import 'package:bilmarra/features/trips/data/sample_data.dart';
-import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
+
+import '../helpers/sample_data.dart';
+import '../helpers/sample_trip_repository.dart';
+
 import 'package:bilmarra/features/trips/data/trip_draft_store.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_draft.dart';

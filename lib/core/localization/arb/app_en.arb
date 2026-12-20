@@ -275,9 +275,6 @@
       }
     }
   },
-  "ordersTitle": "My orders",
-  "ordersEmpty": "No orders yet.",
-  "ordersComingLater": "Requests and orders come in Phases 5 to 7.",
   "profileTitle": "My account",
   "profileGuest": "Guest",
   "settingsLanguage": "Language",
@@ -525,7 +522,6 @@
   "deleteAccountDone": "Your account was deleted.",
   "deleteAccountSignInAgainTitle": "Sign in again",
   "deleteAccountSignInAgainBody": "For your safety, sign in again, then delete your account.",
-  "askComingSoon": "Requests open in the next update. You will be able to ask this traveler to bring your item and agree the fee in chat.",
   "askToBring": "Ask Them to Bring It",
   "availabilityAccepting": "Accepting requests",
   "availabilityClosed": "Closed",
@@ -826,7 +822,9 @@
   "tripCancelKeep": "Keep trip",
   "tripCancelled": "Trip cancelled.",
   "notNow": "Not now",
-  "@notNow": {"description": "Dismiss button of a confirm dialog that does nothing."},
+  "@notNow": {
+    "description": "Dismiss button of a confirm dialog that does nothing."
+  },
   "tripMarkDone": "Mark as done",
   "tripMarkDoneConfirmTitle": "Mark this trip as done?",
   "tripMarkDoneConfirmBody": "It will be removed from search.",
@@ -868,5 +866,337 @@
   "editDiscardTitle": "Leave without saving?",
   "editDiscardBody": "Your changes will be lost.",
   "editNotPossible": "This trip can no longer be edited.",
-  "backToTrip": "Back to the trip"
+  "backToTrip": "Back to the trip",
+  "requestsTitle": "My requests",
+  "requestsSent": "I asked",
+  "requestsReceived": "For my trips",
+  "requestsSentEmpty": "You have not asked anyone yet.",
+  "requestsSentEmptyHint": "Find a trip and ask the traveler to bring your item.",
+  "requestsReceivedEmpty": "No requests for your trips yet.",
+  "requestsReceivedEmptyHint": "When someone asks you to bring something, it shows here.",
+  "requestsFindTrip": "Find a trip",
+  "requestsLoadMoreFailed": "Could not load more requests.",
+  "requestStatus": "{status, select, submitted{Sent} reviewing{Seen by the traveler} negotiating{Agreeing the fee} quoteAccepted{Fee agreed} rejected{Declined} cancelled{Cancelled} expired{Expired} other{Request}}",
+  "@requestStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "requestCloseReason": "{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} other{This request is closed.}}",
+  "@requestCloseReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "declineReasonLabel": "{reason, select, notAvailable{I can't do it any more} itemNotFound{The item is not sold there} tooFar{The hand-over is too far for me} feeTooLow{The fee is too low} other{Another reason}}",
+  "@declineReasonLabel": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "offerStatusLabel": "{status, select, open{Waiting for an answer} countered{Answered with another offer} accepted{Accepted} expired{Expired} closed{Closed} other{}}",
+  "@offerStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "requestFormTitle": "Ask them to bring it",
+  "requestItemName": "Item name",
+  "requestItemNameHint": "For example: Starbucks coffee",
+  "requestDescription": "Description (optional)",
+  "requestQuantity": "Quantity",
+  "requestPrice": "Estimated item price (QAR)",
+  "requestBudget": "Maximum budget (QAR)",
+  "requestBudgetHint": "The most the traveler may spend on the item.",
+  "requestFee": "Your suggested fee (QAR)",
+  "requestFeeHint": "The traveler asks from {fee}. You can agree on another fee.",
+  "@requestFeeHint": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "requestBrand": "Preferred brand (optional)",
+  "requestAltAllowed": "A similar item is OK",
+  "requestAltAllowedHint": "If the exact item is not there.",
+  "requestAltNo": "Only this exact item",
+  "requestLink": "Product link (optional)",
+  "requestLinkHint": "A shop link that starts with https://",
+  "requestDelivery": "How to hand it over",
+  "requestInstructions": "Special instructions (optional)",
+  "requestPhoto": "Item photo (optional)",
+  "requestPhotoAdd": "Add a photo",
+  "requestPhotoRemove": "Remove the photo",
+  "requestPhotoPrivacy": "Only you and this traveler can see it. Location data is removed.",
+  "requestAllowedConfirm": "This item is allowed: it is not on the prohibited list.",
+  "requestSeeGuidelines": "Read the Community Guidelines",
+  "requestSafetyTitle": "Before the traveler buys",
+  "requestSafetyNote": "Agree how and when you pay before the traveler buys. Bilmarra does not handle payments. Keep receipts and meet in public places.",
+  "requestTotalInfo": "About {total} in total: item {price} + fee {fee}. Information only.",
+  "@requestTotalInfo": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSend": "Send request",
+  "requestSentMessage": "Request sent.",
+  "requestFormClosed": "You can't ask on this trip now.",
+  "requestPhoneNeededBody": "To send a request, your account needs a phone number. Nobody sees it unless you choose to share it in an order chat.",
+  "requestFixErrors": "Please check the marked fields.",
+  "requestRepeatPrefilled": "Filled in from your earlier request. Check the details.",
+  "requestErrorRequired": "Required",
+  "requestErrorTooShort": "Too short",
+  "requestErrorTooLong": "Too long (at most {max} characters)",
+  "@requestErrorTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "requestErrorRange": "Enter a whole number from {min} to {max}",
+  "@requestErrorRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "requestErrorBudget": "The budget must be at least the item price.",
+  "requestErrorContact": "No phone numbers, emails, links or social media names.",
+  "requestErrorLink": "Use a shop link that starts with https://",
+  "requestErrorAllowed": "Please confirm the item is allowed.",
+  "requestErrorDelivery": "Choose how to hand it over.",
+  "requestDetailsTitle": "Request",
+  "requestNotAvailable": "This request is not available.",
+  "requestNotAvailableHint": "It may belong to someone else, or it was removed.",
+  "requestSectionItem": "Item",
+  "requestSectionTrip": "Trip",
+  "requestSectionPeople": "People",
+  "requestSectionOffers": "Fee offers",
+  "requestQuantityLine": "Quantity: {count}",
+  "@requestQuantityLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "requestBrandLine": "Brand: {brand}",
+  "@requestBrandLine": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "requestLinkLine": "Link: {host}",
+  "@requestLinkLine": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "requestLinkCopy": "Copy link",
+  "requestLinkCopied": "Link copied. Check it before you open it.",
+  "requestPriceLine": "Estimated item price: {amount}",
+  "@requestPriceLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestBudgetLine": "Maximum budget: {amount}",
+  "@requestBudgetLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestInstructionsLine": "Instructions: {text}",
+  "@requestInstructionsLine": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "requestDeletedUser": "Deleted user",
+  "requestTextRemoved": "Details removed",
+  "requestCustomerLine": "Asked by: {name}",
+  "@requestCustomerLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestTravelerLine": "Traveler: {name}",
+  "@requestTravelerLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestCurrentOffer": "Offer on the table: {amount}",
+  "@requestCurrentOffer": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestOfferExpires": "Answer by {time}",
+  "@requestOfferExpires": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "requestAgreedTitle": "Fee agreed: {amount}",
+  "@requestAgreedTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestAgreedNext": "Next: agree how and when to pay. Chat opens in the next update.",
+  "requestFeeInfoNote": "Fees are information only. Bilmarra does not handle payments.",
+  "requestWaitingOther": "Waiting for the other person to answer your offer.",
+  "requestOfferYou": "You offered {amount}",
+  "@requestOfferYou": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestOfferCustomer": "The customer offered {amount}",
+  "@requestOfferCustomer": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestOfferTraveler": "The traveler offered {amount}",
+  "@requestOfferTraveler": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestOfferNote": "Note: {note}",
+  "@requestOfferNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "requestAccept": "Accept {amount}",
+  "@requestAccept": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestCounter": "Offer another fee",
+  "requestDecline": "Decline",
+  "requestCancelAction": "Cancel request",
+  "requestAcceptTitle": "Agree on {amount}?",
+  "@requestAcceptTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestAcceptBody": "The fee is recorded for you both. With the item it is about {total} in total. Agree how and when to pay before buying. Bilmarra does not handle payments.",
+  "@requestAcceptBody": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "requestAcceptYes": "Agree",
+  "requestAcceptedMessage": "Fee agreed.",
+  "requestCounterFee": "Fee (QAR)",
+  "requestCounterNote": "Short note (optional)",
+  "requestCounterSend": "Send offer",
+  "requestCounterSentMessage": "Offer sent.",
+  "requestOffersLeft": "{count, plural, =1{1 offer left} other{{count} offers left}}",
+  "@requestOffersLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "requestDeclineTitle": "Decline this request?",
+  "requestDeclineReason": "Reason (optional)",
+  "requestDeclinedMessage": "Request declined.",
+  "requestCancelTitle": "Cancel this request?",
+  "requestCancelBody": "The traveler will see that you cancelled.",
+  "requestCancelAgreedBody": "The fee was agreed. The other person will see that you cancelled, and the place on the trip opens again.",
+  "requestCancelledMessage": "Request cancelled.",
+  "requestKeep": "Keep it",
+  "requestAgain": "Request again",
+  "requestAgainHint": "Choose an open trip to the same place. Your details are filled in.",
+  "requestViewTrip": "View the trip",
+  "requestTripRequests": "Requests ({count})",
+  "@requestTripRequests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "requestTripRequestsTitle": "Requests for this trip",
+  "requestTripRequestsEmpty": "No requests for this trip yet.",
+  "requestCardFee": "Fee {amount}",
+  "@requestCardFee": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "requestFailure": "{code, select, phoneRequired{Add a phone number first.} ownTrip{This is your own trip.} tripClosed{This trip no longer takes requests.} tripFull{This trip is full.} declinedBefore{The traveler declined your request on this trip.} openRequestOnTrip{You already have an open request on this trip.} openRequestsLimit{You have 10 open requests. Wait for answers or cancel one.} tripWaitingLimit{This trip has too many waiting requests. Try again later.} offersLimit{No more offers on this request. Accept, decline or cancel it.} offerExpired{This offer expired.} offerChanged{The offer changed. Please check it again.} ownOffer{You made this offer. Wait for the answer.} notOpen{This request is no longer open.} otherUnavailable{The other person is not available.} contactInfo{No phone numbers, emails, links or social media names.} badLink{This link is not allowed. Use a shop link that starts with https://} photoInvalid{The photo could not be used. Choose another one.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This request is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}",
+  "@requestFailure": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

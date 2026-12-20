@@ -454,15 +454,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get ordersTitle => 'طلباتي';
-
-  @override
-  String get ordersEmpty => 'ما عندك طلبات.';
-
-  @override
-  String get ordersComingLater => 'الطلبات تجي في المراحل 5 إلى 7.';
-
-  @override
   String get profileTitle => 'حسابي';
 
   @override
@@ -1039,10 +1030,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get deleteAccountSignInAgainBody =>
       'لسلامتك، سجّل دخولك مرة ثانية وبعدين احذف حسابك.';
-
-  @override
-  String get askComingSoon =>
-      'الطلبات تفتح في التحديث القادم. ستقدر تطلب من هذا المسافر يجيب غرضك وتتفقون على الأجرة في المحادثة.';
 
   @override
   String get askToBring => 'اطلب توصيل غرضك';
@@ -1690,4 +1677,485 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backToTrip => 'الرجوع للرحلة';
+
+  @override
+  String get requestsTitle => 'طلباتي';
+
+  @override
+  String get requestsSent => 'طلبت أنا';
+
+  @override
+  String get requestsReceived => 'على رحلاتي';
+
+  @override
+  String get requestsSentEmpty => 'ما طلبت من أحد بعد.';
+
+  @override
+  String get requestsSentEmptyHint =>
+      'دوّر على رحلة واطلب من المسافر يجيب غرضك.';
+
+  @override
+  String get requestsReceivedEmpty => 'ما في طلبات على رحلاتك بعد.';
+
+  @override
+  String get requestsReceivedEmptyHint =>
+      'لما أحد يطلب منك تجيب له شي، بيطلع هنا.';
+
+  @override
+  String get requestsFindTrip => 'دوّر على رحلة';
+
+  @override
+  String get requestsLoadMoreFailed => 'ما قدرنا نحمّل طلبات أكثر.';
+
+  @override
+  String requestStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'submitted': 'انرسل',
+      'reviewing': 'شافه المسافر',
+      'negotiating': 'اتفاق على الأجرة',
+      'quoteAccepted': 'تم الاتفاق',
+      'rejected': 'مرفوض',
+      'cancelled': 'ملغي',
+      'expired': 'انتهى',
+      'other': 'طلب',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String requestCloseReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'declined': 'المسافر رفض هالطلب.',
+      'tripFull': 'الرحلة امتلت.',
+      'byCustomer': 'صاحب الطلب ألغاه.',
+      'byTraveler': 'المسافر ألغى هالطلب.',
+      'tripCancelled': 'الرحلة انلغت.',
+      'tripClosed': 'الرحلة خلصت.',
+      'offerExpired': 'آخر عرض انتهى بدون رد.',
+      'suspended': 'تم إيقاف أحد الحسابات.',
+      'accountDeleted': 'أحد الحسابات انحذف.',
+      'other': 'هالطلب مسكّر.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String declineReasonLabel(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notAvailable': 'ما أقدر الحين',
+      'itemNotFound': 'الغرض ما ينباع هناك',
+      'tooFar': 'مكان التسليم بعيد علي',
+      'feeTooLow': 'الأجرة قليلة',
+      'other': 'سبب ثاني',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String offerStatusLabel(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'open': 'بانتظار الرد',
+      'countered': 'انرد عليه بعرض ثاني',
+      'accepted': 'مقبول',
+      'expired': 'انتهى',
+      'closed': 'مسكّر',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get requestFormTitle => 'اطلب منه يجيبلك';
+
+  @override
+  String get requestItemName => 'اسم الغرض';
+
+  @override
+  String get requestItemNameHint => 'مثال: قهوة ستاربكس';
+
+  @override
+  String get requestDescription => 'الوصف (اختياري)';
+
+  @override
+  String get requestQuantity => 'الكمية';
+
+  @override
+  String get requestPrice => 'سعر الغرض التقريبي (ر.ق)';
+
+  @override
+  String get requestBudget => 'أقصى ميزانية (ر.ق)';
+
+  @override
+  String get requestBudgetHint => 'أكثر مبلغ يصرفه المسافر على الغرض.';
+
+  @override
+  String get requestFee => 'الأجرة اللي تقترحها (ر.ق)';
+
+  @override
+  String requestFeeHint(String fee) {
+    return 'المسافر يطلب من $fee. تقدرون تتفقون على أجرة ثانية.';
+  }
+
+  @override
+  String get requestBrand => 'الماركة المفضلة (اختياري)';
+
+  @override
+  String get requestAltAllowed => 'يمشي غرض مشابه';
+
+  @override
+  String get requestAltAllowedHint => 'إذا الغرض نفسه مو موجود.';
+
+  @override
+  String get requestAltNo => 'الغرض نفسه بس';
+
+  @override
+  String get requestLink => 'رابط المنتج (اختياري)';
+
+  @override
+  String get requestLinkHint => 'رابط متجر يبدأ بـ https://';
+
+  @override
+  String get requestDelivery => 'طريقة التسليم';
+
+  @override
+  String get requestInstructions => 'تعليمات خاصة (اختياري)';
+
+  @override
+  String get requestPhoto => 'صورة الغرض (اختياري)';
+
+  @override
+  String get requestPhotoAdd => 'أضف صورة';
+
+  @override
+  String get requestPhotoRemove => 'احذف الصورة';
+
+  @override
+  String get requestPhotoPrivacy =>
+      'تشوفها أنت وهالمسافر بس. نشيل بيانات الموقع منها.';
+
+  @override
+  String get requestAllowedConfirm => 'هالغرض مسموح: مو من الممنوعات.';
+
+  @override
+  String get requestSeeGuidelines => 'اقرأ إرشادات المجتمع';
+
+  @override
+  String get requestSafetyTitle => 'قبل لا يشتري المسافر';
+
+  @override
+  String get requestSafetyNote =>
+      'اتفقوا متى وكيف تدفع قبل لا يشتري المسافر. بالمرّة ما تتعامل مع الدفع. احتفظوا بالفواتير وتقابلوا في أماكن عامة.';
+
+  @override
+  String requestTotalInfo(String total, String price, String fee) {
+    return 'تقريباً $total بالمجموع: الغرض $price + الأجرة $fee. للعلم فقط.';
+  }
+
+  @override
+  String get requestSend => 'أرسل الطلب';
+
+  @override
+  String get requestSentMessage => 'انرسل الطلب.';
+
+  @override
+  String get requestFormClosed => 'ما تقدر تطلب على هالرحلة الحين.';
+
+  @override
+  String get requestPhoneNeededBody =>
+      'عشان ترسل طلب، حسابك يحتاج رقم جوال. ما أحد يشوفه إلا إذا اخترت تشاركه في محادثة طلب.';
+
+  @override
+  String get requestFixErrors => 'راجع الخانات المحددة.';
+
+  @override
+  String get requestRepeatPrefilled => 'عبّيناه من طلبك السابق. راجع التفاصيل.';
+
+  @override
+  String get requestErrorRequired => 'مطلوب';
+
+  @override
+  String get requestErrorTooShort => 'قصير وايد';
+
+  @override
+  String requestErrorTooLong(int max) {
+    return 'طويل وايد (الحد $max حرف)';
+  }
+
+  @override
+  String requestErrorRange(int min, int max) {
+    return 'اكتب رقم صحيح من $min إلى $max';
+  }
+
+  @override
+  String get requestErrorBudget => 'الميزانية لازم تكون على الأقل سعر الغرض.';
+
+  @override
+  String get requestErrorContact =>
+      'بدون أرقام جوال أو إيميلات أو روابط أو حسابات تواصل.';
+
+  @override
+  String get requestErrorLink => 'استخدم رابط متجر يبدأ بـ https://';
+
+  @override
+  String get requestErrorAllowed => 'أكّد إن الغرض مسموح.';
+
+  @override
+  String get requestErrorDelivery => 'اختر طريقة التسليم.';
+
+  @override
+  String get requestDetailsTitle => 'الطلب';
+
+  @override
+  String get requestNotAvailable => 'هالطلب مو متاح.';
+
+  @override
+  String get requestNotAvailableHint => 'يمكن يخص شخص ثاني أو انحذف.';
+
+  @override
+  String get requestSectionItem => 'الغرض';
+
+  @override
+  String get requestSectionTrip => 'الرحلة';
+
+  @override
+  String get requestSectionPeople => 'الأشخاص';
+
+  @override
+  String get requestSectionOffers => 'عروض الأجرة';
+
+  @override
+  String requestQuantityLine(int count) {
+    return 'الكمية: $count';
+  }
+
+  @override
+  String requestBrandLine(String brand) {
+    return 'الماركة: $brand';
+  }
+
+  @override
+  String requestLinkLine(String host) {
+    return 'الرابط: $host';
+  }
+
+  @override
+  String get requestLinkCopy => 'انسخ الرابط';
+
+  @override
+  String get requestLinkCopied => 'انتسخ الرابط. تأكد منه قبل لا تفتحه.';
+
+  @override
+  String requestPriceLine(String amount) {
+    return 'سعر الغرض التقريبي: $amount';
+  }
+
+  @override
+  String requestBudgetLine(String amount) {
+    return 'أقصى ميزانية: $amount';
+  }
+
+  @override
+  String requestInstructionsLine(String text) {
+    return 'التعليمات: $text';
+  }
+
+  @override
+  String get requestDeletedUser => 'مستخدم محذوف';
+
+  @override
+  String get requestTextRemoved => 'انحذفت التفاصيل';
+
+  @override
+  String requestCustomerLine(String name) {
+    return 'صاحب الطلب: $name';
+  }
+
+  @override
+  String requestTravelerLine(String name) {
+    return 'المسافر: $name';
+  }
+
+  @override
+  String requestCurrentOffer(String amount) {
+    return 'العرض الحالي: $amount';
+  }
+
+  @override
+  String requestOfferExpires(String time) {
+    return 'الرد قبل $time';
+  }
+
+  @override
+  String requestAgreedTitle(String amount) {
+    return 'تم الاتفاق على الأجرة: $amount';
+  }
+
+  @override
+  String get requestAgreedNext =>
+      'الخطوة الجاية: اتفقوا متى وكيف الدفع. المحادثة بتفتح في التحديث الجاي.';
+
+  @override
+  String get requestFeeInfoNote =>
+      'الأجور للعلم فقط. بالمرّة ما تتعامل مع الدفع.';
+
+  @override
+  String get requestWaitingOther => 'ننتظر رد الطرف الثاني على عرضك.';
+
+  @override
+  String requestOfferYou(String amount) {
+    return 'عرضت $amount';
+  }
+
+  @override
+  String requestOfferCustomer(String amount) {
+    return 'صاحب الطلب عرض $amount';
+  }
+
+  @override
+  String requestOfferTraveler(String amount) {
+    return 'المسافر عرض $amount';
+  }
+
+  @override
+  String requestOfferNote(String note) {
+    return 'ملاحظة: $note';
+  }
+
+  @override
+  String requestAccept(String amount) {
+    return 'اقبل $amount';
+  }
+
+  @override
+  String get requestCounter => 'اعرض أجرة ثانية';
+
+  @override
+  String get requestDecline => 'ارفض';
+
+  @override
+  String get requestCancelAction => 'ألغِ الطلب';
+
+  @override
+  String requestAcceptTitle(String amount) {
+    return 'توافق على $amount؟';
+  }
+
+  @override
+  String requestAcceptBody(String total) {
+    return 'الأجرة بتنحفظ لكم الثنين. مع الغرض تقريباً $total بالمجموع. اتفقوا متى وكيف الدفع قبل الشراء. بالمرّة ما تتعامل مع الدفع.';
+  }
+
+  @override
+  String get requestAcceptYes => 'موافق';
+
+  @override
+  String get requestAcceptedMessage => 'تم الاتفاق على الأجرة.';
+
+  @override
+  String get requestCounterFee => 'الأجرة (ر.ق)';
+
+  @override
+  String get requestCounterNote => 'ملاحظة قصيرة (اختياري)';
+
+  @override
+  String get requestCounterSend => 'أرسل العرض';
+
+  @override
+  String get requestCounterSentMessage => 'انرسل العرض.';
+
+  @override
+  String requestOffersLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بقى $count عرض',
+      few: 'بقى $count عروض',
+      two: 'بقى عرضين',
+      one: 'بقى عرض واحد',
+      zero: 'ما بقى عروض',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get requestDeclineTitle => 'ترفض هالطلب؟';
+
+  @override
+  String get requestDeclineReason => 'السبب (اختياري)';
+
+  @override
+  String get requestDeclinedMessage => 'انرفض الطلب.';
+
+  @override
+  String get requestCancelTitle => 'تلغي هالطلب؟';
+
+  @override
+  String get requestCancelBody => 'المسافر بيشوف إنك ألغيته.';
+
+  @override
+  String get requestCancelAgreedBody =>
+      'تم الاتفاق على الأجرة. الطرف الثاني بيشوف إنك ألغيته، والمكان في الرحلة بيرجع متاح.';
+
+  @override
+  String get requestCancelledMessage => 'انلغى الطلب.';
+
+  @override
+  String get requestKeep => 'خلّه';
+
+  @override
+  String get requestAgain => 'اطلب مرة ثانية';
+
+  @override
+  String get requestAgainHint =>
+      'اختر رحلة مفتوحة لنفس المكان. تفاصيلك معبّاة.';
+
+  @override
+  String get requestViewTrip => 'شوف الرحلة';
+
+  @override
+  String requestTripRequests(int count) {
+    return 'الطلبات ($count)';
+  }
+
+  @override
+  String get requestTripRequestsTitle => 'طلبات هالرحلة';
+
+  @override
+  String get requestTripRequestsEmpty => 'ما في طلبات على هالرحلة بعد.';
+
+  @override
+  String requestCardFee(String amount) {
+    return 'الأجرة $amount';
+  }
+
+  @override
+  String requestFailure(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'phoneRequired': 'أضف رقم جوال أولاً.',
+      'ownTrip': 'هذي رحلتك.',
+      'tripClosed': 'هالرحلة ما تستقبل طلبات الحين.',
+      'tripFull': 'هالرحلة مليانة.',
+      'declinedBefore': 'المسافر رفض طلبك على هالرحلة.',
+      'openRequestOnTrip': 'عندك طلب مفتوح على هالرحلة.',
+      'openRequestsLimit': 'عندك 10 طلبات مفتوحة. انتظر الردود أو ألغِ واحد.',
+      'tripWaitingLimit': 'هالرحلة فيها طلبات كثيرة تنتظر. جرّب بعدين.',
+      'offersLimit': 'ما تقدر ترسل عروض أكثر على هالطلب. اقبل أو ارفض أو ألغِ.',
+      'offerExpired': 'هالعرض انتهى.',
+      'offerChanged': 'العرض تغيّر. شيّك عليه مرة ثانية.',
+      'ownOffer': 'أنت اللي عرضت. انتظر الرد.',
+      'notOpen': 'هالطلب مو مفتوح الحين.',
+      'otherUnavailable': 'الطرف الثاني مو متاح.',
+      'contactInfo': 'بدون أرقام جوال أو إيميلات أو روابط أو حسابات تواصل.',
+      'badLink': 'هالرابط مو مسموح. استخدم رابط متجر يبدأ بـ https://',
+      'photoInvalid': 'ما قدرنا نستخدم الصورة. اختر صورة ثانية.',
+      'invalidInput': 'بعض التفاصيل غلط. راجعها.',
+      'rateLimited': 'محاولات كثيرة. انتظر شوي وجرّب مرة ثانية.',
+      'notFound': 'هالطلب مو متاح.',
+      'suspended': 'حسابك موقوف.',
+      'signInRequired': 'سجّل دخولك مرة ثانية.',
+      'network': 'ما في اتصال. تأكد من الإنترنت وجرّب مرة ثانية.',
+      'other': 'صار خطأ. جرّب مرة ثانية.',
+    });
+    return '$_temp0';
+  }
 }
