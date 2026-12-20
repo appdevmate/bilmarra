@@ -237,7 +237,9 @@ class RequestOptions {
     final bool offerLive =
         open &&
         r.openOfferId != null &&
-        (r.openOfferExpiresAt == null || r.openOfferExpiresAt!.isAfter(now));
+        // Same as the backend: an offer without an expiry time is not live.
+        r.openOfferExpiresAt != null &&
+        r.openOfferExpiresAt!.isAfter(now);
     final bool theirOffer = offerLive && r.openOfferBy != role;
     return RequestOptions._(
       canAccept: theirOffer,
@@ -281,5 +283,4 @@ class RequestOptions {
 abstract final class RequestRules {
   static const int maxOffers = 10;
   static const int offerLifetimeHours = 24;
-  static const int offerNoteMax = 150;
 }

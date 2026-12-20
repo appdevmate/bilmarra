@@ -876,7 +876,7 @@
   "requestsReceivedEmptyHint": "When someone asks you to bring something, it shows here.",
   "requestsFindTrip": "Find a trip",
   "requestsLoadMoreFailed": "Could not load more requests.",
-  "requestStatus": "{status, select, submitted{Sent} reviewing{Seen by the traveler} negotiating{Agreeing the fee} quoteAccepted{Fee agreed} rejected{Declined} cancelled{Cancelled} expired{Expired} other{Request}}",
+  "requestStatus": "{status, select, submitted{Sent} reviewing{Seen by the traveler} negotiating{Discussing the fee} quoteAccepted{Fee agreed} rejected{Declined} cancelled{Cancelled} expired{Expired} other{Request}}",
   "@requestStatus": {
     "placeholders": {
       "status": {
@@ -1086,7 +1086,7 @@
       }
     }
   },
-  "requestAgreedNext": "Next: agree how and when to pay. Chat opens in the next update.",
+  "requestAgreedNext": "Next: agree how and when to pay. Chat is coming soon.",
   "requestFeeInfoNote": "Fees are information only. Bilmarra does not handle payments.",
   "requestWaitingOther": "Waiting for the other person to answer your offer.",
   "requestOfferYou": "You offered {amount}",
@@ -1198,5 +1198,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "sampleDataTag": "Sample data",
+  "requestYourTurn": "Your turn: answer this offer.",
+  "requestOfferExpiredWaiting": "This offer expired with no answer. The request will close soon.",
+  "requestNotNow": "Not now",
+  "requestTripRequestsAll": "Requests",
+  "requestTripRequestsMany": "Requests (20+)",
+  "requestOffersEmpty": "No offers yet.",
+  "requestMoreDetails": "More details (optional)",
+  "requestMoreDetailsHint": "Description, brand, link, instructions and photo."
 }

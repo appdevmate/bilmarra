@@ -1708,7 +1708,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(status, {
       'submitted': 'Sent',
       'reviewing': 'Seen by the traveler',
-      'negotiating': 'Agreeing the fee',
+      'negotiating': 'Discussing the fee',
       'quoteAccepted': 'Fee agreed',
       'rejected': 'Declined',
       'cancelled': 'Cancelled',
@@ -1993,7 +1993,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get requestAgreedNext =>
-      'Next: agree how and when to pay. Chat opens in the next update.';
+      'Next: agree how and when to pay. Chat is coming soon.';
 
   @override
   String get requestFeeInfoNote =>
@@ -2161,4 +2161,33 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get sampleDataTag => 'Sample data';
+
+  @override
+  String get requestYourTurn => 'Your turn: answer this offer.';
+
+  @override
+  String get requestOfferExpiredWaiting =>
+      'This offer expired with no answer. The request will close soon.';
+
+  @override
+  String get requestNotNow => 'Not now';
+
+  @override
+  String get requestTripRequestsAll => 'Requests';
+
+  @override
+  String get requestTripRequestsMany => 'Requests (20+)';
+
+  @override
+  String get requestOffersEmpty => 'No offers yet.';
+
+  @override
+  String get requestMoreDetails => 'More details (optional)';
+
+  @override
+  String get requestMoreDetailsHint =>
+      'Description, brand, link, instructions and photo.';
 }

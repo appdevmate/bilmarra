@@ -3056,7 +3056,7 @@ abstract class AppLocalizations {
   /// No description provided for @requestStatus.
   ///
   /// In en, this message translates to:
-  /// **'{status, select, submitted{Sent} reviewing{Seen by the traveler} negotiating{Agreeing the fee} quoteAccepted{Fee agreed} rejected{Declined} cancelled{Cancelled} expired{Expired} other{Request}}'**
+  /// **'{status, select, submitted{Sent} reviewing{Seen by the traveler} negotiating{Discussing the fee} quoteAccepted{Fee agreed} rejected{Declined} cancelled{Cancelled} expired{Expired} other{Request}}'**
   String requestStatus(String status);
 
   /// No description provided for @requestCloseReason.
@@ -3464,7 +3464,7 @@ abstract class AppLocalizations {
   /// No description provided for @requestAgreedNext.
   ///
   /// In en, this message translates to:
-  /// **'Next: agree how and when to pay. Chat opens in the next update.'**
+  /// **'Next: agree how and when to pay. Chat is coming soon.'**
   String get requestAgreedNext;
 
   /// No description provided for @requestFeeInfoNote.
@@ -3676,6 +3676,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{code, select, phoneRequired{Add a phone number first.} ownTrip{This is your own trip.} tripClosed{This trip no longer takes requests.} tripFull{This trip is full.} declinedBefore{The traveler declined your request on this trip.} openRequestOnTrip{You already have an open request on this trip.} openRequestsLimit{You have 10 open requests. Wait for answers or cancel one.} tripWaitingLimit{This trip has too many waiting requests. Try again later.} offersLimit{No more offers on this request. Accept, decline or cancel it.} offerExpired{This offer expired.} offerChanged{The offer changed. Please check it again.} ownOffer{You made this offer. Wait for the answer.} notOpen{This request is no longer open.} otherUnavailable{The other person is not available.} contactInfo{No phone numbers, emails, links or social media names.} badLink{This link is not allowed. Use a shop link that starts with https://} photoInvalid{The photo could not be used. Choose another one.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This request is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
   String requestFailure(String code);
+
+  /// No description provided for @sampleDataTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample data'**
+  String get sampleDataTag;
+
+  /// No description provided for @requestYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn: answer this offer.'**
+  String get requestYourTurn;
+
+  /// No description provided for @requestOfferExpiredWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'This offer expired with no answer. The request will close soon.'**
+  String get requestOfferExpiredWaiting;
+
+  /// No description provided for @requestNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get requestNotNow;
+
+  /// No description provided for @requestTripRequestsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get requestTripRequestsAll;
+
+  /// No description provided for @requestTripRequestsMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests (20+)'**
+  String get requestTripRequestsMany;
+
+  /// No description provided for @requestOffersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No offers yet.'**
+  String get requestOffersEmpty;
+
+  /// No description provided for @requestMoreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'More details (optional)'**
+  String get requestMoreDetails;
+
+  /// No description provided for @requestMoreDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Description, brand, link, instructions and photo.'**
+  String get requestMoreDetailsHint;
 }
 
 class _AppLocalizationsDelegate

@@ -126,6 +126,24 @@ describe("setFavorite", () => {
     expect((await db().doc("favorite_counts/alice").get()).get("count")).toBe(FAVORITES_MAX - 1);
   });
 
+  it(`favorite number ${FAVORITES_MAX} (one below the limit) is still allowed (BLM-T-0043)`, async () => {
+    await db().doc("favorite_counts/alice").set({ count: FAVORITES_MAX - 1 });
+    await setFavoriteHandler(call("alice", { type: "traveler", targetId: "bob", saved: true }));
+    expect((await db().doc("favorite_counts/alice").get()).get("count")).toBe(FAVORITES_MAX);
+    await expectCode(
+      setFavoriteHandler(call("alice", { type: "destination", targetId: "villaggio", saved: true })),
+      "resource-exhausted",
+      "favorites-limit",
+    );
+  });
+
+  it("two saves of the same favorite at the same time count once (BLM-T-0043)", async () => {
+    const save = { type: "traveler", targetId: "bob", saved: true };
+    await Promise.all([setFavoriteHandler(call("alice", save)), setFavoriteHandler(call("alice", save))]);
+    expect((await db().doc("favorite_counts/alice").get()).get("count")).toBe(1);
+    expect((await db().doc("favorites/alice_traveler_bob").get()).exists).toBe(true);
+  });
+
   it("is rate limited (60 calls an hour)", async () => {
     const req = { type: "destination", targetId: "villaggio", saved: true };
     for (let i = 0; i < 60; i++) await setFavoriteHandler(call("alice", req));

@@ -6,8 +6,8 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../profile/application/profile_providers.dart';
 import '../../trips/presentation/trip_labels.dart';
+import '../application/my_requests_controller.dart';
 import '../application/requests_providers.dart';
 import '../data/requests_repository.dart';
 import '../domain/item_request.dart';
@@ -45,91 +45,44 @@ class RequestsScreen extends StatelessWidget {
   }
 }
 
-/// The newest 20 live, then older pages on "Load more" (cursor paging).
-class _RequestList extends ConsumerStatefulWidget {
+/// The newest 20 live, then older pages on "Load more"
+/// ([MyRequestsController] merges them).
+class _RequestList extends ConsumerWidget {
   const _RequestList({required this.box});
 
   final RequestBox box;
 
   @override
-  ConsumerState<_RequestList> createState() => _RequestListState();
-}
-
-class _RequestListState extends ConsumerState<_RequestList> {
-  final List<ItemRequest> _older = <ItemRequest>[];
-  bool _hasMore = true;
-  bool _loading = false;
-  bool _failed = false;
-
-  Future<void> _loadMore(List<ItemRequest> shown) async {
-    final String? uid = ref.read(currentUidProvider);
-    if (uid == null || shown.isEmpty) return;
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    try {
-      final RequestPage page = await ref
-          .read(requestsRepositoryProvider)
-          .fetchOlder(uid, widget.box, shown.last);
-      if (!mounted) return;
-      setState(() {
-        final Set<String> seen = <String>{
-          for (final ItemRequest r in shown) r.id,
-        };
-        _older.addAll(
-          page.items.where((ItemRequest r) => !seen.contains(r.id)),
-        );
-        _hasMore = page.hasMore;
-      });
-    } on Object {
-      if (mounted) setState(() => _failed = true);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<List<ItemRequest>> first = ref.watch(
-      requestBoxProvider(widget.box),
-    );
-    final bool sent = widget.box == RequestBox.sent;
-    return switch (first) {
-      AsyncData(value: final List<ItemRequest> list) when list.isEmpty =>
-        EmptyView(
-          icon: sent ? Icons.shopping_bag_outlined : Icons.inbox_outlined,
-          title: sent ? l10n.requestsSentEmpty : l10n.requestsReceivedEmpty,
-          message: sent
-              ? l10n.requestsSentEmptyHint
-              : l10n.requestsReceivedEmptyHint,
-          action: sent
-              ? FilledButton(
-                  onPressed: () => context.go(AppRoutes.trips),
-                  child: Text(l10n.requestsFindTrip),
-                )
-              : null,
-        ),
-      AsyncData(value: final List<ItemRequest> list) => _buildList(
-        context,
-        <ItemRequest>[...list, ..._older],
-        canPage: list.length == RequestsRepository.pageSize,
+    final MyRequestsState state = ref.watch(myRequestsProvider(box));
+    final bool sent = box == RequestBox.sent;
+    return switch (state.live) {
+      AsyncData() when state.items.isEmpty => EmptyView(
+        icon: sent ? Icons.shopping_bag_outlined : Icons.inbox_outlined,
+        title: sent ? l10n.requestsSentEmpty : l10n.requestsReceivedEmpty,
+        message: sent
+            ? l10n.requestsSentEmptyHint
+            : l10n.requestsReceivedEmptyHint,
+        action: sent
+            ? FilledButton(
+                onPressed: () => context.go(AppRoutes.trips),
+                child: Text(l10n.requestsFindTrip),
+              )
+            : null,
       ),
+      AsyncData() => _buildList(context, ref, state),
       AsyncError() => ErrorView(
-        onRetry: () => ref.invalidate(requestBoxProvider(widget.box)),
+        onRetry: () => ref.invalidate(requestBoxProvider(box)),
       ),
       _ => const LoadingView(),
     };
   }
 
-  Widget _buildList(
-    BuildContext context,
-    List<ItemRequest> items, {
-    required bool canPage,
-  }) {
+  Widget _buildList(BuildContext context, WidgetRef ref, MyRequestsState s) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool showMore = canPage && _hasMore;
+    final List<ItemRequest> items = s.items;
+    final bool showMore = s.canLoadMore;
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: items.length + (showMore ? 1 : 0),
@@ -138,12 +91,13 @@ class _RequestListState extends ConsumerState<_RequestList> {
         if (i == items.length) {
           return Column(
             children: <Widget>[
-              if (_failed) InlineError(l10n.requestsLoadMoreFailed),
+              if (s.loadMoreFailed) InlineError(l10n.requestsLoadMoreFailed),
               const SizedBox(height: 8),
-              _loading
+              s.loadingMore
                   ? const Center(child: CircularProgressIndicator())
                   : OutlinedButton(
-                      onPressed: () => _loadMore(items),
+                      onPressed: () =>
+                          ref.read(myRequestsProvider(box).notifier).loadMore(),
                       child: Text(l10n.loadMore),
                     ),
             ],
@@ -151,7 +105,7 @@ class _RequestListState extends ConsumerState<_RequestList> {
         }
         return RequestCard(
           request: items[i],
-          role: widget.box == RequestBox.sent
+          role: box == RequestBox.sent
               ? RequestRole.customer
               : RequestRole.traveler,
         );
@@ -205,12 +159,12 @@ class RequestCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                     ),
                     Text(
-                      l10n.joinDot(
-                        r.trip.placeName?.resolve(locale) ?? '—',
+                      <String?>[
+                        r.trip.placeName?.resolve(locale),
                         role == RequestRole.customer
                             ? l10n.requestTravelerLine(otherName)
                             : l10n.requestCustomerLine(otherName),
-                      ),
+                      ].nonNulls.reduce(l10n.joinDot),
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 6),
@@ -220,6 +174,15 @@ class RequestCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         RequestStatusChip(status: r.status),
+                        if (r.isSample)
+                          Chip(
+                            visualDensity: VisualDensity.compact,
+                            avatar: const Icon(
+                              Icons.science_outlined,
+                              size: 16,
+                            ),
+                            label: Text(l10n.sampleDataTag),
+                          ),
                         Text(
                           l10n.requestCardFee(fee),
                           style: theme.textTheme.bodySmall,
@@ -248,11 +211,25 @@ class TripRequestsButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final int count =
-        ref.watch(tripRequestsProvider(tripId)).value?.length ?? 0;
+    // Counts requests still in play (open or agreed). The list query
+    // returns at most 20, so 20 shows as "20+"; no count while loading.
+    final List<ItemRequest>? all = ref
+        .watch(tripRequestsProvider(tripId))
+        .value;
+    final int? live = all
+        ?.where(
+          (ItemRequest r) =>
+              r.status.isOpen || r.status == RequestStatus.quoteAccepted,
+        )
+        .length;
+    final String label = all == null || live == null
+        ? l10n.requestTripRequestsAll
+        : all.length >= RequestsRepository.pageSize
+        ? l10n.requestTripRequestsMany
+        : l10n.requestTripRequests(live);
     return OutlinedButton.icon(
       icon: const Icon(Icons.inbox_outlined),
-      label: Text(l10n.requestTripRequests(count)),
+      label: Text(label),
       onPressed: () => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,

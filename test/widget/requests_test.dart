@@ -32,6 +32,12 @@ void main() {
       )
       .first;
 
+  /// Back to the top of the page list.
+  Future<void> toTop(WidgetTester tester) async {
+    tester.state<ScrollableState>(pageList()).position.jumpTo(0);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> scrollTo(WidgetTester tester, Finder f) async {
     await tester.scrollUntilVisible(f, 200, scrollable: pageList());
     await tester.pumpAndSettle();
@@ -118,26 +124,21 @@ void main() {
       await start(tester, requests: requests);
       await go(tester, '/trips/sample_trip_1/request');
       await fillForm(tester);
-      await tester.scrollUntilVisible(
-        find.widgetWithText(TextField, 'Description (optional)'),
-        -200,
-        scrollable: pageList(),
-      );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Description (optional)'),
-        'whatsapp 55512345',
-      );
       await typeIn(tester, 'Maximum budget (QAR)', '30');
+      await scrollTo(tester, find.text('More details (optional)'));
+      await tester.tap(find.text('More details (optional)'));
+      await tester.pumpAndSettle();
+      await typeIn(tester, 'Description (optional)', 'whatsapp 55512345');
       await confirmAllowedAndSend(tester);
       expect(requests.calls, isEmpty);
-      await tester.scrollUntilVisible(
-        find.text('Item name'),
-        -200,
-        scrollable: pageList(),
-      );
-      expect(
+      await toTop(tester);
+      await scrollTo(
+        tester,
         find.text('The budget must be at least the item price.'),
-        findsOneWidget,
+      );
+      await scrollTo(
+        tester,
+        find.text('No phone numbers, emails, links or social media names.'),
       );
       expect(
         find.text('No phone numbers, emails, links or social media names.'),
@@ -205,6 +206,12 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Ask them to bring it'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Starbucks coffee'),
+        -200,
+        scrollable: pageList(),
+      );
+      expect(find.text('Starbucks coffee'), findsOneWidget);
     });
 
     testWidgets('a full trip cannot be asked from a direct link', (
@@ -290,7 +297,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(requests.calls.last, 'makeOffer');
       expect(find.text('Offer sent.'), findsOneWidget);
-      expect(find.text('Agreeing the fee'), findsWidgets);
+      expect(find.text('Discussing the fee'), findsWidgets);
       expect(
         find.textContaining(
           'Waiting for the other person to answer your offer.',
@@ -436,6 +443,241 @@ void main() {
       expect(find.text('Decline'), findsOneWidget);
     });
 
+    testWidgets('the offer history shows every offer, oldest first', (
+      WidgetTester tester,
+    ) async {
+      final FakeRequestsRepository requests = FakeRequestsRepository(
+        requests: <ItemRequest>[
+          testRequest(
+            status: RequestStatus.negotiating,
+            openBy: RequestRole.customer,
+            fee: 12,
+            offerCount: 3,
+          ),
+        ],
+        offers: <String, List<RequestOffer>>{
+          'r1': const <RequestOffer>[
+            RequestOffer(
+              id: 'o1',
+              byRole: RequestRole.customer,
+              feeQar: 10,
+              status: OfferStatus.countered,
+            ),
+            RequestOffer(
+              id: 'o2',
+              byRole: RequestRole.traveler,
+              feeQar: 15,
+              note: 'Busy day',
+              status: OfferStatus.countered,
+            ),
+            RequestOffer(
+              id: 'o-r1',
+              byRole: RequestRole.customer,
+              feeQar: 12,
+              status: OfferStatus.open,
+            ),
+          ],
+        },
+      );
+      await start(tester, requests: requests);
+      await go(tester, '/orders/requests/r1');
+      await scrollTo(tester, find.textContaining('You offered 12 QAR'));
+      expect(find.textContaining('You offered 10 QAR'), findsOneWidget);
+      expect(
+        find.textContaining('The traveler offered 15 QAR'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Busy day'), findsOneWidget);
+      expect(find.text('Answered with another offer'), findsNWidgets(2));
+      expect(find.text('Waiting for an answer'), findsOneWidget);
+      final double y10 = tester
+          .getTopLeft(find.textContaining('You offered 10 QAR'))
+          .dy;
+      final double y12 = tester
+          .getTopLeft(find.textContaining('You offered 12 QAR'))
+          .dy;
+      expect(y10, lessThan(y12));
+    });
+
+    testWidgets('the offer history in Arabic', (WidgetTester tester) async {
+      final FakeRequestsRepository requests = FakeRequestsRepository(
+        requests: <ItemRequest>[
+          testRequest(
+            status: RequestStatus.negotiating,
+            openBy: RequestRole.traveler,
+            fee: 15,
+            offerCount: 2,
+          ),
+        ],
+        offers: <String, List<RequestOffer>>{
+          'r1': const <RequestOffer>[
+            RequestOffer(
+              id: 'o1',
+              byRole: RequestRole.customer,
+              feeQar: 10,
+              status: OfferStatus.countered,
+            ),
+            RequestOffer(
+              id: 'o-r1',
+              byRole: RequestRole.traveler,
+              feeQar: 15,
+              status: OfferStatus.open,
+            ),
+          ],
+        },
+      );
+      await start(tester, requests: requests, localeCode: 'ar');
+      await go(tester, '/orders/requests/r1');
+      await scrollTo(tester, find.textContaining('10 ر.ق'));
+      expect(find.textContaining('15 ر.ق'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('it says when it is your turn', (WidgetTester tester) async {
+      await start(
+        tester,
+        requests: FakeRequestsRepository(
+          requests: <ItemRequest>[
+            testRequest(customer: 'sara-2', traveler: 'test-user'),
+          ],
+        ),
+      );
+      await go(tester, '/orders/requests/r1');
+      expect(
+        find.textContaining('Your turn: answer this offer.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Waiting for the other person'), findsNothing);
+    });
+
+    testWidgets('an expired offer says so instead of "Answer by"', (
+      WidgetTester tester,
+    ) async {
+      await start(
+        tester,
+        requests: FakeRequestsRepository(
+          requests: <ItemRequest>[
+            testRequest(
+              customer: 'sara-2',
+              traveler: 'test-user',
+              expires: kTestNow.subtract(const Duration(minutes: 1)),
+            ),
+          ],
+        ),
+      );
+      await go(tester, '/orders/requests/r1');
+      expect(find.textContaining('This offer expired'), findsOneWidget);
+      expect(find.textContaining('Answer by'), findsNothing);
+      expect(find.textContaining('Your turn'), findsNothing);
+    });
+
+    testWidgets('the request page shows a load error with a working retry', (
+      WidgetTester tester,
+    ) async {
+      final FakeRequestsRepository requests = FakeRequestsRepository(
+        requests: <ItemRequest>[testRequest()],
+      )..streamErrors = 1;
+      await start(tester, requests: requests);
+      await go(tester, '/orders/requests/r1');
+      expect(find.text('Try again'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Starbucks coffee'), findsOneWidget);
+    });
+
+    testWidgets('a sample request is marked in the list', (
+      WidgetTester tester,
+    ) async {
+      await start(
+        tester,
+        requests: FakeRequestsRepository(
+          requests: <ItemRequest>[testRequest(isSample: true)],
+        ),
+      );
+      await go(tester, '/orders');
+      expect(find.text('Sample data'), findsOneWidget);
+    });
+
+    testWidgets('"Request again" fills the form only for the same place', (
+      WidgetTester tester,
+    ) async {
+      final FakeRequestsRepository requests = FakeRequestsRepository(
+        requests: <ItemRequest>[
+          testRequest(
+            status: RequestStatus.cancelled,
+            closeReason: 'by_customer',
+            placeId: 'villaggio',
+          ),
+        ],
+      );
+      await start(tester, requests: requests);
+      await go(tester, '/orders/requests/r1');
+      await scrollTo(tester, find.text('Request again'));
+      await tester.tap(find.text('Request again'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Your details are filled in'), findsOneWidget);
+
+      // A trip to another place: an empty form.
+      await go(tester, '/trips/sample_trip_2/request');
+      expect(find.textContaining('Filled in from your earlier'), findsNothing);
+      // A trip to the same place: filled in, optional details open.
+      await go(tester, '/trips/sample_trip_1/request');
+      expect(
+        find.textContaining('Filled in from your earlier'),
+        findsOneWidget,
+      );
+      final TextField name = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Item name'),
+      );
+      expect(name.controller!.text, 'Starbucks coffee');
+      final Finder instructions = find.widgetWithText(
+        TextField,
+        'Special instructions (optional)',
+      );
+      await scrollTo(tester, instructions);
+      expect(
+        tester.widget<TextField>(instructions).controller!.text,
+        'No sugar',
+      );
+      // Only once: opening another form now gives an empty one.
+      await go(tester, '/trips/sample_trip_1');
+      await go(tester, '/trips/sample_trip_1/request');
+      expect(find.textContaining('Filled in from your earlier'), findsNothing);
+    });
+
+    testWidgets('without a phone number, Ask leads to adding one', (
+      WidgetTester tester,
+    ) async {
+      await start(tester, withPhone: false);
+      await go(tester, '/trips/sample_trip_1/request');
+      expect(find.text('Add your phone number first'), findsOneWidget);
+      expect(find.text('Send request'), findsNothing);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsWidgets); // the add-phone screen
+      expect(find.text('Add your phone number first'), findsNothing);
+    });
+
+    testWidgets('the request page works in English at 2x text', (
+      WidgetTester tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await start(
+        tester,
+        requests: FakeRequestsRepository(
+          requests: <ItemRequest>[
+            testRequest(customer: 'sara-2', traveler: 'test-user'),
+          ],
+        ),
+      );
+      await go(tester, '/orders/requests/r1');
+      expect(tester.takeException(), isNull);
+      expect(find.text('Accept 10 QAR'), findsOneWidget);
+      await scrollTo(tester, find.text('Fee offers'));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('someone else\'s request is not available', (
       WidgetTester tester,
     ) async {
@@ -569,27 +811,109 @@ void main() {
       expect(find.byType(RequestDetailsScreen), findsOneWidget);
     });
 
-    testWidgets('more than 20 requests load with "Load more"', (
+    List<ItemRequest> many() => <ItemRequest>[
+      for (int i = 0; i < 23; i++)
+        testRequest(id: 'r${i.toString().padLeft(2, '0')}', name: 'Item $i'),
+    ];
+
+    Future<void> expectEachOnce(WidgetTester tester, List<String> names) async {
+      await toTop(tester);
+      for (final String n in names) {
+        await scrollTo(tester, find.text(n));
+        expect(find.text(n), findsOneWidget, reason: n);
+      }
+    }
+
+    testWidgets('more than 20 requests: "Load more" shows all 23', (
       WidgetTester tester,
     ) async {
-      final List<ItemRequest> many = <ItemRequest>[
-        for (int i = 0; i < 23; i++)
-          testRequest(id: 'r$i', name: 'Item number $i'),
-      ];
-      await start(tester, requests: FakeRequestsRepository(requests: many));
+      await start(tester, requests: FakeRequestsRepository(requests: many()));
       await go(tester, '/orders');
       final Finder more = find.text('Load more');
       await scrollTo(tester, more);
       await tester.tap(more);
       await tester.pumpAndSettle();
-      expect(find.byType(RequestCard), findsAtLeastNWidgets(1));
-      final int shown = tester.widgetList(find.byType(RequestCard)).length;
-      await scrollTo(tester, find.byType(RequestCard).last);
-      expect(
-        tester.widgetList(find.byType(RequestCard)).length,
-        greaterThanOrEqualTo(shown),
-      );
+      // Newest first: ids r22 down to r00 (same time, id order).
+      await expectEachOnce(tester, <String>[
+        for (int i = 22; i >= 0; i--) 'Item $i',
+      ]);
       expect(find.text('Load more'), findsNothing);
+    });
+
+    testWidgets('an older request that changes after "Load more" shows once', (
+      WidgetTester tester,
+    ) async {
+      final FakeRequestsRepository requests = FakeRequestsRepository(
+        requests: many(),
+      );
+      await start(tester, requests: requests);
+      await go(tester, '/orders');
+      await scrollTo(tester, find.text('Load more'));
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      // The oldest one changes: it moves to the top of the live page, and
+      // "Item 2" is pushed off the live page into the older page.
+      requests.touch('r00', status: RequestStatus.reviewing);
+      await tester.pumpAndSettle();
+      await expectEachOnce(tester, <String>[
+        'Item 0',
+        for (int i = 22; i >= 1; i--) 'Item $i',
+      ]);
+    });
+
+    testWidgets('lists show loading, then an error with a working retry', (
+      WidgetTester tester,
+    ) async {
+      final FakeRequestsRepository requests = FakeRequestsRepository(
+        requests: <ItemRequest>[
+          testRequest(id: 'mine', name: 'Coffee for me'),
+          testRequest(
+            id: 'theirs',
+            customer: 'sara-2',
+            traveler: 'test-user',
+            name: 'Dates box',
+          ),
+        ],
+      )..streamGate = Completer<void>();
+      await start(tester, requests: requests);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/orders');
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      requests.streamGate!.complete();
+      requests.streamGate = null;
+      await tester.pumpAndSettle();
+      expect(find.text('Coffee for me'), findsOneWidget);
+
+      requests.streamErrors = 1;
+      await tester.tap(find.text('For my trips'));
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Dates box'), findsNothing);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dates box'), findsOneWidget);
+    });
+
+    testWidgets('the Requests tab works in Arabic RTL at 2x text', (
+      WidgetTester tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await start(
+        tester,
+        localeCode: 'ar',
+        requests: FakeRequestsRepository(
+          requests: <ItemRequest>[testRequest(id: 'a', name: 'قهوة')],
+        ),
+      );
+      await go(tester, '/orders');
+      expect(tester.takeException(), isNull);
+      expect(find.text('قهوة'), findsOneWidget);
+      expect(
+        Directionality.of(tester.element(find.byType(RequestsScreen))),
+        TextDirection.rtl,
+      );
     });
   });
 

@@ -34,15 +34,15 @@ class RequestFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool hasPhone = ref.watch(
-      authStateProvider.select(
-        (AsyncValue<AuthUser?> a) => a.value?.hasPhone ?? false,
-      ),
-    );
+    final AsyncValue<AuthUser?> auth = ref.watch(authStateProvider);
+    final bool hasPhone = auth.value?.hasPhone ?? false;
     Widget scaffold(Widget body) => Scaffold(
       appBar: AppBar(title: Text(l10n.requestFormTitle)),
       body: body,
     );
+    // While sign-in is still loading, wait instead of flashing the
+    // "phone needed" screen.
+    if (!auth.hasValue) return scaffold(const LoadingView());
     if (!hasPhone) {
       return scaffold(
         EmptyView(
@@ -109,7 +109,20 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
   bool _busy = false;
   bool _photoBusy = false;
   bool _prefilled = false;
+  bool _moreOpen = false;
   String? _error;
+
+  /// One key per field, to scroll to the first wrong field on send.
+  final Map<RequestField, GlobalKey> _keys = <RequestField, GlobalKey>{
+    for (final RequestField f in RequestField.values) f: GlobalKey(),
+  };
+
+  static const Set<RequestField> _optionalFields = <RequestField>{
+    RequestField.description,
+    RequestField.brand,
+    RequestField.productUrl,
+    RequestField.instructions,
+  };
 
   @override
   void initState() {
@@ -118,7 +131,9 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
     if (methods.length == 1) _delivery = methods.first;
     _fee.text = '${widget.trip.minServiceFeeQar}';
     // "Request again" (SPEC 22-D): fill in the earlier request once.
-    final RequestDraft? repeat = ref.read(repeatRequestProvider).take();
+    final RequestDraft? repeat = ref
+        .read(repeatRequestProvider)
+        .take(widget.trip.destination.id);
     if (repeat != null) {
       _prefilled = true;
       _name.text = repeat.itemName;
@@ -131,6 +146,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
       _brand.text = repeat.brand;
       _instructions.text = repeat.instructions;
       _altAllowed = repeat.altAllowed;
+      _moreOpen = true;
     }
     for (final TextEditingController c in _controllers) {
       c.addListener(_onChanged);
@@ -215,10 +231,27 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
   Future<void> _send() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final RequestDraft draft = _draft;
-    if (RequestValidator.validate(draft).isNotEmpty) {
+    final Map<RequestField, RequestFieldError> errors =
+        RequestValidator.validate(draft);
+    if (errors.isNotEmpty) {
+      // The first wrong field, in the order the form shows them.
+      final RequestField first = RequestField.values.firstWhere(
+        errors.containsKey,
+      );
       setState(() {
         _showErrors = true;
         _error = l10n.requestFixErrors;
+        if (errors.keys.any(_optionalFields.contains)) _moreOpen = true;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final BuildContext? target = _keys[first]?.currentContext;
+        if (target != null && target.mounted) {
+          Scrollable.ensureVisible(
+            target,
+            duration: const Duration(milliseconds: 250),
+            alignment: 0.1,
+          );
+        }
       });
       return;
     }
@@ -238,7 +271,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
       context.go(AppRoutes.requestDetails(id));
     } on RequestFailure catch (e) {
       if (mounted) setState(() => _error = e.message(l10n));
-    } on Exception {
+    } on Object {
       if (mounted) setState(() => _error = l10n.errorGeneric);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -301,60 +334,65 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
               ),
             ],
             const SizedBox(height: 16),
-            TextField(
-              controller: _name,
-              maxLength: RequestLimits.itemNameMax,
-              textInputAction: TextInputAction.next,
-              decoration: deco(
-                l10n.requestItemName,
-                RequestField.itemName,
-                hint: l10n.requestItemNameHint,
+            KeyedSubtree(
+              key: _keys[RequestField.itemName],
+              child: TextField(
+                controller: _name,
+                maxLength: RequestLimits.itemNameMax,
+                textInputAction: TextInputAction.next,
+                decoration: deco(
+                  l10n.requestItemName,
+                  RequestField.itemName,
+                  hint: l10n.requestItemNameHint,
+                ),
               ),
             ),
-            TextField(
-              controller: _description,
-              maxLength: RequestLimits.descriptionMax,
-              minLines: 1,
-              maxLines: 4,
-              decoration: deco(
-                l10n.requestDescription,
-                RequestField.description,
-              ),
-            ),
-            TextField(
-              controller: _quantity,
-              keyboardType: TextInputType.number,
-              inputFormatters: digitsOnly,
-              decoration: deco(l10n.requestQuantity, RequestField.quantity),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _price,
-              keyboardType: TextInputType.number,
-              inputFormatters: digitsOnly,
-              decoration: deco(l10n.requestPrice, RequestField.price),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _budget,
-              keyboardType: TextInputType.number,
-              inputFormatters: digitsOnly,
-              decoration: deco(
-                l10n.requestBudget,
-                RequestField.budget,
-                hint: l10n.requestBudgetHint,
+            KeyedSubtree(
+              key: _keys[RequestField.quantity],
+              child: TextField(
+                controller: _quantity,
+                keyboardType: TextInputType.number,
+                inputFormatters: digitsOnly,
+                decoration: deco(l10n.requestQuantity, RequestField.quantity),
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _fee,
-              keyboardType: TextInputType.number,
-              inputFormatters: digitsOnly,
-              decoration: deco(
-                l10n.requestFee,
-                RequestField.fee,
-                hint: l10n.requestFeeHint(
-                  Formatters.qar(context, trip.minServiceFeeQar),
+            KeyedSubtree(
+              key: _keys[RequestField.price],
+              child: TextField(
+                controller: _price,
+                keyboardType: TextInputType.number,
+                inputFormatters: digitsOnly,
+                decoration: deco(l10n.requestPrice, RequestField.price),
+              ),
+            ),
+            const SizedBox(height: 12),
+            KeyedSubtree(
+              key: _keys[RequestField.budget],
+              child: TextField(
+                controller: _budget,
+                keyboardType: TextInputType.number,
+                inputFormatters: digitsOnly,
+                decoration: deco(
+                  l10n.requestBudget,
+                  RequestField.budget,
+                  hint: l10n.requestBudgetHint,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            KeyedSubtree(
+              key: _keys[RequestField.fee],
+              child: TextField(
+                controller: _fee,
+                keyboardType: TextInputType.number,
+                inputFormatters: digitsOnly,
+                decoration: deco(
+                  l10n.requestFee,
+                  RequestField.fee,
+                  hint: l10n.requestFeeHint(
+                    Formatters.qar(context, trip.minServiceFeeQar),
+                  ),
                 ),
               ),
             ),
@@ -369,32 +407,9 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                 style: theme.textTheme.bodyMedium,
               ),
             ],
-            const SizedBox(height: 12),
-            TextField(
-              controller: _brand,
-              maxLength: RequestLimits.brandMax,
-              decoration: deco(l10n.requestBrand, RequestField.brand),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _altAllowed,
-              onChanged: (bool v) => setState(() => _altAllowed = v),
-              title: Text(l10n.requestAltAllowed),
-              subtitle: Text(l10n.requestAltAllowedHint),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _link,
-              keyboardType: TextInputType.url,
-              maxLength: RequestLimits.urlMax,
-              decoration: deco(
-                l10n.requestLink,
-                RequestField.productUrl,
-                hint: l10n.requestLinkHint,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             Semantics(
+              key: _keys[RequestField.delivery],
               header: true,
               child: Text(
                 l10n.requestDelivery,
@@ -425,24 +440,84 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                   ),
                 ),
               ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _instructions,
-              maxLength: RequestLimits.instructionsMax,
-              minLines: 1,
-              maxLines: 4,
-              decoration: deco(
-                l10n.requestInstructions,
-                RequestField.instructions,
+            const SizedBox(height: 8),
+            // Optional details stay folded, so the form stays short (SPEC 26).
+            Semantics(
+              expanded: _moreOpen,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.requestMoreDetails),
+                subtitle: Text(l10n.requestMoreDetailsHint),
+                trailing: Icon(
+                  _moreOpen ? Icons.expand_less : Icons.expand_more,
+                ),
+                onTap: () => setState(() => _moreOpen = !_moreOpen),
               ),
             ),
-            const SizedBox(height: 8),
-            _PhotoPicker(
-              photo: _photo,
-              busy: _photoBusy,
-              onPick: _pickPhoto,
-              onRemove: () => setState(() => _photo = null),
-            ),
+            if (_moreOpen) ...<Widget>[
+              KeyedSubtree(
+                key: _keys[RequestField.description],
+                child: TextField(
+                  controller: _description,
+                  maxLength: RequestLimits.descriptionMax,
+                  minLines: 1,
+                  maxLines: 4,
+                  decoration: deco(
+                    l10n.requestDescription,
+                    RequestField.description,
+                  ),
+                ),
+              ),
+              KeyedSubtree(
+                key: _keys[RequestField.brand],
+                child: TextField(
+                  controller: _brand,
+                  maxLength: RequestLimits.brandMax,
+                  decoration: deco(l10n.requestBrand, RequestField.brand),
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _altAllowed,
+                onChanged: (bool v) => setState(() => _altAllowed = v),
+                title: Text(l10n.requestAltAllowed),
+                subtitle: Text(l10n.requestAltAllowedHint),
+              ),
+              const SizedBox(height: 8),
+              KeyedSubtree(
+                key: _keys[RequestField.productUrl],
+                child: TextField(
+                  controller: _link,
+                  keyboardType: TextInputType.url,
+                  maxLength: RequestLimits.urlMax,
+                  decoration: deco(
+                    l10n.requestLink,
+                    RequestField.productUrl,
+                    hint: l10n.requestLinkHint,
+                  ),
+                ),
+              ),
+              KeyedSubtree(
+                key: _keys[RequestField.instructions],
+                child: TextField(
+                  controller: _instructions,
+                  maxLength: RequestLimits.instructionsMax,
+                  minLines: 1,
+                  maxLines: 4,
+                  decoration: deco(
+                    l10n.requestInstructions,
+                    RequestField.instructions,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _PhotoPicker(
+                photo: _photo,
+                busy: _photoBusy,
+                onPick: _pickPhoto,
+                onRemove: () => setState(() => _photo = null),
+              ),
+            ],
             const SizedBox(height: 16),
             Card(
               margin: EdgeInsets.zero,
@@ -461,10 +536,13 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(
-                            l10n.requestSafetyTitle,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: theme.colorScheme.onSecondaryContainer,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              l10n.requestSafetyTitle,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                color: theme.colorScheme.onSecondaryContainer,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -535,7 +613,10 @@ class _PhotoPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(l10n.requestPhoto, style: theme.textTheme.titleSmall),
+        Semantics(
+          header: true,
+          child: Text(l10n.requestPhoto, style: theme.textTheme.titleSmall),
+        ),
         const SizedBox(height: 6),
         Row(
           children: <Widget>[

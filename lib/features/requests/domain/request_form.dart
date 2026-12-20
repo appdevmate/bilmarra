@@ -21,6 +21,7 @@ abstract final class RequestLimits {
   static const int feeMinQar = 0;
   static const int feeMaxQar = 1000;
   static const int urlMax = 500;
+  static const int offerNoteMax = 150;
 }
 
 /// What the customer has typed in the request form. Numbers stay as text
@@ -138,6 +139,9 @@ enum RequestField {
   delivery,
   instructions,
   allowed,
+
+  /// The short note on a counter-offer.
+  note,
 }
 
 enum RequestFieldError {
@@ -299,7 +303,7 @@ abstract final class RequestValidator {
       return RequestFieldError.outOfRange;
     }
     final String n = note.trim();
-    if (n.length > 150) return RequestFieldError.tooLong;
+    if (n.length > RequestLimits.offerNoteMax) return RequestFieldError.tooLong;
     if (n.isNotEmpty && hasContactOrLink(n)) {
       return RequestFieldError.contactInfo;
     }

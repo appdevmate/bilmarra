@@ -47,10 +47,12 @@ final requestProvider = StreamProvider.autoDispose.family<ItemRequest?, String>(
 
 /// The offer history of a request, live.
 final requestOffersProvider = StreamProvider.autoDispose
-    .family<List<RequestOffer>, String>(
-      (ref, String requestId) =>
-          ref.watch(requestsRepositoryProvider).watchOffers(requestId),
-    );
+    .family<List<RequestOffer>, String>((ref, String requestId) {
+      if (ref.watch(currentUidProvider) == null) {
+        return Stream<List<RequestOffer>>.value(const <RequestOffer>[]);
+      }
+      return ref.watch(requestsRepositoryProvider).watchOffers(requestId);
+    });
 
 /// Every request change goes through here (Phase 5). Lists and the request
 /// page update by themselves (live queries); trip views are refreshed
@@ -125,12 +127,16 @@ final requestActionsProvider = Provider<RequestActions>(RequestActions.new);
 ///
 /// A plain holder, not provider state: the form reads it once in
 /// initState, where changing provider state is not allowed, and no widget
-/// needs to rebuild when it changes.
+/// needs to rebuild when it changes. It is made again when the signed-in
+/// user changes, so the next user never sees the earlier user's item, and
+/// it fills only a form for a trip to the same place.
 class RepeatRequestController {
   RequestDraft? _pending;
+  String? _placeId;
 
   void start(ItemRequest from) {
     final RequestItem item = from.item;
+    _placeId = from.trip.placeId;
     _pending = RequestDraft(
       itemName: item.name ?? '',
       description: item.description ?? '',
@@ -145,14 +151,18 @@ class RepeatRequestController {
     );
   }
 
-  /// Returns the waiting draft once, then forgets it.
-  RequestDraft? take() {
+  /// Returns the waiting draft once, then forgets it. Null (and kept) when
+  /// the form is for a trip to another place.
+  RequestDraft? take(String placeId) {
     final RequestDraft? d = _pending;
+    if (d == null || (_placeId != null && _placeId != placeId)) return null;
     _pending = null;
+    _placeId = null;
     return d;
   }
 }
 
-final repeatRequestProvider = Provider<RepeatRequestController>(
-  (Ref ref) => RepeatRequestController(),
-);
+final repeatRequestProvider = Provider<RepeatRequestController>((Ref ref) {
+  ref.watch(currentUidProvider); // a new holder for each signed-in user
+  return RepeatRequestController();
+});

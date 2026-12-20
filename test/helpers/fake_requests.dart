@@ -11,19 +11,25 @@ import 'package:bilmarra/shared/utils/localized_text.dart';
 /// Follows the backend state table closely enough for screen tests; the
 /// real rules are tested in functions/test/requests.test.ts.
 class FakeRequestsRepository implements RequestsRepository {
-  FakeRequestsRepository({List<ItemRequest> requests = const <ItemRequest>[]}) {
+  FakeRequestsRepository({
+    List<ItemRequest> requests = const <ItemRequest>[],
+    Map<String, List<RequestOffer>> offers =
+        const <String, List<RequestOffer>>{},
+  }) {
     for (final ItemRequest r in requests) {
       _requests[r.id] = r;
-      _offers[r.id] = <RequestOffer>[
-        RequestOffer(
-          id: r.openOfferId ?? 'o-${r.id}',
-          byRole: r.openOfferBy ?? RequestRole.customer,
-          feeQar: r.currentFeeQar,
-          status: r.status.isOpen ? OfferStatus.open : OfferStatus.closed,
-          createdAt: r.createdAt,
-          expiresAt: r.openOfferExpiresAt,
-        ),
-      ];
+      _offers[r.id] = offers[r.id] != null
+          ? List<RequestOffer>.of(offers[r.id]!)
+          : <RequestOffer>[
+              RequestOffer(
+                id: r.openOfferId ?? 'o-${r.id}',
+                byRole: r.openOfferBy ?? RequestRole.customer,
+                feeQar: r.currentFeeQar,
+                status: r.status.isOpen ? OfferStatus.open : OfferStatus.closed,
+                createdAt: r.createdAt,
+                expiresAt: r.openOfferExpiresAt,
+              ),
+            ];
     }
   }
 
@@ -42,6 +48,18 @@ class FakeRequestsRepository implements RequestsRepository {
   /// When set, calls wait for this before they finish (slow network).
   Completer<void>? gate;
 
+  /// The next this many live reads fail (no connection), then they work.
+  int streamErrors = 0;
+
+  /// When set, live reads wait for this before their first value (loading).
+  Completer<void>? streamGate;
+
+  /// Changes a request as the backend would (status, newer updatedAt).
+  void touch(String id, {RequestStatus? status}) {
+    _requests[id] = _copy(_requests[id]!, status: status);
+    _emit();
+  }
+
   ItemRequest? byId(String id) => _requests[id];
 
   Future<void> _step(String name) async {
@@ -57,19 +75,31 @@ class FakeRequestsRepository implements RequestsRepository {
 
   void _emit() => _changes.add(null);
 
-  Stream<T> _live<T>(T Function() read) =>
-      Stream<T>.multi((MultiStreamController<T> c) {
-        c.add(read());
-        final StreamSubscription<void> sub = _changes.stream.listen(
-          (_) => c.add(read()),
-        );
-        c.onCancel = sub.cancel;
-      });
+  Stream<T> _live<T>(T Function() read) {
+    if (streamErrors > 0) {
+      streamErrors--;
+      return Stream<T>.error(StateError('offline'));
+    }
+    return Stream<T>.multi((MultiStreamController<T> c) async {
+      final Completer<void>? g = streamGate;
+      if (g != null) await g.future;
+      c.add(read());
+      final StreamSubscription<void> sub = _changes.stream.listen(
+        (_) => c.add(read()),
+      );
+      c.onCancel = sub.cancel;
+    });
+  }
 
   List<ItemRequest> _sorted(bool Function(ItemRequest) test) =>
-      _requests.values.where(test).toList()..sort(
-        (ItemRequest a, ItemRequest b) => b.updatedAt.compareTo(a.updatedAt),
-      );
+      _requests.values.where(test).toList()..sort((
+        ItemRequest a,
+        ItemRequest b,
+      ) {
+        // Like the Firestore query: updatedAt, then document id, newest first.
+        final int t = b.updatedAt.compareTo(a.updatedAt);
+        return t != 0 ? t : b.id.compareTo(a.id);
+      });
 
   @override
   Stream<List<ItemRequest>> watchBox(String uid, RequestBox box) => _live(
@@ -318,6 +348,8 @@ ItemRequest testRequest({
   String? closeReason,
   String? name = 'Starbucks coffee',
   String? url,
+  String? placeId,
+  bool isSample = false,
 }) {
   final DateTime now = DateTime(2026, 12, 14, 10);
   return ItemRequest(
@@ -347,13 +379,15 @@ ItemRequest testRequest({
     currentFeeQar: fee,
     agreedFeeQar: agreed,
     offerCount: offerCount,
-    trip: const RequestTripSummary(
-      traveler: PersonSummary(displayName: 'Mariam'),
-      placeName: LocalizedText(ar: 'فيلاجيو', en: 'Villaggio Mall'),
+    trip: RequestTripSummary(
+      placeId: placeId,
+      traveler: const PersonSummary(displayName: 'Mariam'),
+      placeName: const LocalizedText(ar: 'فيلاجيو', en: 'Villaggio Mall'),
       category: TripCategory.malls,
     ),
     customer: const PersonSummary(displayName: 'Sara'),
     updatedAt: now,
     createdAt: now,
+    isSample: isSample,
   );
 }

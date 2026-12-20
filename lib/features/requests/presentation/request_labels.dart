@@ -67,7 +67,7 @@ String? requestFieldMessage(
       RequestField.brand => RequestLimits.brandMax,
       RequestField.description => RequestLimits.descriptionMax,
       RequestField.instructions => RequestLimits.instructionsMax,
-      _ => RequestRules.offerNoteMax,
+      _ => RequestLimits.offerNoteMax,
     }),
     RequestFieldError.outOfRange => switch (field) {
       RequestField.quantity => l10n.requestErrorRange(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -68,9 +70,40 @@ class _Details extends ConsumerStatefulWidget {
 }
 
 class _DetailsState extends ConsumerState<_Details> {
+  Timer? _expiryTimer;
+
+  /// Rebuilds once when the open offer expires, so Accept and Counter go
+  /// away at that moment, not only when the 15-minute job closes it.
+  void _scheduleExpiry() {
+    _expiryTimer?.cancel();
+    final DateTime? at = widget.request.openOfferExpiresAt;
+    if (at == null || !widget.request.status.isOpen) return;
+    final Duration left = at.difference(ref.read(clockProvider)());
+    if (left.isNegative) return;
+    _expiryTimer = Timer(left + const Duration(seconds: 1), () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void didUpdateWidget(_Details old) {
+    super.didUpdateWidget(old);
+    if (old.request.openOfferExpiresAt != widget.request.openOfferExpiresAt ||
+        old.request.status != widget.request.status) {
+      _scheduleExpiry();
+    }
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _scheduleExpiry();
     // The traveler opened it: submitted -> reviewing (best effort, once).
     final ItemRequest r = widget.request;
     if (widget.role == RequestRole.traveler &&
@@ -95,6 +128,9 @@ class _DetailsState extends ConsumerState<_Details> {
         ? l10n.requestDeletedUser
         : p.displayName!;
     final String amountNow = Formatters.qar(context, r.currentFeeQar);
+    final bool offerExpired =
+        r.status.isOpen &&
+        (r.openOfferExpiresAt == null || !r.openOfferExpiresAt!.isAfter(now));
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.requestDetailsTitle)),
@@ -143,13 +179,16 @@ class _DetailsState extends ConsumerState<_Details> {
             )
           else
             _Banner(
-              icon: Icons.swap_horiz,
+              icon: offerExpired ? Icons.timer_off_outlined : Icons.swap_horiz,
               title: l10n.requestCurrentOffer(amountNow),
               body: <String>[
-                if (r.openOfferExpiresAt != null)
+                if (offerExpired)
+                  l10n.requestOfferExpiredWaiting
+                else if (r.openOfferExpiresAt != null)
                   l10n.requestOfferExpires(
                     Formatters.dayTime(context, r.openOfferExpiresAt!),
                   ),
+                if (options.canAccept) l10n.requestYourTurn,
                 if (options.waitingForOther) l10n.requestWaitingOther,
                 l10n.requestTotalInfo(
                   Formatters.qar(context, r.totalEstimateQar),
@@ -251,6 +290,9 @@ class _DetailsState extends ConsumerState<_Details> {
             title: l10n.requestSectionOffers,
             children: <Widget>[
               switch (offers) {
+                AsyncData(value: final List<RequestOffer> list)
+                    when list.isEmpty =>
+                  Text(l10n.requestOffersEmpty),
                 AsyncData(value: final List<RequestOffer> list) => Column(
                   children: <Widget>[
                     for (final RequestOffer o in list)
@@ -340,8 +382,8 @@ class _OfferTile extends StatelessWidget {
             accepted
                 ? Icons.check_circle
                 : mine
-                ? Icons.north_east
-                : Icons.south_west,
+                ? Icons.outbox_outlined
+                : Icons.move_to_inbox_outlined,
             size: 20,
             color: accepted
                 ? theme.colorScheme.primary

@@ -1712,7 +1712,7 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(status, {
       'submitted': 'انرسل',
       'reviewing': 'شافه المسافر',
-      'negotiating': 'اتفاق على الأجرة',
+      'negotiating': 'جاري الاتفاق على الأجرة',
       'quoteAccepted': 'تم الاتفاق',
       'rejected': 'مرفوض',
       'cancelled': 'ملغي',
@@ -1765,7 +1765,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get requestFormTitle => 'اطلب منه يجيبلك';
+  String get requestFormTitle => 'اطلب من المسافر يجيبه لك';
 
   @override
   String get requestItemName => 'اسم الغرض';
@@ -1992,7 +1992,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get requestAgreedNext =>
-      'الخطوة الجاية: اتفقوا متى وكيف الدفع. المحادثة بتفتح في التحديث الجاي.';
+      'الخطوة الجاية: اتفقوا متى وكيف الدفع. المحادثة قريباً.';
 
   @override
   String get requestFeeInfoNote =>
@@ -2158,4 +2158,33 @@ class AppLocalizationsAr extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get sampleDataTag => 'بيانات تجريبية';
+
+  @override
+  String get requestYourTurn => 'دورك: رد على هذا العرض.';
+
+  @override
+  String get requestOfferExpiredWaiting =>
+      'انتهى هذا العرض بدون رد. الطلب بيتسكّر قريب.';
+
+  @override
+  String get requestNotNow => 'مو الحين';
+
+  @override
+  String get requestTripRequestsAll => 'الطلبات';
+
+  @override
+  String get requestTripRequestsMany => 'الطلبات (+20)';
+
+  @override
+  String get requestOffersEmpty => 'ما في عروض للحين.';
+
+  @override
+  String get requestMoreDetails => 'تفاصيل أكثر (اختياري)';
+
+  @override
+  String get requestMoreDetailsHint =>
+      'الوصف، الماركة، الرابط، التعليمات والصورة.';
 }

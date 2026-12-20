@@ -46,8 +46,14 @@ class _RequestActionsBarState extends ConsumerState<RequestActionsBar> {
     }
   }
 
-  Future<bool> _confirm(String title, String body, String yes) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
+  Future<bool> _confirm(
+    String title,
+    String body,
+    String yes, {
+    required String no,
+    bool destructive = false,
+  }) async {
+    final ColorScheme colors = Theme.of(context).colorScheme;
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
@@ -56,9 +62,15 @@ class _RequestActionsBarState extends ConsumerState<RequestActionsBar> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.requestKeep),
+            child: Text(no),
           ),
           FilledButton(
+            style: destructive
+                ? FilledButton.styleFrom(
+                    backgroundColor: colors.error,
+                    foregroundColor: colors.onError,
+                  )
+                : null,
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(yes),
           ),
@@ -76,6 +88,7 @@ class _RequestActionsBarState extends ConsumerState<RequestActionsBar> {
       l10n.requestAcceptTitle(amount),
       l10n.requestAcceptBody(Formatters.qar(context, r.totalEstimateQar)),
       l10n.requestAcceptYes,
+      no: l10n.requestNotNow,
     );
     if (!ok || !mounted) return;
     await _run(
@@ -129,6 +142,8 @@ class _RequestActionsBarState extends ConsumerState<RequestActionsBar> {
           ? l10n.requestCancelAgreedBody
           : l10n.requestCancelBody,
       l10n.requestCancelAction,
+      no: l10n.requestKeep,
+      destructive: true,
     );
     if (!ok || !mounted) return;
     await _run(
@@ -255,15 +270,11 @@ class _CounterDialogState extends State<_CounterDialog> {
             const SizedBox(height: 12),
             TextField(
               controller: _note,
-              maxLength: RequestRules.offerNoteMax,
+              maxLength: RequestLimits.offerNoteMax,
               decoration: InputDecoration(
                 labelText: l10n.requestCounterNote,
                 errorText: noteError
-                    ? requestFieldMessage(
-                        l10n,
-                        RequestField.instructions,
-                        error,
-                      )
+                    ? requestFieldMessage(l10n, RequestField.note, error)
                     : null,
                 errorMaxLines: 3,
               ),

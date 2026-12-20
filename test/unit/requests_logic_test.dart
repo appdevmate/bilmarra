@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:bilmarra/core/routing/app_routes.dart';
 import 'package:bilmarra/features/profile/data/photo_processor.dart';
+import 'package:bilmarra/features/requests/application/my_requests_controller.dart';
+import 'package:bilmarra/features/requests/application/requests_providers.dart';
 import 'package:bilmarra/features/requests/data/request_mapper.dart';
 import 'package:bilmarra/features/requests/domain/item_request.dart';
 import 'package:bilmarra/features/requests/domain/request_failure.dart';
@@ -508,15 +510,96 @@ void main() {
     });
   });
 
+  group('Lists and Request again', () {
+    ItemRequest at(String id, int minute) {
+      final ItemRequest r = testRequest(id: id);
+      return ItemRequest(
+        id: r.id,
+        tripId: r.tripId,
+        customerId: r.customerId,
+        travelerId: r.travelerId,
+        item: r.item,
+        estimatedPriceQar: r.estimatedPriceQar,
+        maxBudgetQar: r.maxBudgetQar,
+        deliveryMethod: r.deliveryMethod,
+        status: r.status,
+        currentFeeQar: r.currentFeeQar,
+        offerCount: r.offerCount,
+        trip: r.trip,
+        customer: r.customer,
+        updatedAt: DateTime(2026, 12, 14, 10, minute),
+      );
+    }
+
+    test('merge: each request once, the live copy wins, newest first', () {
+      final List<ItemRequest> merged = mergeRequestPages(
+        <ItemRequest>[at('b', 30), at('a', 20)],
+        <ItemRequest>[at('b', 5), at('c', 10), at('d', 10)],
+      );
+      expect(merged.map((ItemRequest r) => r.id), <String>['b', 'a', 'd', 'c']);
+      expect(merged.first.updatedAt.minute, 30);
+    });
+
+    test('a repeat draft is used once and only for the same place', () {
+      final RepeatRequestController c = RepeatRequestController()
+        ..start(testRequest(placeId: 'villaggio'));
+      expect(c.take('lulu'), isNull);
+      final RequestDraft? d = c.take('villaggio');
+      expect(d!.itemName, 'Starbucks coffee');
+      expect(d.feeText, '10');
+      expect(c.take('villaggio'), isNull);
+    });
+
+    test('an offer with no expiry time is not live (same as the backend)', () {
+      final ItemRequest base = testRequest();
+      final ItemRequest r = ItemRequest(
+        id: base.id,
+        tripId: base.tripId,
+        customerId: base.customerId,
+        travelerId: base.travelerId,
+        item: base.item,
+        estimatedPriceQar: 40,
+        maxBudgetQar: 50,
+        deliveryMethod: base.deliveryMethod,
+        status: RequestStatus.submitted,
+        openOfferId: 'o1',
+        openOfferBy: RequestRole.customer,
+        currentFeeQar: 10,
+        offerCount: 1,
+        trip: base.trip,
+        customer: base.customer,
+        updatedAt: base.updatedAt,
+      );
+      final RequestOptions t = RequestOptions(
+        r,
+        RequestRole.traveler,
+        DateTime(2026, 12, 14, 10),
+      );
+      expect(t.canAccept, isFalse);
+      expect(t.canCounter, isFalse);
+      expect(t.canDecline, isTrue);
+    });
+
+    test('offer note limit is 150 and named for the note', () {
+      expect(RequestLimits.offerNoteMax, 150);
+      expect(RequestValidator.validateOffer('5', 'a' * 150), isNull);
+    });
+  });
+
   group('Golden rule: no payment wording in request strings', () {
     test('request text never offers a payment, card or wallet', () {
-      // Only these keys may say "does not handle payments".
-      const Set<String> safetyKeys = <String>{
-        'requestSafetyNote',
-        'requestAcceptBody',
-        'requestFeeInfoNote',
-        'requestAgreedNext',
-      };
+      // The safety notes may only say that users settle between
+      // themselves and that the app does not handle payments. Those exact
+      // phrases are removed first; anything else is still scanned.
+      const List<String> allowed = <String>[
+        'Bilmarra does not handle payments.',
+        'Agree how and when you pay',
+        'agree how and when to pay',
+        'Agree how and when to pay',
+        'بالمرّة ما تتعامل مع الدفع.',
+        'اتفقوا متى وكيف تدفع',
+        'اتفقوا متى وكيف الدفع',
+      ];
       final RegExp banned = RegExp(
         r'\b(pay|payment|payments|checkout|card|wallet|commission|promo)\b|دفع|الدفع|بطاقة|محفظة|عمولة',
         caseSensitive: false,
@@ -530,8 +613,12 @@ void main() {
               key.startsWith('request') ||
               key.startsWith('offer') ||
               key.startsWith('decline');
-          if (!phase5 || value is! String || safetyKeys.contains(key)) return;
-          expect(banned.hasMatch(value), isFalse, reason: '$lang $key');
+          if (!phase5 || value is! String) return;
+          final String rest = allowed.fold(
+            value,
+            (String text, String phrase) => text.replaceAll(phrase, ''),
+          );
+          expect(banned.hasMatch(rest), isFalse, reason: '$lang $key');
         });
       }
     });
