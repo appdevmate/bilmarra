@@ -82,19 +82,17 @@ times remain. Live requests are cancelled first.
 `RequestsRepository` holds both the live reads and the six callables;
 `RequestActions` wraps the callables for screens (refreshes trips after a
 move). Splitting reads and actions into two interfaces is left for Phase 6
-if chat makes the interface grow. Lists grow their live query limit in
-pages of 20 ("Load more"), so a changed or new request never shows twice or
-drops out of the list.
+if chat makes the interface grow. Rules cap a list query at 20, so each
+list has a fixed live page of 20 and older pages by cursor ("Load more").
+`MyRequestsController` merges them by id (the live copy wins) and fetches
+the older pages again after the live page changes, so a changed or new
+request never shows twice or drops out of the list. Routes
+`/trips/:id/request` and `/orders/requests/:id` are both protected.
 
 ### Phase 7
 The order will be created from an agreed request with order id = request
 id (so it cannot be created twice); `tripSummary` and `agreedAt` are kept
 for it.
-
-### App structure
-`RequestsRepository` (reads) and `RequestActions` (callables, the only
-place that refreshes lists), a request-page provider keyed by request id,
-routes `/trips/:id/request` and `/orders/requests/:id`, both protected.
 
 ## Consequences
 - No client can set a fee, status or count; the rules tests prove it.

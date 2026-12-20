@@ -42,6 +42,11 @@ class RequestFormScreen extends ConsumerWidget {
     );
     // While sign-in is still loading, wait instead of flashing the
     // "phone needed" screen.
+    if (auth.hasError && !auth.hasValue) {
+      return scaffold(
+        ErrorView(onRetry: () => ref.invalidate(authStateProvider)),
+      );
+    }
     if (!auth.hasValue) return scaffold(const LoadingView());
     if (!hasPhone) {
       return scaffold(
@@ -116,6 +121,23 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
   final Map<RequestField, GlobalKey> _keys = <RequestField, GlobalKey>{
     for (final RequestField f in RequestField.values) f: GlobalKey(),
   };
+
+  /// The fields in the order the form shows them (the folded optional
+  /// details come after the hand-over choice).
+  static const List<RequestField> _screenOrder = <RequestField>[
+    RequestField.itemName,
+    RequestField.quantity,
+    RequestField.price,
+    RequestField.budget,
+    RequestField.fee,
+    RequestField.delivery,
+    RequestField.description,
+    RequestField.brand,
+    RequestField.productUrl,
+    RequestField.instructions,
+    RequestField.allowed,
+    RequestField.note,
+  ];
 
   static const Set<RequestField> _optionalFields = <RequestField>{
     RequestField.description,
@@ -235,9 +257,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
         RequestValidator.validate(draft);
     if (errors.isNotEmpty) {
       // The first wrong field, in the order the form shows them.
-      final RequestField first = RequestField.values.firstWhere(
-        errors.containsKey,
-      );
+      final RequestField first = _screenOrder.firstWhere(errors.containsKey);
       setState(() {
         _showErrors = true;
         _error = l10n.requestFixErrors;
@@ -310,6 +330,9 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(
+          // Build every field (the form is short), so "scroll to the first
+          // wrong field" always finds it, even far off screen.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(100000),
           padding: const EdgeInsets.all(16),
           children: <Widget>[
             if (trip.isSample) ...<Widget>[
@@ -560,18 +583,21 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
               ),
             ),
             const SizedBox(height: 8),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _allowed,
-              onChanged: (bool? v) => setState(() => _allowed = v ?? false),
-              title: Text(l10n.requestAllowedConfirm),
-              subtitle: err(RequestField.allowed) == null
-                  ? null
-                  : Text(
-                      err(RequestField.allowed)!,
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
+            KeyedSubtree(
+              key: _keys[RequestField.allowed],
+              child: CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _allowed,
+                onChanged: (bool? v) => setState(() => _allowed = v ?? false),
+                title: Text(l10n.requestAllowedConfirm),
+                subtitle: err(RequestField.allowed) == null
+                    ? null
+                    : Text(
+                        err(RequestField.allowed)!,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+              ),
             ),
             Align(
               alignment: AlignmentDirectional.centerStart,

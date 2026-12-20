@@ -62,8 +62,21 @@ class MyRequestsController extends Notifier<MyRequestsState> {
   /// Bumped on every reload, so an older answer never overwrites a newer.
   int _generation = 0;
 
+  String? _uid;
+
   @override
   MyRequestsState build() {
+    // Another user (or signed out): never keep the earlier user's pages.
+    final String? uid = ref.watch(currentUidProvider);
+    if (uid != _uid) {
+      _uid = uid;
+      _older = <ItemRequest>[];
+      _lastLive = null;
+      _hasMore = true;
+      _failed = false;
+      _loadingMore = false;
+      _generation++;
+    }
     final AsyncValue<List<ItemRequest>> live = ref.watch(
       requestBoxProvider(box),
     );
@@ -116,6 +129,12 @@ class MyRequestsController extends Notifier<MyRequestsState> {
         _publish();
       }
     }
+  }
+
+  /// Retry after a load error: the live page again, error flags cleared.
+  void retry() {
+    _failed = false;
+    ref.invalidate(requestBoxProvider(box));
   }
 
   /// Fetches as many older requests as were shown, after the new live page.

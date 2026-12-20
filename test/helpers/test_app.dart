@@ -81,6 +81,9 @@ const AuthUser kTestUserWithPhone = AuthUser(
 /// Fixed "now" for stable tests: Monday 14 Dec 2026, 10:00.
 final DateTime kTestNow = DateTime(2026, 12, 14, 10);
 
+/// Moves the app clock forward in a test (reset it in tearDown).
+Duration kTestClockOffset = Duration.zero;
+
 /// Starts the full app with fake device storage, a fixed clock and fake
 /// (in-memory) sign-in and profile services. Signed out by default.
 ///
@@ -135,7 +138,7 @@ Future<void> pumpBilmarraApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPrefs),
-        clockProvider.overrideWithValue(() => kTestNow),
+        clockProvider.overrideWithValue(() => kTestNow.add(kTestClockOffset)),
         tripRepositoryProvider.overrideWithValue(trips),
         myTripsRepositoryProvider.overrideWithValue(mine),
         favoritesRepositoryProvider.overrideWithValue(

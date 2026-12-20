@@ -107,14 +107,14 @@ void main() {
       await scrollTo(tester, find.text('Send request'));
       await tester.tap(find.text('Send request'));
       await tester.pumpAndSettle();
-      expect(find.text('Please check the marked fields.'), findsOneWidget);
       expect(requests.calls, isEmpty);
-      await tester.scrollUntilVisible(
-        find.text('Item name'),
-        -200,
-        scrollable: pageList(),
+      // Sending scrolled up to the first wrong field (item name).
+      expect(
+        find.widgetWithText(TextField, 'Item name').hitTestable(),
+        findsOneWidget,
       );
       expect(find.text('Required'), findsWidgets);
+      await scrollTo(tester, find.text('Please check the marked fields.'));
     });
 
     testWidgets('budget below price and contact details are refused', (
@@ -212,6 +212,27 @@ void main() {
         scrollable: pageList(),
       );
       expect(find.text('Starbucks coffee'), findsOneWidget);
+    });
+
+    testWidgets('send scrolls to the first wrong field in screen order', (
+      WidgetTester tester,
+    ) async {
+      await start(tester);
+      await go(tester, '/trips/sample_trip_1/request');
+      await typeIn(tester, 'Item name', 'Starbucks coffee');
+      await scrollTo(tester, find.text('More details (optional)'));
+      await tester.tap(find.text('More details (optional)'));
+      await tester.pumpAndSettle();
+      await typeIn(tester, 'Description (optional)', 'whatsapp me');
+      await scrollTo(tester, find.text('Send request'));
+      await tester.tap(find.text('Send request'));
+      await tester.pumpAndSettle();
+      // Price (empty) is above the description: the form shows it first.
+      final Finder price = find.widgetWithText(
+        TextField,
+        'Estimated item price (QAR)',
+      );
+      expect(price.hitTestable(), findsOneWidget);
     });
 
     testWidgets('a full trip cannot be asked from a direct link', (
@@ -571,6 +592,32 @@ void main() {
       expect(find.textContaining('Your turn'), findsNothing);
     });
 
+    testWidgets('an offer that expires while the page is open loses Accept', (
+      WidgetTester tester,
+    ) async {
+      await start(
+        tester,
+        requests: FakeRequestsRepository(
+          requests: <ItemRequest>[
+            testRequest(
+              customer: 'sara-2',
+              traveler: 'test-user',
+              expires: kTestNow.add(const Duration(minutes: 1)),
+            ),
+          ],
+        ),
+      );
+      await go(tester, '/orders/requests/r1');
+      expect(find.text('Accept 10 QAR'), findsOneWidget);
+      // The test clock is fixed, so move it past the expiry for the rebuild.
+      kTestClockOffset = const Duration(minutes: 2);
+      addTearDown(() => kTestClockOffset = Duration.zero);
+      await tester.pump(const Duration(minutes: 1, seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Accept 10 QAR'), findsNothing);
+      expect(find.textContaining('This offer expired'), findsOneWidget);
+    });
+
     testWidgets('the request page shows a load error with a working retry', (
       WidgetTester tester,
     ) async {
@@ -654,7 +701,7 @@ void main() {
       expect(find.text('Send request'), findsNothing);
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsWidgets); // the add-phone screen
+      expect(find.text('Add mobile number'), findsWidgets);
       expect(find.text('Add your phone number first'), findsNothing);
     });
 

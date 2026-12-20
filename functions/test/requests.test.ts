@@ -450,7 +450,8 @@ describe("createRequest", () => {
     expect(slotLeft).toBe(false);
     // The slot's download token is not carried over (no way around the rules).
     const [meta] = await bucket().file(`request_photos/${requestId}.jpg`).getMetadata();
-    expect(meta.metadata?.firebaseStorageDownloadTokens ?? null).not.toBe("slot-token");
+    const token = meta.metadata?.firebaseStorageDownloadTokens;
+    expect(token === undefined || token === null || token === "").toBe(true);
   });
 
   it("refuses a file that says JPEG but is not one", async () => {
@@ -459,7 +460,7 @@ describe("createRequest", () => {
       .file("request_uploads/cust/pending.jpg")
       .save(Buffer.from("<html><script>x</script></html>"), { contentType: "image/jpeg" });
     await expectCode(
-      createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), new Date()),
+      createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), new Date() /* real clock: Storage timeCreated */),
       "invalid-argument",
       "invalid-photo",
     );
@@ -883,6 +884,7 @@ describe("request job", () => {
 
   it("removes upload slots older than a day", async () => {
     await bucket().file("request_uploads/cust/pending.jpg").save(Buffer.alloc(10), { contentType: "image/jpeg" });
+    // Real clock: the Storage emulator stamps timeCreated with real time.
     expect((await runRequestLifecycle(new Date())).slotsCleared).toBe(0);
     expect((await runRequestLifecycle(new Date(Date.now() + 25 * HOUR))).slotsCleared).toBe(1);
   });

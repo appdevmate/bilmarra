@@ -73,7 +73,7 @@ class _RequestList extends ConsumerWidget {
       ),
       AsyncData() => _buildList(context, ref, state),
       AsyncError() => ErrorView(
-        onRetry: () => ref.invalidate(requestBoxProvider(box)),
+        onRetry: () => ref.read(myRequestsProvider(box).notifier).retry(),
       ),
       _ => const LoadingView(),
     };
@@ -224,7 +224,7 @@ class TripRequestsButton extends ConsumerWidget {
         .length;
     final String label = all == null || live == null
         ? l10n.requestTripRequestsAll
-        : all.length >= RequestsRepository.pageSize
+        : live >= RequestsRepository.pageSize
         ? l10n.requestTripRequestsMany
         : l10n.requestTripRequests(live);
     return OutlinedButton.icon(

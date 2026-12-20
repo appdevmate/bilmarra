@@ -917,7 +917,9 @@ export async function runRequestLifecycle(now: Date = new Date(), pageSize = 200
         Number.isFinite(created) &&
         now.getTime() - created > REQUEST_LIMITS.uploadSlotMaxAgeHours * HOUR_MS
       ) {
-        await file.delete({ ignoreNotFound: true });
+        // Only the old version: a new upload at the same moment stays.
+        const gen = Number(file.metadata?.generation ?? Number.NaN);
+        await file.delete({ ignoreNotFound: true, ...(Number.isFinite(gen) ? { ifGenerationMatch: gen } : {}) });
         result.slotsCleared++;
       }
     }
