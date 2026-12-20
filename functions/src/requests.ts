@@ -117,8 +117,11 @@ export function parseProductUrl(value: unknown): string | null {
   } catch {
     throw invalid("productUrl");
   }
-  const host = url.hostname.toLowerCase();
+  // A trailing dot ("wa.me.") is the same host: remove it before the block
+  // list check. An empty label ("shop..com") is refused.
+  const host = url.hostname.toLowerCase().replace(/\.+$/, "");
   const bad =
+    host.split(".").some((label) => label.length === 0) ||
     url.protocol !== "https:" ||
     url.username !== "" ||
     url.password !== "" ||
@@ -361,6 +364,17 @@ async function checkUploadSlot(uid: string, now: Date): Promise<SlotCheck> {
   ) {
     throw new HttpsError("invalid-argument", "invalid-photo");
   }
+  // The content type is set by the client: check the file really starts
+  // like a JPEG (FF D8 FF). Server re-encoding is risk BLM-R-0020.
+  let head: Buffer;
+  try {
+    [head] = (await file.download({ start: 0, end: 2 }));
+  } catch {
+    throw new HttpsError("failed-precondition", "photo-missing");
+  }
+  if (head.length < 3 || head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) {
+    throw new HttpsError("invalid-argument", "invalid-photo");
+  }
   const generation = metadata.generation;
   return {
     generation: typeof generation === "string" || typeof generation === "number" ? String(generation) : "",
@@ -374,16 +388,21 @@ async function copyPhoto(uid: string, requestId: string, slot: SlotCheck): Promi
       ? bucket().file(uploadSlot(uid), { generation: Number(slot.generation) })
       : bucket().file(uploadSlot(uid));
   try {
+    // No download token is carried over: a URL the customer had for the
+    // slot must not open the request photo without the Storage rules.
     await source.copy(bucket().file(requestPhotoPath(requestId)), {
       contentType: "image/jpeg",
+      metadata: { firebaseStorageDownloadTokens: null },
     });
   } catch (error) {
     logger.warn("request photo copy failed", { requestId, error: String(error) });
     return false;
   }
+  // Only the checked version: a newer upload for another request stays.
+  const del = slot.generation.length > 0 ? { ifGenerationMatch: Number(slot.generation) } : {};
   await bucket()
     .file(uploadSlot(uid))
-    .delete({ ignoreNotFound: true })
+    .delete({ ignoreNotFound: true, ...del })
     .catch(() => undefined);
   return true;
 }
@@ -557,10 +576,14 @@ function closeOpenOffer(
   status: "countered" | "expired" | "closed" | "accepted",
 ): void {
   if (typeof data.openOfferId === "string" && data.openOfferId.length > 0) {
-    tx.update(request.collection("offers").doc(data.openOfferId), {
-      status,
-      closedAt: FieldValue.serverTimestamp(),
-    });
+    // merge: a missing offer document (broken data) must not fail the
+    // whole move (decline, cancel, trip close, suspension, deletion). The
+    // app ignores an offer without byRole and feeQar.
+    tx.set(
+      request.collection("offers").doc(data.openOfferId),
+      { status, closedAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
   }
 }
 
@@ -594,8 +617,19 @@ export async function makeOfferHandler(
 
   return db().runTransaction(async (tx) => {
     const ctx = await readAsParty(tx, uid, requestId);
-    const trip = (await tx.get(ctx.tripRef)).data();
+    const otherId = String(ctx.role === "customer" ? ctx.data.travelerId : ctx.data.customerId);
+    const [tripSnap, otherProfile] = await Promise.all([
+      tx.get(ctx.tripRef),
+      tx.get(db().collection("users").doc(otherId)),
+    ]);
+    const trip = tripSnap.data();
     if (!isOpen(ctx.status)) throw new HttpsError("failed-precondition", "not-open");
+    // Same as accept: no new offer to someone suspended or deleted (the
+    // suspension trigger closes the request soon after anyway).
+    const other = otherProfile.data();
+    if (!otherProfile.exists || !other || other.isSuspended === true) {
+      throw new HttpsError("failed-precondition", "other-unavailable");
+    }
     if (ctx.data.openOfferBy === ctx.role) throw new HttpsError("failed-precondition", "own-offer");
     if (ctx.data.openOfferId !== replacesOfferId) throw new HttpsError("aborted", "offer-changed");
     const expiry = toDate(ctx.data.openOfferExpiresAt);
@@ -852,12 +886,16 @@ export async function runRequestLifecycle(now: Date = new Date(), pageSize = 200
           if (!data || !isOpen(data.status)) return false;
           const expiry = toDate(data.openOfferExpiresAt);
           if (!expiry || expiry.getTime() > now.getTime()) return false;
+          // The request expires even when its offer document is missing or
+          // already closed (broken data), so one bad request can never stop
+          // the job: it would otherwise come first in every run.
           const offerId: unknown = data.openOfferId;
           if (typeof offerId === "string" && offerId.length > 0) {
             const offer = await tx.get(doc.ref.collection("offers").doc(offerId));
-            if (offer.get("status") !== "open") return false;
+            if (offer.exists && offer.get("status") === "open") {
+              closeOpenOffer(tx, doc.ref, data, "expired");
+            }
           }
-          closeOpenOffer(tx, doc.ref, data, "expired");
           tx.update(doc.ref, closedFields("expired", "offer_expired"));
           audit(tx, doc.id, String(data.tripId), data.status as RequestStatus, "expired", "system");
           return true;

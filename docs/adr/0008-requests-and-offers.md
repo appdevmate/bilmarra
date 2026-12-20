@@ -55,20 +55,36 @@ day), copies that generation to `request_photos/{requestId}.jpg` and clears
 the slot. Storage rules let only the two parties read it, and only while
 the request still names it. Limits: one slot per user, so two request
 forms open at once share it (the last photo wins); location data is
-removed only in the app (BLM-R-0008, a blocker before real users).
+removed only in the app (BLM-R-0008, a blocker before real users). The
+server checks the first bytes are a JPEG (FF D8 FF) but does not re-encode
+(BLM-R-0020). The copy carries no download token, and the slot is deleted
+only at the checked generation. `item.imagePath` is written before the copy:
+if the function stops in between, the path names a missing file and the app
+shows the "no photo" placeholder.
 
 ### Product link
 `https://` only, at most 500 characters, no user@ part, no IP host, no port
 other than 443, no punycode, no contact details, social / messaging / link
 page / short-link hosts refused. The server never opens it. A block list
 can be bypassed (accepted risk, BLM-R-0019): the app shows only the host
-and asks before opening it in the outside browser.
+and a "Copy link" button. It never opens the link (changed from the plan's
+"ask before opening" during the build: no url_launcher, no intent or deep
+link risk; security review accepted it, 20 Dec 2026). A trailing dot on the
+host ("wa.me.") is removed before the block-list check.
 
 ### Retention on account deletion
 Requests stay for the other party, but the deleted person's name and photo
 become "Deleted user", the free text they wrote (item text, instructions,
 offer notes) and the item photo are removed. Only ids, statuses, fees and
 times remain. Live requests are cancelled first.
+
+### App structure
+`RequestsRepository` holds both the live reads and the six callables;
+`RequestActions` wraps the callables for screens (refreshes trips after a
+move). Splitting reads and actions into two interfaces is left for Phase 6
+if chat makes the interface grow. Lists grow their live query limit in
+pages of 20 ("Load more"), so a changed or new request never shows twice or
+drops out of the list.
 
 ### Phase 7
 The order will be created from an agreed request with order id = request

@@ -114,6 +114,8 @@ describe("request photos (Phase 5)", () => {
       });
       await uploadBytes(ref(ctx.storage(), "request_photos/r1.jpg"), small, jpeg);
       await uploadBytes(ref(ctx.storage(), "request_photos/r2.jpg"), small, jpeg);
+      // A photo whose request document does not exist (any more).
+      await uploadBytes(ref(ctx.storage(), "request_photos/gone.jpg"), small, jpeg);
     });
   });
 
@@ -158,6 +160,11 @@ describe("request photos (Phase 5)", () => {
 
   it("a photo the request no longer names cannot be read (removed on deletion)", async () => {
     await assertFails(getBytes(ref(storage("alice"), "request_photos/r2.jpg")));
+  });
+
+  it("a photo without a request document cannot be read by anyone", async () => {
+    await assertFails(getBytes(ref(storage("alice"), "request_photos/gone.jpg")));
+    await assertFails(getBytes(ref(storage("bob"), "request_photos/gone.jpg")));
   });
 
   it("nobody writes request photos from the app", async () => {

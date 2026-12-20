@@ -32,6 +32,7 @@ import {
 import { cancelTripHandler, publishTripHandler, updateTripHandler } from "../src/trips";
 
 const HOUR = 3600_000;
+const JPEG = (size = 2048): Buffer => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size - 4)]);
 const NOW = new Date("2027-01-10T09:00:00Z");
 
 function call(uid: string | null, data: unknown = {}): CallableRequest<unknown> {
@@ -214,6 +215,23 @@ describe("request input (D1 limits)", () => {
     expect(() => parseRequestInput(reqInput("t1", overrides))).toThrow(message);
   });
 
+  it("accepts the other edges", () => {
+    expect(() =>
+      parseRequestInput(
+        reqInput("t1", {
+          itemName: "x".repeat(60),
+          quantity: 1,
+          estimatedPriceQar: 1,
+          maxBudgetQar: 1,
+          suggestedFeeQar: 1000,
+          instructions: "x".repeat(300),
+        }),
+      ),
+    ).not.toThrow();
+    expect(() => parseRequestInput(reqInput("t1", { itemName: "x".repeat(61) }))).toThrow("invalid-itemName");
+    expect(() => parseRequestInput(reqInput("t1", { instructions: "x".repeat(301) }))).toThrow("invalid-instructions");
+  });
+
   it("accepts the edges", () => {
     expect(() =>
       parseRequestInput(
@@ -268,6 +286,9 @@ describe("product link rules", () => {
     ["too long", `https://shop.example.com/${"x".repeat(500)}`],
     ["space", "https://shop.example.com/a b"],
     ["no dot", "https://localhost/x"],
+    ["trailing dot WhatsApp", "https://wa.me./97455512345"],
+    ["trailing dot upper case", "https://WWW.INSTAGRAM.COM./someone"],
+    ["empty label", "https://shop..com/x"],
     ["not text", 42],
   ])("refuses %s", (_name, url) => {
     expect(() => parseProductUrl(url)).toThrow("invalid-productUrl");
@@ -405,15 +426,21 @@ describe("createRequest", () => {
     await expectCode(createRequestHandler(call("cust", reqInput(tripId)), NOW), "failed-precondition", "international-disabled");
   });
 
-  it("is rate limited (20 a day)", async () => {
+  it("is rate limited (20 a day): number 20 is allowed, 21 is not", async () => {
     const tripId = await publish();
+    await db().doc("rate_limits/cust").set({ createRequest: { count: 19, startedAt: Timestamp.fromDate(NOW) } });
+    await ask("cust", tripId);
+    await cancelRequestHandler(call("cust", { requestId: (await db().collection("trip_requests").get()).docs[0].id }), NOW);
     await db().doc("rate_limits/cust").set({ createRequest: { count: 20, startedAt: Timestamp.fromDate(NOW) } });
     await expectCode(createRequestHandler(call("cust", reqInput(tripId)), NOW), "resource-exhausted", "rate-limited");
   });
 
   it("copies a checked photo from the upload slot to the request path", async () => {
     const tripId = await publish();
-    await bucket().file("request_uploads/cust/pending.jpg").save(Buffer.alloc(2048), { contentType: "image/jpeg" });
+    await bucket()
+      .file("request_uploads/cust/pending.jpg")
+      .save(JPEG(), { contentType: "image/jpeg", metadata: { metadata: { firebaseStorageDownloadTokens: "slot-token" } } });
+    // Real clock: the Storage emulator stamps timeCreated with real time.
     const now = new Date();
     const { requestId } = await createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), now);
     expect((await req(requestId)).item.imagePath).toBe(`request_photos/${requestId}.jpg`);
@@ -421,10 +448,26 @@ describe("createRequest", () => {
     expect(copied).toBe(true);
     const [slotLeft] = await bucket().file("request_uploads/cust/pending.jpg").exists();
     expect(slotLeft).toBe(false);
+    // The slot's download token is not carried over (no way around the rules).
+    const [meta] = await bucket().file(`request_photos/${requestId}.jpg`).getMetadata();
+    expect(meta.metadata?.firebaseStorageDownloadTokens ?? null).not.toBe("slot-token");
+  });
+
+  it("refuses a file that says JPEG but is not one", async () => {
+    const tripId = await publish();
+    await bucket()
+      .file("request_uploads/cust/pending.jpg")
+      .save(Buffer.from("<html><script>x</script></html>"), { contentType: "image/jpeg" });
+    await expectCode(
+      createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), new Date()),
+      "invalid-argument",
+      "invalid-photo",
+    );
   });
 
   it("refuses a missing photo, a wrong type, a too-big file and an old upload", async () => {
     const tripId = await publish();
+    // Real clock: the Storage emulator stamps timeCreated with real time.
     const now = new Date();
     await expectCode(
       createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), now),
@@ -434,9 +477,9 @@ describe("createRequest", () => {
     const slot = bucket().file("request_uploads/cust/pending.jpg");
     await slot.save(Buffer.alloc(100), { contentType: "image/png" });
     await expectCode(createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), now), "invalid-argument", "invalid-photo");
-    await slot.save(Buffer.alloc(REQUEST_LIMITS.photoMaxBytes + 1), { contentType: "image/jpeg" });
+    await slot.save(JPEG(REQUEST_LIMITS.photoMaxBytes + 1), { contentType: "image/jpeg" });
     await expectCode(createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), now), "invalid-argument", "invalid-photo");
-    await slot.save(Buffer.alloc(100), { contentType: "image/jpeg" });
+    await slot.save(JPEG(100), { contentType: "image/jpeg" });
     await expectCode(
       createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), new Date(now.getTime() + 25 * HOUR)),
       "invalid-argument",
@@ -568,6 +611,27 @@ describe("negotiation (D2: making an offer approves it)", () => {
     const id = await ask("cust", tripId);
     await db().doc("users/cust").update({ isSuspended: true });
     await expectCode(accept("trav", id), "failed-precondition", "other-unavailable");
+    await expectCode(counter("trav", id, 15), "failed-precondition", "other-unavailable");
+    await db().doc("users/cust").delete();
+    await expectCode(accept("trav", id), "failed-precondition", "other-unavailable");
+    await expectCode(counter("trav", id, 15), "failed-precondition", "other-unavailable");
+  });
+
+  it("accept is refused when the trip closed before the trip sync ran", async () => {
+    for (const status of ["cancelled", "expired", "completed"]) {
+      await clearAll();
+      for (const [uid, phone] of [["trav", "+97455500001"], ["cust", "+97455500002"]]) {
+        await adminAuth().createUser({ uid, phoneNumber: phone });
+        await db().doc(`users/${uid}`).set(profile);
+      }
+      await db().doc("places/villaggio").set({ name: { ar: "ف", en: "V" }, category: "malls", areaId: "al_rayyan",
+        areaName: { ar: "ر", en: "R" }, point: new GeoPoint(25.26, 51.44) });
+      const tripId = await publish();
+      const id = await ask("cust", tripId);
+      await db().doc(`trips/${tripId}`).update({ status });
+      await expectCode(accept("trav", id), "failed-precondition", "trip-closed");
+      expect(await accepted(tripId)).toBe(0);
+    }
   });
 
   it.each(["status", "agreedFeeQar", "byUid"])("action input refuses the extra key %s", async (key) => {
@@ -619,6 +683,78 @@ describe("decline, cancel, seen", () => {
       agreedFeeQar: 10,
     });
     expect(await accepted(tripId)).toBe(0);
+  });
+
+  it.each(["quote_accepted", "rejected", "expired"])("no offer, accept or decline on a %s request", async (status) => {
+    const tripId = await publish();
+    const id = await ask("cust", tripId);
+    const { openOfferId } = await req(id);
+    if (status === "quote_accepted") await accept("trav", id);
+    if (status === "rejected") await declineRequestHandler(call("trav", { requestId: id }), NOW);
+    if (status === "expired") await runRequestLifecycle(new Date(NOW.getTime() + 25 * HOUR));
+    expect((await req(id)).status).toBe(status);
+    await expectCode(
+      makeOfferHandler(call("cust", { requestId: id, feeQar: 20, replacesOfferId: openOfferId }), NOW),
+      "failed-precondition",
+      "not-open",
+    );
+    if (status !== "quote_accepted") {
+      await expectCode(
+        acceptOfferHandler(call("trav", { requestId: id, offerId: openOfferId, feeQar: 10 }), NOW),
+        "failed-precondition",
+        "not-open",
+      );
+    }
+    if (status === "rejected") {
+      // A repeated decline does nothing the second time.
+      await expect(declineRequestHandler(call("trav", { requestId: id }), NOW)).resolves.toEqual({ status: "rejected" });
+    } else {
+      await expectCode(declineRequestHandler(call("trav", { requestId: id }), NOW), "failed-precondition", "not-open");
+    }
+  });
+
+  it("every move is written to the audit log, without item text", async () => {
+    const tripId = await publish();
+    const a = await ask("cust", tripId);
+    await counter("trav", a, 15);
+    await accept("cust", a);
+    await cancelRequestHandler(call("trav", { requestId: a }), NOW);
+    const b = await ask("cust2", tripId);
+    await declineRequestHandler(call("trav", { requestId: b }), NOW);
+    const c = await ask("cust3", tripId);
+    await runRequestLifecycle(new Date(NOW.getTime() + 25 * HOUR));
+    const snap = await db().collection("audit_log").where("type", "==", "request_status").get();
+    const moves = snap.docs
+      .map((d) => d.data())
+      .map((e) => `${String(e.requestId)}:${String(e.from)}>${String(e.to)}:${String(e.actor)}`)
+      .sort();
+    expect(moves).toEqual(
+      [
+        `${a}:null>submitted:customer`,
+        `${a}:submitted>negotiating:traveler`,
+        `${a}:negotiating>quote_accepted:customer`,
+        `${a}:quote_accepted>cancelled:traveler`,
+        `${b}:null>submitted:customer`,
+        `${b}:submitted>rejected:traveler`,
+        `${c}:null>submitted:customer`,
+        `${c}:submitted>expired:system`,
+      ].sort(),
+    );
+    const agreed = snap.docs.map((d) => d.data()).find((e) => e.to === "quote_accepted");
+    expect(agreed?.feeQar).toBe(15);
+    expect(JSON.stringify(snap.docs.map((d) => d.data()))).not.toMatch(/Starbucks|latte|sugar/);
+  });
+
+  it("decline and cancel still work when the open offer document is missing", async () => {
+    const tripId = await publish();
+    const a = await ask("cust", tripId);
+    await db().doc(`trip_requests/${a}/offers/${String((await req(a)).openOfferId)}`).delete();
+    await declineRequestHandler(call("trav", { requestId: a }), NOW);
+    expect((await req(a)).status).toBe("rejected");
+    const b = await ask("cust2", tripId);
+    await db().doc(`trip_requests/${b}/offers/${String((await req(b)).openOfferId)}`).delete();
+    await cancelRequestHandler(call("cust2", { requestId: b }), NOW);
+    expect((await req(b)).status).toBe("cancelled");
   });
 
   it("final states have no way back", async () => {
@@ -714,6 +850,35 @@ describe("request job", () => {
       expect(r.status).toBe("expired");
       expect(list.map((o) => o.status)).toEqual(["expired"]);
     }
+  });
+
+  it("the job and an accept at the same moment end in one consistent state", async () => {
+    const tripId = await publish();
+    const id = await ask("cust", tripId);
+    const at = new Date(NOW.getTime() + 24 * HOUR - 1);
+    await Promise.allSettled([accept("trav", id, at), runRequestLifecycle(new Date(NOW.getTime() + 24 * HOUR))]);
+    const r = await req(id);
+    const list = await offers(id);
+    if (r.status === "quote_accepted") {
+      expect(await accepted(tripId)).toBe(1);
+      expect(list.map((o) => o.status)).toEqual(["accepted"]);
+    } else {
+      expect(r.status).toBe("expired");
+      expect(await accepted(tripId)).toBe(0);
+      expect(list.map((o) => o.status)).toEqual(["expired"]);
+    }
+  });
+
+  it("a request with a missing or closed offer document still expires and never stops the job", async () => {
+    const tripId = await publish();
+    const broken = await ask("cust", tripId);
+    await db().doc(`trip_requests/${broken}/offers/${String((await req(broken)).openOfferId)}`).delete();
+    const ok = await ask("cust2", tripId);
+    // Page size 1: the broken request comes first and must not block the next.
+    const result = await runRequestLifecycle(new Date(NOW.getTime() + 25 * HOUR), 1);
+    expect(result.expired).toBe(2);
+    expect((await req(broken)).status).toBe("expired");
+    expect((await req(ok)).status).toBe("expired");
   });
 
   it("removes upload slots older than a day", async () => {

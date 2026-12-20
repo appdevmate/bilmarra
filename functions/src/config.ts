@@ -162,7 +162,7 @@ export const INTERNATIONAL_TRIPS_ENABLED = false;
 /**
  * Request form and negotiation limits. Owner decision D1 (Phase 5, 20 Dec
  * 2026), a business rule. Keep in sync with RequestLimits in
- * lib/features/requests/domain/request_validator.dart.
+ * lib/features/requests/domain/request_form.dart (RequestLimits).
  */
 export const REQUEST_LIMITS = {
   itemNameMin: 2,
@@ -220,7 +220,7 @@ export type DeclineReason = (typeof DECLINE_REASONS)[number];
 /**
  * Product link hosts that are refused (social, messaging, link pages, short
  * links): they are used to pass contact details. A block list can be
- * bypassed; the app shows only the host and asks before opening (ADR 0008).
+ * bypassed; the app shows only the host and can copy the link; it never opens it (ADR 0008).
  */
 export const BLOCKED_LINK_HOSTS = [
   "wa.me",
