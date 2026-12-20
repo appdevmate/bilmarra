@@ -505,3 +505,85 @@ describe("reports (only through reportContent)", () => {
     await assertFails(getDocs(query(collection(db("alice"), "reports"), where("reporterId", "==", "alice"))));
   });
 });
+
+describe("trip_requests and offers (the two parties only, Phase 5)", () => {
+  const requestDoc = {
+    tripId: "t1",
+    customerId: "alice",
+    travelerId: "bob",
+    participantIds: ["alice", "bob"],
+    status: "submitted",
+    agreedFeeQar: null,
+    updatedAt: new Date("2027-01-10T09:00:00Z"),
+  };
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      await setDoc(doc(admin, "users/carol"), { ...publicProfile, displayName: "Carol" });
+      await setDoc(doc(admin, "trip_requests/r1"), requestDoc);
+      await setDoc(doc(admin, "trip_requests/r1/offers/o1"), { byUid: "alice", byRole: "customer", feeQar: 10, status: "open" });
+      await setDoc(doc(admin, "trip_requests/r2"), { ...requestDoc, customerId: "carol", participantIds: ["carol", "bob"] });
+    });
+  });
+
+  it("the customer and the traveler can read the request and its offers", async () => {
+    await assertSucceeds(getDoc(doc(db("alice"), "trip_requests/r1")));
+    await assertSucceeds(getDoc(doc(db("bob"), "trip_requests/r1")));
+    await assertSucceeds(getDocs(query(collection(db("alice"), "trip_requests/r1/offers"), limit(20))));
+    await assertSucceeds(getDoc(doc(db("bob"), "trip_requests/r1/offers/o1")));
+  });
+
+  it("anyone else, and guests, cannot read them", async () => {
+    await assertFails(getDoc(doc(db("carol"), "trip_requests/r1")));
+    await assertFails(getDoc(doc(db(), "trip_requests/r1")));
+    await assertFails(getDoc(doc(db("carol"), "trip_requests/r1/offers/o1")));
+    await assertFails(getDocs(query(collection(db("carol"), "trip_requests/r1/offers"), limit(20))));
+  });
+
+  it("Sent list: filtered on customerId, at most 20", async () => {
+    const sent = (uid: string, n: number): ReturnType<typeof query> =>
+      query(collection(db(uid), "trip_requests"), where("customerId", "==", uid), orderBy("updatedAt", "desc"), limit(n));
+    await assertSucceeds(getDocs(sent("alice", 20)));
+    await assertFails(getDocs(sent("alice", 21)));
+  });
+
+  it("Received list and one trip's list: filtered on travelerId", async () => {
+    await assertSucceeds(
+      getDocs(query(collection(db("bob"), "trip_requests"), where("travelerId", "==", "bob"), orderBy("updatedAt", "desc"), limit(20))),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(db("bob"), "trip_requests"),
+          where("travelerId", "==", "bob"),
+          where("tripId", "==", "t1"),
+          orderBy("updatedAt", "desc"),
+          limit(20),
+        ),
+      ),
+    );
+  });
+
+  it("a list that is not filtered on the caller is refused", async () => {
+    await assertFails(getDocs(query(collection(db("alice"), "trip_requests"), limit(20))));
+    await assertFails(getDocs(query(collection(db("alice"), "trip_requests"), where("tripId", "==", "t1"), limit(20))));
+    await assertFails(getDocs(query(collection(db("carol"), "trip_requests"), where("customerId", "==", "alice"), limit(20))));
+  });
+
+  it("nobody writes requests or offers from the app (status, agreed fee, offers)", async () => {
+    await assertFails(setDoc(doc(db("alice"), "trip_requests/new"), { ...requestDoc }));
+    await assertFails(updateDoc(doc(db("alice"), "trip_requests/r1"), { agreedFeeQar: 10 }));
+    await assertFails(updateDoc(doc(db("bob"), "trip_requests/r1"), { status: "quote_accepted" }));
+    await assertFails(deleteDoc(doc(db("alice"), "trip_requests/r1")));
+    await assertFails(setDoc(doc(db("bob"), "trip_requests/r1/offers/o2"), { byUid: "bob", feeQar: 15, status: "open" }));
+    await assertFails(updateDoc(doc(db("bob"), "trip_requests/r1/offers/o1"), { status: "accepted" }));
+  });
+
+  it("the trip's accepted count cannot be written by the app", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "trips/t1"), { travelerId: "bob", status: "published", acceptedRequests: 0 });
+    });
+    await assertFails(updateDoc(doc(db("bob"), "trips/t1"), { acceptedRequests: 1 }));
+  });
+});

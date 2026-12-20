@@ -15,6 +15,17 @@ import { REGION, isEmulator } from "./config";
 import { reportContentHandler, setFavoriteHandler } from "./discovery";
 import { createProfileHandler, refreshVerificationHandler } from "./profile";
 import {
+  acceptOfferHandler,
+  cancelRequestHandler,
+  createRequestHandler,
+  declineRequestHandler,
+  makeOfferHandler,
+  markRequestSeenHandler,
+  runRequestLifecycle,
+  syncTripRequests,
+  syncUserRequests,
+} from "./requests";
+import {
   cancelTripHandler,
   completeTripHandler,
   publishTripHandler,
@@ -42,6 +53,14 @@ export const updateTrip = onCall(callableOptions, (request) => updateTripHandler
 export const cancelTrip = onCall(callableOptions, (request) => cancelTripHandler(request));
 export const completeTrip = onCall(callableOptions, (request) => completeTripHandler(request));
 
+// Phase 5: item requests and fee agreement (docs/adr/0008).
+export const createRequest = onCall(callableOptions, (request) => createRequestHandler(request));
+export const makeOffer = onCall(callableOptions, (request) => makeOfferHandler(request));
+export const acceptOffer = onCall(callableOptions, (request) => acceptOfferHandler(request));
+export const declineRequest = onCall(callableOptions, (request) => declineRequestHandler(request));
+export const cancelRequest = onCall(callableOptions, (request) => cancelRequestHandler(request));
+export const markRequestSeen = onCall(callableOptions, (request) => markRequestSeenHandler(request));
+
 /**
  * Scheduled trip job. On a real project this uses Cloud Scheduler (needs
  * the Blaze plan). The emulator does not run schedules by itself: use
@@ -51,21 +70,28 @@ export const tripLifecycle = onSchedule(
   { schedule: "every 15 minutes", timeZone: "Asia/Qatar" },
   async () => {
     await runTripLifecycle();
+    await runRequestLifecycle();
   },
 );
 
-/** The only writer of trips_public (guest copy, decision D3). */
+/**
+ * The only writer of trips_public (guest copy, decision D3). Also closes
+ * the trip's requests when it ends or becomes full (Phase 5).
+ */
 export const onTripWritten = onDocumentWritten("trips/{tripId}", async (event) => {
   // Read the trip again (in a transaction) instead of using the event's
   // copy: triggers can arrive late or out of order.
   await syncPublicTrip(event.params.tripId);
+  await syncTripRequests(event.params.tripId);
 });
 
-/** Keeps the traveler summary on trips fresh; cancels trips on suspension. */
+/**
+ * Keeps the person summaries on trips and requests fresh; cancels trips and
+ * requests on suspension.
+ */
 export const onUserProfileWritten = onDocumentWritten("users/{uid}", async (event) => {
-  await syncTravelerTrips(
-    event.params.uid,
-    event.data?.before?.data(),
-    event.data?.after?.data(),
-  );
+  const before = event.data?.before?.data();
+  const after = event.data?.after?.data();
+  await syncTravelerTrips(event.params.uid, before, after);
+  await syncUserRequests(event.params.uid, before, after);
 });

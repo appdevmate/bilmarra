@@ -70,6 +70,13 @@ export const RATE_LIMITS = {
   updateTrip: { max: 30, windowSeconds: 86400 },
   cancelTrip: { max: 20, windowSeconds: 86400 },
   completeTrip: { max: 20, windowSeconds: 86400 },
+  // Phase 5 (plan v2, owner approved 20 Dec 2026): requests and offers.
+  createRequest: { max: 20, windowSeconds: 86400 },
+  makeOffer: { max: 60, windowSeconds: 86400 },
+  acceptOffer: { max: 40, windowSeconds: 86400 },
+  declineRequest: { max: 40, windowSeconds: 86400 },
+  cancelRequest: { max: 40, windowSeconds: 86400 },
+  markRequestSeen: { max: 200, windowSeconds: 86400 },
 } as const;
 export type RateLimitedAction = keyof typeof RATE_LIMITS;
 
@@ -151,3 +158,108 @@ export const TRIP_LIMITS = {
 
 /** International trips: off until legal review (SPEC 20). */
 export const INTERNATIONAL_TRIPS_ENABLED = false;
+
+/**
+ * Request form and negotiation limits. Owner decision D1 (Phase 5, 20 Dec
+ * 2026), a business rule. Keep in sync with RequestLimits in
+ * lib/features/requests/domain/request_validator.dart.
+ */
+export const REQUEST_LIMITS = {
+  itemNameMin: 2,
+  itemNameMax: 60,
+  descriptionMax: 300,
+  brandMax: 40,
+  instructionsMax: 300,
+  quantityMin: 1,
+  quantityMax: 20,
+  priceMinQar: 1,
+  /** Higher values are "high-value goods", a restricted category (SPEC 21). */
+  priceMaxQar: 1000,
+  feeMinQar: 0,
+  feeMaxQar: 1000,
+  offerNoteMax: 150,
+  maxOffersPerRequest: 10,
+  offerLifetimeHours: 24,
+  maxOpenPerCustomer: 10,
+  maxOpenPerCustomerPerTrip: 1,
+  maxWaitingPerTrip: 20,
+  urlMax: 500,
+  photoMaxBytes: 5 * 1024 * 1024,
+  /** Upload slots older than this are cleared by the scheduled job. */
+  uploadSlotMaxAgeHours: 24,
+} as const;
+
+/** Request statuses (SPEC 13 steps 1-4 plus Rejected, Cancelled, Expired). */
+export const REQUEST_STATUSES = [
+  "submitted",
+  "reviewing",
+  "negotiating",
+  "quote_accepted",
+  "rejected",
+  "cancelled",
+  "expired",
+] as const;
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+/** Still being negotiated: an offer can be made, accepted or declined. */
+export const OPEN_REQUEST_STATUSES = ["submitted", "reviewing", "negotiating"] as const;
+
+/** Open or agreed: closed by suspension, trip cancellation, deletion. */
+export const LIVE_REQUEST_STATUSES = [...OPEN_REQUEST_STATUSES, "quote_accepted"] as const;
+
+/** Why a traveler declines (optional). */
+export const DECLINE_REASONS = [
+  "not_available",
+  "item_not_found",
+  "too_far",
+  "fee_too_low",
+  "other",
+] as const;
+export type DeclineReason = (typeof DECLINE_REASONS)[number];
+
+/**
+ * Product link hosts that are refused (social, messaging, link pages, short
+ * links): they are used to pass contact details. A block list can be
+ * bypassed; the app shows only the host and asks before opening (ADR 0008).
+ */
+export const BLOCKED_LINK_HOSTS = [
+  "wa.me",
+  "whatsapp.com",
+  "t.me",
+  "telegram.me",
+  "telegram.org",
+  "instagram.com",
+  "instagr.am",
+  "snapchat.com",
+  "tiktok.com",
+  "facebook.com",
+  "fb.com",
+  "fb.me",
+  "m.me",
+  "messenger.com",
+  "x.com",
+  "twitter.com",
+  "linkedin.com",
+  "linktr.ee",
+  "linkin.bio",
+  "beacons.ai",
+  "bit.ly",
+  "tinyurl.com",
+  "t.co",
+  "goo.gl",
+  "ow.ly",
+  "is.gd",
+  "buff.ly",
+  "rebrand.ly",
+  "cutt.ly",
+  "shorturl.at",
+  "rb.gy",
+  "tiny.cc",
+  "discord.gg",
+  "discord.com",
+  "signal.me",
+  "signal.group",
+  "viber.com",
+  "imo.im",
+  "botim.me",
+] as const;

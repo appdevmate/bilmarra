@@ -1,6 +1,7 @@
-// Runs the scheduled trip job once on the LOCAL EMULATOR (never a real
+// Runs the scheduled trip and request job once on the LOCAL EMULATOR (never a real
 // project). The Functions emulator does not run schedules by itself.
 // Usage (emulators running): npm --prefix functions run tick
+import { runRequestLifecycle } from "../lib/requests.js";
 import { runTripLifecycle } from "../lib/trips.js";
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) {
@@ -15,3 +16,5 @@ process.env.GCLOUD_PROJECT = projectId;
 
 const result = await runTripLifecycle(new Date());
 console.log(`Trip job: ${result.activated} started, ${result.expired} expired (${projectId}, emulator)`);
+const requests = await runRequestLifecycle(new Date());
+console.log(`Request job: ${requests.expired} expired, ${requests.slotsCleared} old uploads removed`);

@@ -612,9 +612,10 @@ export async function syncTravelerTrips(
 
 /**
  * Removes a deleted user's trips (and their guest copies) and the other
- * users' favorites that point to the user, in pages (BLM-T-0041). Phase 4
- * has no requests yet, so the trips can be deleted outright: no name or
- * photo of the deleted person stays behind.
+ * users' favorites that point to the user, in pages (BLM-T-0041). The
+ * requests on these trips were already cancelled and scrubbed by
+ * deleteRequestData (Phase 5), so the trips can be deleted outright: no
+ * name or photo of the deleted person stays behind.
  */
 export async function deleteTravelerData(uid: string, pageSize = 300): Promise<void> {
   const firestore = db();

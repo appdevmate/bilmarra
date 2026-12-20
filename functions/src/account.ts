@@ -6,6 +6,7 @@ import { requireUid } from "./auth_guard";
 import { RECENT_SIGN_IN_SECONDS } from "./config";
 import { adminAuth, bucket, db } from "./firebase";
 import { enforceRateLimit } from "./rate_limit";
+import { deleteRequestData } from "./requests";
 import { deleteTravelerData } from "./trips";
 
 function isCode(error: unknown, code: string): boolean {
@@ -14,7 +15,8 @@ function isCode(error: unknown, code: string): boolean {
 
 /**
  * deleteMyAccount: removes everything Phases 2-4 store about the caller
- * (profile, private data, saved locations, favorites, photo, trips) and
+ * (profile, private data, saved locations, favorites, photo, trips; the
+ * user's name, text and photos on requests) and
  * other users' favorites that point to the caller. Reports the
  * user filed stay for moderation (they hold only the reporter's uid).
  * Data goes first and the Auth user last, so a failed run can be retried.
@@ -57,6 +59,9 @@ export async function deleteMyAccountHandler(
   // Phase 4: the user's trips (and guest copies), then other users'
   // favorites of this user, in pages. After the profile is gone, so a
   // publishTrip running at the same time fails its profile check.
+  // Phase 5: requests first (cancel, give places back, scrub the user's
+  // name, text and photo), then the trips themselves.
+  await deleteRequestData(uid);
   await deleteTravelerData(uid);
 
   await bucket().deleteFiles({ prefix: `users/${uid}/` });

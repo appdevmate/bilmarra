@@ -9,8 +9,8 @@
 | BLM-R-0005 | Users arrange payment outside the app | Fraud, disputes | Product / legal | Safety tips in app, ToS wording, report/block, reviews | Open |
 | BLM-R-0006 | Company agents and skills are on Sami's PC, not in cloud sessions | Reviews use repo stand-in agents | Orchestrator | Sync .claude/agents with company versions | Open |
 | BLM-R-0007 | Real Google / Apple sign-in and real SMS untested until a real Firebase project exists | Sign-in bugs found late | mobile-integrations-specialist | Emulator tests now; real-device test right after the owner approves a project | Open |
-| BLM-R-0008 | Photo EXIF removal happens only in the app; a modified client could upload a photo with location data | Privacy | firebase-backend-engineer | Server-side re-encode (Storage trigger) before real users | Open |
-| BLM-R-0009 | Contact-detail filter in names and bios is soft (can be bypassed with words) | Users share contacts publicly | mobile-security-specialist | Report button and moderation (Phase 9) | Open |
+| BLM-R-0008 | Photo EXIF removal happens only in the app; a modified client could upload a photo with location data (profile photos, and request photos seen by strangers from Phase 5) | Privacy | firebase-backend-engineer | Server-side re-encode (Storage trigger) before real users: a release blocker | Open (blocker) |
+| BLM-R-0009 | Contact-detail filter in names, bios, trip notes and request text (item, description, brand, instructions, offer notes) is soft (can be bypassed with words) | Users share contacts publicly | mobile-security-specialist | Report button and moderation (Phase 9) | Open |
 
 | BLM-R-0010 | travelerSummary copied onto trips can go stale (name, photo) or stay visible after deletion/suspension | Wrong or removed person shown | firebase-backend-engineer | Phase 4: onUserProfileWritten refreshes summaries, cancels trips on suspension; deletion removes trips | Closed (Phase 4) |
 | BLM-R-0011 | Guests can read exact trip times of a named traveler (when they are away) | Privacy / safety | mobile-security-specialist | Phase 4: guests read only trips_public with rounded times, no notes | Closed (Phase 4) |
@@ -21,3 +21,4 @@
 | BLM-R-0016 | iOS: phone preferences (trip draft, searches) go into iCloud/device backup | Privacy (own account only) | ios-native-developer | Store in a file excluded from backup, later phase | Open |
 | BLM-R-0017 | Profile edits rewrite up to 5 trips and their guest copies each time | Cost | firebase-backend-engineer | Writes only when public fields change; watch costs after launch | Open |
 | BLM-R-0018 | audit_log keeps only the actor type, not the user id | Phase 9 abuse checks cannot trace who did what | mobile-security-specialist | Add actor uid (admin-only) before Phase 9 | Open |
+| BLM-R-0019 | Product link block list can be bypassed (new or unknown domains) | Contact details passed through links | mobile-security-specialist | App shows only the host and asks before opening; report button; moderation (Phase 9) | Open (accepted for Phase 5) |

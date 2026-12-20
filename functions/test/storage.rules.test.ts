@@ -94,3 +94,75 @@ describe("profile photo (users/{uid}/avatar.jpg)", () => {
     await assertSucceeds(deleteObject(ref(storage("alice"), "users/alice/avatar.jpg")));
   });
 });
+
+describe("request photos (Phase 5)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/carol"), { displayName: "Carol", isSuspended: false });
+      await setDoc(doc(db, "trip_requests/r1"), {
+        customerId: "alice",
+        travelerId: "bob",
+        participantIds: ["alice", "bob"],
+        item: { imagePath: "request_photos/r1.jpg" },
+      });
+      await setDoc(doc(db, "trip_requests/r2"), {
+        customerId: "alice",
+        travelerId: "bob",
+        participantIds: ["alice", "bob"],
+        item: { imagePath: null },
+      });
+      await uploadBytes(ref(ctx.storage(), "request_photos/r1.jpg"), small, jpeg);
+      await uploadBytes(ref(ctx.storage(), "request_photos/r2.jpg"), small, jpeg);
+    });
+  });
+
+  it("the owner can fill their own upload slot with a small JPEG", async () => {
+    await assertSucceeds(uploadBytes(ref(storage("alice"), "request_uploads/alice/pending.jpg"), small, jpeg));
+    await assertSucceeds(getBytes(ref(storage("alice"), "request_uploads/alice/pending.jpg")));
+    await assertSucceeds(deleteObject(ref(storage("alice"), "request_uploads/alice/pending.jpg")));
+  });
+
+  it("accepts exactly 5 MB and refuses more", async () => {
+    await assertSucceeds(
+      uploadBytes(ref(storage("alice"), "request_uploads/alice/pending.jpg"), new Uint8Array(5 * 1024 * 1024), jpeg),
+    );
+    await assertFails(
+      uploadBytes(ref(storage("alice"), "request_uploads/alice/pending.jpg"), new Uint8Array(5 * 1024 * 1024 + 1), jpeg),
+    );
+  });
+
+  it("refuses other types, other names, other users and suspended users", async () => {
+    await assertFails(
+      uploadBytes(ref(storage("alice"), "request_uploads/alice/pending.jpg"), small, { contentType: "image/png" }),
+    );
+    await assertFails(uploadBytes(ref(storage("alice"), "request_uploads/alice/second.jpg"), small, jpeg));
+    await assertFails(uploadBytes(ref(storage("bob"), "request_uploads/alice/pending.jpg"), small, jpeg));
+    await assertFails(uploadBytes(ref(storage("dana"), "request_uploads/dana/pending.jpg"), small, jpeg));
+    await assertFails(uploadBytes(ref(storage(), "request_uploads/x/pending.jpg"), small, jpeg));
+  });
+
+  it("nobody else can read another user's upload slot", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), "request_uploads/alice/pending.jpg"), small, jpeg);
+    });
+    await assertFails(getBytes(ref(storage("bob"), "request_uploads/alice/pending.jpg")));
+  });
+
+  it("only the customer and the traveler of the request can see its photo", async () => {
+    await assertSucceeds(getBytes(ref(storage("alice"), "request_photos/r1.jpg")));
+    await assertSucceeds(getBytes(ref(storage("bob"), "request_photos/r1.jpg")));
+    await assertFails(getBytes(ref(storage("carol"), "request_photos/r1.jpg")));
+    await assertFails(getBytes(ref(storage(), "request_photos/r1.jpg")));
+  });
+
+  it("a photo the request no longer names cannot be read (removed on deletion)", async () => {
+    await assertFails(getBytes(ref(storage("alice"), "request_photos/r2.jpg")));
+  });
+
+  it("nobody writes request photos from the app", async () => {
+    await assertFails(uploadBytes(ref(storage("alice"), "request_photos/r1.jpg"), small, jpeg));
+    await assertFails(uploadBytes(ref(storage("alice"), "request_photos/new.jpg"), small, jpeg));
+    await assertFails(deleteObject(ref(storage("alice"), "request_photos/r1.jpg")));
+  });
+});

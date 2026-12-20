@@ -2,7 +2,8 @@ rules_version = '2';
 
 // Bilmarra Firestore security rules (Phase 2: users, user_private,
 // saved_locations, app_settings; Phase 3: trips, places, favorites;
-// Phase 4: trips_public, owner read of own trips).
+// Phase 4: trips_public, owner read of own trips; Phase 5: trip_requests
+// and their offers, read by the two parties only).
 // Everything not listed is denied (reports, favorite_counts, rate_limits).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.
@@ -136,6 +137,31 @@ service cloud.firestore {
       allow get: if visibleTrip(resource.data);
       allow list: if request.query.limit <= 20 && visibleTrip(resource.data);
       allow write: if false;
+    }
+
+    // ---------- trip_requests: the two parties only (Phase 5) ----------
+    // Written only by Cloud Functions (createRequest, makeOffer, ...). The
+    // read rule names customerId and travelerId (not participantIds), so the
+    // app's list queries filtered on either field can be proven safe. Lists
+    // ask for at most 20 documents.
+    match /trip_requests/{requestId} {
+      function isParty(data) {
+        return signedIn()
+          && (data.customerId == request.auth.uid || data.travelerId == request.auth.uid);
+      }
+      allow get: if isParty(resource.data);
+      allow list: if request.query.limit <= 20 && isParty(resource.data);
+      allow write: if false;
+
+      // Offer history: read by the same two people, never written by clients.
+      match /offers/{offerId} {
+        function parent() {
+          return get(/databases/$(database)/documents/trip_requests/$(requestId)).data;
+        }
+        allow get: if isParty(parent());
+        allow list: if request.query.limit <= 20 && isParty(parent());
+        allow write: if false;
+      }
     }
 
     // ---------- places: public destination catalog (read only) ----------

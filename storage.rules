@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Bilmarra Storage rules (Phase 2: profile photos only).
+// Bilmarra Storage rules (Phase 2: profile photos; Phase 5: request photos).
 // The app re-encodes photos to JPEG before upload, which removes EXIF
 // (including GPS location) data.
 service firebase.storage {
@@ -20,6 +20,34 @@ service firebase.storage {
         && request.resource.size <= 2 * 1024 * 1024
         && request.resource.contentType == 'image/jpeg';
       allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Phase 5: one upload slot per user for the item photo of the request
+    // being written (plan v2 section 4). createRequest copies it to
+    // request_photos/{requestId}.jpg and clears it. Only the owner can see it.
+    match /request_uploads/{uid}/pending.jpg {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && hasActiveProfile(uid)
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+    }
+
+    // Item photo of a request: the customer and the traveler of that request
+    // only, and only while the request still names the photo (it is removed
+    // on account deletion). Written only by Cloud Functions.
+    match /request_photos/{photoId} {
+      allow read: if request.auth != null
+        && photoId.matches('[A-Za-z0-9_-]{1,128}[.]jpg')
+        && requestAllowsPhoto(photoId.split('[.]')[0]);
+      allow write: if false;
+    }
+
+    function requestAllowsPhoto(requestId) {
+      let data = firestore.get(/databases/(default)/documents/trip_requests/$(requestId)).data;
+      return (data.customerId == request.auth.uid || data.travelerId == request.auth.uid)
+        && data.item.get('imagePath', null) == 'request_photos/' + requestId + '.jpg';
     }
 
     match /{allPaths=**} {

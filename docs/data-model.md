@@ -3,7 +3,8 @@
 Status: users, user_private, saved_locations and app_settings are final for
 Phase 2; trips (read side), places, favorites, favorite_counts and reports
 are final for Phase 3; trips (write side), trips_public and audit_log are
-final for Phase 4 (rules + rules tests in functions/test). Other rows are drafts,
+final for Phase 4; trip_requests and offers are final for Phase 5 (rules +
+rules tests in functions/test). Other rows are drafts,
 finalised in the phase that adds them. Nothing is deployed.
 
 Conventions:
@@ -26,8 +27,8 @@ Conventions:
 | trips | Published trips | travelerId, travelerSummary{displayName, photoPath, ratingAvg, ratingCount, verificationLevel} (denormalised, server only), destination{placeId, name{ar,en}, category, areaId, areaName{ar,en}, point (the public place, GeoPoint)}, category (top level, copy of destination.category; Phase 4 publish must write both the same), startArea{id, name{ar,en}}, departureAt, expectedReturnAt, deliveryMethods[], capacity{maxRequests, smallItemsOnly, noFragile, maxWeightKg}, minServiceFeeQar, acceptedRequests (server only), status (server only), isInternational=false, isSample, notes, createdAt, updatedAt | none (callables publishTrip, updateTrip, cancelTrip, completeTrip; status moves also by the tripLifecycle job) | signed-in users: get and list for status published/active (lists filter on those statuses, at most 20); the owner can read all own trips in any status. Guests: no access (they read trips_public) | 3 read / 4 write |
 | trips_public | Guest copy of a visible trip (doc id = trip id). Written only by the onTripWritten trigger, removed when the trip leaves published/active | travelerId, travelerSummary, destination, category, startArea, deliveryMethods, capacity, minServiceFeeQar, acceptedRequests, status, isInternational, isSample; departureAt rounded down and expectedReturnAt rounded up to the hour; createdAt rounded down; timesRounded=true. No notes, no updatedAt. The tripLifecycle job also removes stale copies | none | everyone incl. guests: get and list for status published/active, at most 20 | 4 |
 | places | Destination catalog (public places only) | name{ar,en}, category, areaId, areaName{ar,en}, point (GeoPoint), isSample | none | everyone; lists at most 100 | 3 |
-| trip_requests | Item requests on a trip | tripId, customerId, travelerId, item{name, description, quantity, brand, url, imagePath, altAllowed}, estimatedPriceQar, maxBudgetQar, status (server only). Offers live in the subcollection below. | create own; status via functions | customer + traveler of the trip | 5 |
-| trip_requests/{id}/offers | Fee negotiation history | byUid, feeQar, expiresAt, status (server only) | create own offer via function | the two parties | 5 |
+| trip_requests | Item requests on a trip (Phase 5, ADR 0008) | tripId, customerId, travelerId, participantIds[2], item{name, description, quantity, brand, url, imagePath, altAllowed}, estimatedPriceQar, maxBudgetQar, deliveryMethod, instructions, status, closeReason, declineReason, openOfferId, openOfferBy, currentFeeQar, openOfferExpiresAt, agreedFeeQar, acceptedOfferId, offerCount, allowedItemConfirmed{guidelinesVersion, at}, tripSummary{placeId, placeName, category, departureAt, expectedReturnAt, traveler{displayName, photoPath, verificationLevel}}, customerSummary{displayName, photoPath, verificationLevel}, isSample, createdAt, updatedAt, agreedAt, closedAt (all server only). Never phone, email or documents | none (callables createRequest, makeOffer, acceptOffer, declineRequest, cancelRequest, markRequestSeen; job and triggers) | the customer and the traveler only (rule names customerId / travelerId); lists at most 20 | 5 |
+| trip_requests/{id}/offers | Fee negotiation history, never deleted while the request exists | byUid, byRole (customer/traveler), feeQar, note (0-150), status (open/countered/accepted/expired/closed), expiresAt, createdAt, closedAt (all server only) | none (callables) | the two parties (read from the parent request); lists at most 20 | 5 |
 | orders | Accepted request → order | requestId, tripId, customerId, travelerId, agreedFeeQar (server only), status (server only), deliveryCodeHash, codeExpiresAt, codeAttempts, disputeWindowEndsAt (all server only) | none (functions only) | the two parties + admin | 7 |
 | order_events | Audit of every status move | orderId, from, to, byUid, at, reason | none | the two parties + admin | 7 |
 | conversations | One per request/order | requestId, participantIds[2], lastMessageAt, unread{uid: n}, phoneShared{uid: bool} | limited (read receipts) | participants only | 6 |
@@ -56,9 +57,11 @@ Conventions:
 - trips_public: the same 5 status-based indexes as trips (Phase 4)
 - trips: travelerId ASC, departureAt DESC (Phase 4, My trips)
 - trips: status ASC, departureAt ASC (Phase 4, tripLifecycle job)
+- trip_requests: customerId ASC, updatedAt DESC (Phase 5, Sent)
+- trip_requests: travelerId ASC, updatedAt DESC (Phase 5, Received)
+- trip_requests: travelerId ASC, tripId ASC, updatedAt DESC (Phase 5, one trip's requests)
+- trip_requests: status ASC, openOfferExpiresAt ASC (Phase 5, offer expiry job)
 Planned:
-- trip_requests: travelerId ASC, status ASC, createdAt DESC
-- trip_requests: customerId ASC, createdAt DESC
 - orders: customerId ASC, updatedAt DESC / travelerId ASC, updatedAt DESC
 
 ## Phase 1 note
@@ -106,3 +109,18 @@ Model: lib/features/trips/domain/trip.dart.
 - Account deletion removes the user's trips, trips_public copies and other
   users' favorites that follow them.
 - Guests read only trips_public with rounded times (closes BLM-R-0011).
+
+## Phase 5 notes
+- Built 20 Dec 2026 from plan v2 (docs/plans/phase-5-plan.md). Design:
+  ADR 0008.
+- Limits (owner decision D1): item name 2-60, description 0-300, brand
+  0-40, instructions 0-300, quantity 1-20, price 1-1000 QAR, budget >=
+  price and <= 1000, fee 0-1000, offer note 0-150, 10 offers per request,
+  offer lives 24 h (never past the trip's return), 10 open requests per
+  customer, 1 per customer per trip, 20 waiting per trip, 20 new a day.
+- Storage: request_uploads/{uid}/pending.jpg (owner only) and
+  request_photos/{requestId}.jpg (the two parties only, server written).
+- `trips.acceptedRequests` is now kept by acceptOffer / cancel paths.
+- Account deletion scrubs the person's name, text and photo on requests.
+- audit_log also holds type=request_status (requestId, tripId, from, to,
+  actor type, feeQar).
