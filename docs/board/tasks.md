@@ -45,7 +45,7 @@
 | BLM-T-0040 | PublicProfile.isSample + Sample banner on Favorites and traveler header | senior-flutter-developer | mobile-product-designer | Completed (Phase 4) |
 | BLM-T-0041 | Clean up other users' favorites of a deleted user (with BLM-R-0010 trigger) | firebase-backend-engineer | mobile-security-specialist | Completed (Phase 4) |
 | BLM-T-0042 | Publish callable refuses international trips while the flag is off | firebase-backend-engineer | mobile-security-specialist | Completed (Phase 4) |
-| BLM-T-0043 | Low test gaps: favorites limit/rate-limit messages, report note limit, MAX-1 favorite, concurrent setFavorite, more Arabic screen tests, failed refresh with 'nearest' sort and >100 trips | mobile-qa-automation-engineer | senior-flutter-developer | Partly done in Phase 4 (trip tests); favorites/report gaps remain (Phase 5) |
+| BLM-T-0043 | Low test gaps: favorites limit/rate-limit messages, report note limit, MAX-1 favorite, concurrent setFavorite, more Arabic screen tests, failed refresh with 'nearest' sort and >100 trips | mobile-qa-automation-engineer | senior-flutter-developer | Completed (Phase 5, 20 Dec 2026): favorites messages, report note limit, favorite at limit-1, two saves at once; QA APPROVE |
 | BLM-T-0044 | Revisit search (service vs device filters) with real numbers | flutter-architect | head-of-mobile-engineering | Backlog (Phase 10) |
 | BLM-T-0045 | Sign the user out when their account no longer exists (invalid refresh token, e.g. emulator restart or deleted elsewhere) | senior-flutter-developer | mobile-security-specialist | Completed (Phase 4) |
 | BLM-T-0046 | Map: group pins that overlap near Doha | flutter-ui-developer | mobile-product-designer | Completed (Phase 4) |
@@ -56,9 +56,14 @@
 | BLM-T-0051 | Tests: unit, widget (ar/en, 2x), rules, backend (limits, races, job), e2e (publish, search, guest copy) | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Completed |
 | BLM-T-0052 | Company review rounds 1-2 and fixes (all 5 APPROVE) | Orchestrator | 5 reviewers | Completed |
 | BLM-T-0053 | Owner emulator / phone check of Phase 4 (en + ar, publish, edit, cancel, tick) | Owner | mobile-qa-automation-engineer | Completed (passed 20 Dec 2026 after 1 fix, commit 8b2bd1f) |
-| BLM-T-0054 | Move SampleTripRepository / SampleMyTripsRepository to test/ | senior-flutter-developer | flutter-architect | Backlog (Phase 5) |
-| BLM-T-0055 | Widget test: full Arabic edit flow at 2x text; integration test of publish on a device | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 5 or owner accepts) |
+| BLM-T-0054 | Move SampleTripRepository / SampleMyTripsRepository to test/ | senior-flutter-developer | flutter-architect | Completed (Phase 5, 20 Dec 2026; architect APPROVE) |
+| BLM-T-0055 | Widget test: full Arabic edit flow at 2x text; integration test of publish on a device | mobile-qa-automation-engineer | senior-flutter-developer | Arabic edit at 2x done (widget test, Phase 5); device publish test listed in PROGRESS (needs a device) |
 | BLM-T-0056 | Check Android backup exclusions on a real build (adb bmgr backupnow) | app-store-compliance-specialist | mobile-security-specialist | Backlog (before release) |
-| BLM-T-0057 | Emulator integration test: places offline with empty cache shows an error | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 5) |
+| BLM-T-0057 | Emulator integration test: places offline with empty cache shows an error | mobile-qa-automation-engineer | senior-flutter-developer | Not doable in cloud (no Android SDK); Phase 4 widget test stands in; listed in PROGRESS for a device run |
 | BLM-T-0058 | Fix: no connection showed "no places" in the wizard; search retry reloads places | senior-flutter-developer | code-review-specialist (APPROVE) | Completed (20 Dec 2026) |
-| BLM-T-0059 | Phase 5 plan (item requests and fee agreement), docs/plans/phase-5-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 2 rounds, v2), then Owner | Review (waiting for owner OK) |
+| BLM-T-0059 | Phase 5 plan (item requests and fee agreement), docs/plans/phase-5-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 2 rounds, v2), then Owner | Approved by owner (20 Dec 2026, BLM-D-0014) |
+| BLM-T-0060 | Phase 5 backend: request and offer callables, job, rules, indexes, deletion/suspension | firebase-backend-engineer | mobile-security-specialist, code-review-specialist, flutter-architect (APPROVE) | Completed (20 Dec 2026) |
+| BLM-T-0061 | Phase 5 app: request form, request page, My requests tab, trip owner's Requests button | senior-flutter-developer, flutter-ui-developer | code-review-specialist, flutter-architect, mobile-product-designer (APPROVE) | Completed (20 Dec 2026) |
+| BLM-T-0062 | Phase 5 tests: backend, rules, e2e, unit, widget (en, ar, 2x) | senior-flutter-developer | mobile-qa-automation-engineer (APPROVE) | Completed (20 Dec 2026) |
+| BLM-T-0063 | Phase 5 owner phone check with two accounts | Owner | - | Waiting for owner |
+| BLM-T-0064 | Re-encode item photos on the server / strip EXIF before public launch (BLM-R-0020) | firebase-backend-engineer | mobile-security-specialist | Backlog (before release) |

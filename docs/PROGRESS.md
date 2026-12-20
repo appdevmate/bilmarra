@@ -1,6 +1,18 @@
 # Bilmarra progress
 
 ## Current phase
+Phase 5 (item requests and fee agreement): BUILT and company-reviewed on
+20 Dec 2026, on the Firebase Emulator Suite. Owner approved plan v2 on 20
+Dec 2026 (BLM-D-0014): D1 limits (quantity 1-20, item price and budget up
+to 1000 QAR, fee 0-1000 QAR, offer note 150, 10 offers per request, an
+offer lives 24 hours, 10 open requests per customer, 1 per trip, 20
+waiting per trip, 20 new requests a day); D2 making an offer approves it,
+the other side accepts; D3 the order is made in Phase 7 from the agreed
+request; D4 one item photo seen by the two people only. All 5 company
+reviewers APPROVE (security round 1 and 2, code review, architect and QA
+round 2, designer round 3). Waiting for the owner phone check.
+Branch `claude/project-thread-2eqval`.
+
 Phase 4 (trip publishing and management): BUILT and company-reviewed on
 16-19 Dec 2026, on the Firebase Emulator Suite. Owner approved plan v2 on
 16 Dec 2026 with D1 limits (1-10 requests, 1-50 kg, fee 0-1000 QAR, notes
@@ -25,6 +37,105 @@ plan on 15 Dec 2026 (D1 email + phone + Google + Apple, D2 browse without an
 account, D3 phone needed before the first trip or request).
 Owner emulator check PASSED on 15 Dec 2026 (see below). Phase 2 is DONE.
 Phase 1: DONE (owner emulator check passed 15 Dec 2026).
+
+## Done (Phase 5)
+- Backend (callables, 2nd gen, functions/src/requests.ts): `createRequest`,
+  `makeOffer`, `acceptOffer`, `declineRequest`, `cancelRequest`,
+  `markRequestSeen`. Strict key lists, D1 limits, no contact details or
+  links in free text, phone needed, active profile, rate limits (create
+  20, offer 60, accept/decline/cancel 40, seen 200 a day). Every move in a
+  transaction, written to `audit_log` (no item text). Accept records
+  `agreedFeeQar` and +1 on the trip; when the trip fills, its other open
+  requests close as trip_full.
+- Request statuses submitted, reviewing, negotiating, quote_accepted,
+  rejected, cancelled, expired. Offer history in `offers` (open,
+  countered, accepted, expired, closed). One open offer at a time; only
+  the other side can counter or accept it (D2).
+- 15-minute job also expires offers (24 h, never past the trip's return)
+  and removes old photo upload slots. Trip close / suspension / account
+  deletion close or scrub requests (names, text, notes, photo).
+- Item photo (D4): the app removes location data and uploads to one slot;
+  the server checks type, size, age and JPEG bytes, copies it (no download
+  token) and only the two people can read it. Product link: https shop
+  link only, host shown, "Copy link" (the app never opens it).
+- Rules: `trip_requests` and `offers` read by the two people only (list
+  limit 20), no client writes. 4 new composite indexes.
+- App: request form (phone gate, trip check, optional details folded,
+  scroll to the first wrong field, photo, safety note, "item is allowed"),
+  request page (each side's actions, your-turn / waiting / expired / agreed
+  banners, offer history, Request again for the same place), Orders tab
+  is now "My requests" with "I asked" / "For my trips" and Load more, and
+  a Requests button for the trip owner. Arabic + English, RTL, 2x text.
+- Carry-overs: BLM-T-0054 sample repositories moved to test/helpers;
+  BLM-T-0043 favorites messages, report note limit, favorite at limit-1
+  and two saves at once; BLM-T-0055 Arabic edit flow at 2x (widget test).
+
+## Phase 5 exit check (SPEC 29) and what was not tested
+| Exit check | Where it is tested |
+|---|---|
+| Agreed fee only after both approve | backend requests.test "negotiation (D2 ...)", rules test "no client writes"; widget requests_test accept flows |
+| Offer history stored | requests.test "history kept", e2e requests.e2e; widget "the offer history shows every offer" (en + ar) |
+| Trip capacity limit | requests.test "capacity (SPEC 22-E)" incl. races; e2e trip-full |
+| No payment screens | requests_logic_test "no payment wording" (scans ar + en strings) |
+Not tested here (manual or later):
+- The real app with two accounts on a device (owner check below).
+- BLM-T-0057 places offline emulator integration test: needs an Android
+  device or emulator (no Android SDK in the cloud). The Phase 4 widget
+  test of the screen stands in.
+- BLM-T-0055 publish integration test on a device (widget tests only).
+- iOS (no Mac). Composite indexes: the emulator does not check them
+  (indexes.test checks the file covers each query).
+- Accepted lows: rate-limit tests for offer/accept/decline/cancel/seen
+  (createRequest 19/20 is tested); e2e trigger waits use a sleep loop
+  (no shared waitFor helper); audit log not checked for seen / trip_full
+  / suspension moves; an open request with no expiry time (broken data
+  only) is not expired by the job; decline/cancel write the offer status
+  with merge (a missing offer gets a status-only stub, hidden by the app);
+  download-token removal on copy checked only on the emulator (check on
+  staging, security note).
+
+## Owner check, Phase 5 (to do)
+Steps (one at a time when asked):
+1. Pull branch `claude/project-thread-2eqval`, run `flutter pub get`.
+2. Start the emulators, then `npm --prefix functions run seed`.
+3. `.\tool\run_on_phone.ps1`. Account A: sign up, add a phone, publish a
+   trip. Sign out.
+4. Account B: sign up, add a phone, open A's trip, Ask, fill the form, send.
+5. Sign out, sign in as A: Orders > For my trips: open it, offer another fee.
+6. Sign in as B: accept. Both see "Fee agreed".
+7. Optional: decline / cancel, and the same in Arabic.
+
+## Company review (Phase 5)
+| Reviewer | First verdict | Final verdict |
+|---|---|---|
+| mobile-security-specialist | APPROVE (6 low) | APPROVE round 2 (all fixed; R-0020 added) |
+| code-review-specialist | CHANGES REQUESTED (2 medium, 10 low) | APPROVE round 2 (minors fixed or listed above) |
+| flutter-architect | CHANGES REQUESTED (2 medium, 4 low) | APPROVE round 2 (3 lows fixed after) |
+| mobile-product-designer | CHANGES REQUESTED (6 medium, 8 low) | APPROVE round 3 |
+| mobile-qa-automation-engineer | CHANGES REQUESTED (11 medium, 7 low) | APPROVE round 2 (with this section) |
+Doers: firebase-backend-engineer, senior-flutter-developer,
+flutter-ui-developer. Plan reviewers: flutter-architect,
+mobile-security-specialist (plan v2). Found by tests while building: the
+form changed provider state in initState (fixed), offers-left count (fixed).
+
+## Last check run (20 Dec 2026, cloud machine, Phase 5 after review round 2)
+```
+$ dart format --output=none --set-exit-if-changed lib test
+Formatted 162 files (0 changed)
+$ flutter analyze
+No issues found!
+$ flutter test
+01:17 +332: All tests passed!
+$ npm --prefix functions run lint      (tsc + eslint: no errors)
+$ npm --prefix functions run build     (no errors)
+$ firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage "npm --prefix functions test"
+ Test Files  7 passed (7)
+      Tests  344 passed (344)
+$ npm --prefix functions run test:e2e
+ Test Files  4 passed (4)
+      Tests  14 passed (14)
+```
+Not run here: Android or iOS builds, `flutter test integration_test`.
 
 ## Phase 0 (environment check, cloud machine, 14 Dec 2026)
 | Tool | Result |
@@ -202,15 +313,17 @@ mobile-security-specialist (plan v2).
 - Phase 4: publishing is real (callables on the emulator). The trip job
   runs only with `npm --prefix functions run tick` on the emulator (no
   Cloud Scheduler until a real project). `SampleTripRepository` and
-  `SampleMyTripsRepository` in lib/ are test-only mocks, not used by the
-  app (move to test/ in Phase 5). The map is a simple outline of Qatar, not Google Maps (D2).
-- "Ask them to bring it": says "coming in the next update" (Phase 5).
+  `SampleMyTripsRepository` are test-only mocks, now in test/helpers
+  (Phase 5, BLM-T-0054). The map is a simple outline of Qatar, not Google Maps (D2).
+- Phase 5: requests are real (callables on the emulator). Requests on
+  sample trips show the "Sample data" banner and tag. Chat after an
+  agreement says "coming soon" (Phase 6).
 - Phase 2 runs on the Firebase emulators only. The "Test server" banner shows
   on every sign-in screen. No real SMS, Google or Apple sign-in yet: test
   accounts are used (the SMS code is in the Emulator UI).
 - Policy texts (terms, privacy, guidelines) are drafts, version
   2026-12-15-draft. Legal review needed before release.
-- All trips, travelers, places and areas: `lib/features/trips/data/sample_data.dart`.
+- Sample trips, travelers, places and areas: seeded by `functions/scripts` (test copy in `test/helpers/sample_data.dart`).
 - Google Places search: not connected (sample place list).
 - Notifications icon: shows "Coming soon".
 
@@ -392,6 +505,9 @@ Later (each needs the owner's OK first):
 - Arabic text for the iOS photo and camera permission messages (InfoPlist.strings).
 
 ## Open questions for the owner
+- Phase 5 open items: item photos are not re-encoded on the server
+  (BLM-R-0020, fix before public launch); the product link block list can
+  be bypassed (BLM-R-0019, the app only shows the host and copies it).
 - Phase 4 open findings to accept or fix later: guests see the traveler's
   name and photo on trip cards (BLM-R-0014); any signed-in user sees exact
   trip times and notes (BLM-R-0015); on iOS, phone preferences go into
