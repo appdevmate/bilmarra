@@ -59,3 +59,5 @@
 | BLM-T-0054 | Move SampleTripRepository / SampleMyTripsRepository to test/ | senior-flutter-developer | flutter-architect | Backlog (Phase 5) |
 | BLM-T-0055 | Widget test: full Arabic edit flow at 2x text; integration test of publish on a device | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 5 or owner accepts) |
 | BLM-T-0056 | Check Android backup exclusions on a real build (adb bmgr backupnow) | app-store-compliance-specialist | mobile-security-specialist | Backlog (before release) |
+| BLM-T-0057 | Emulator integration test: places offline with empty cache shows an error | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 5) |
+| BLM-T-0058 | Fix: no connection showed "no places" in the wizard; search retry reloads places | senior-flutter-developer | code-review-specialist (APPROVE) | Completed (20 Dec 2026) |

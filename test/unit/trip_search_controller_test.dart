@@ -29,10 +29,11 @@ void main() {
   Future<ProviderContainer> make(
     List<Trip> trips, {
     List<Override> extra = const <Override>[],
+    SampleTripRepository? custom,
   }) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    repo = SampleTripRepository(clock: () => now, trips: trips);
+    repo = custom ?? SampleTripRepository(clock: () => now, trips: trips);
     container = ProviderContainer(
       overrides: [
         clockProvider.overrideWithValue(() => now),
@@ -116,6 +117,26 @@ void main() {
     final TripSearchState s = await settle(const TripQuery(text: 'فيلاجيو'));
     expect(s.trips.map((Trip t) => t.id), <String>['v']);
   });
+
+  test(
+    'places failed offline: refresh loads them again and recovers',
+    () async {
+      final _PlacesFailOnce flaky = _PlacesFailOnce(
+        clock: () => now,
+        trips: <Trip>[
+          buildTrip(now: now, id: 'v', place: SamplePlaces.villaggio),
+        ],
+      );
+      await make(const <Trip>[], custom: flaky);
+      const TripQuery q = TripQuery(text: 'فيلاجيو');
+      TripSearchState s = await settle(q);
+      expect(s.error, isNotNull);
+      await container.read(tripSearchProvider(q).notifier).refresh();
+      s = container.read(tripSearchProvider(q));
+      expect(s.error, isNull);
+      expect(s.trips.map((Trip t) => t.id), <String>['v']);
+    },
+  );
 
   test('text that matches no place says so without a server call', () async {
     await make(many(5));
@@ -327,4 +348,20 @@ void main() {
       expect(container.read(recentSearchesProvider), isEmpty);
     });
   });
+}
+
+/// Places that fail once, as with no connection. Test code.
+class _PlacesFailOnce extends SampleTripRepository {
+  _PlacesFailOnce({required super.clock, super.trips});
+
+  bool failed = false;
+
+  @override
+  Future<List<Place>> fetchPlaces() {
+    if (!failed) {
+      failed = true;
+      return Future<List<Place>>.error(StateError('places-offline'));
+    }
+    return super.fetchPlaces();
+  }
 }

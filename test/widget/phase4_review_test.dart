@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bilmarra/features/trips/data/sample_trip_repository.dart';
 import 'package:bilmarra/features/trips/data/trip_draft_store.dart';
+import 'package:bilmarra/features/trips/domain/place.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_action_failure.dart';
 import 'package:bilmarra/features/trips/domain/trip_draft.dart';
@@ -29,6 +30,22 @@ class _FlakyMyTrips extends SampleMyTripsRepository {
       return Stream<List<Trip>>.error(StateError('offline'));
     }
     return super.watchMyTrips(uid);
+  }
+}
+
+/// Places that fail once (no connection), then load. Test code.
+class _OfflinePlaces extends SampleTripRepository {
+  _OfflinePlaces({required super.clock});
+
+  bool failed = false;
+
+  @override
+  Future<List<Place>> fetchPlaces() {
+    if (!failed) {
+      failed = true;
+      return Future<List<Place>>.error(StateError('places-offline'));
+    }
+    return super.fetchPlaces();
   }
 }
 
@@ -161,6 +178,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(mine.calls, 1);
     expect(find.byType(TripDetailsScreen), findsOneWidget);
+  });
+
+  testWidgets('no connection: the place step shows an error, not "no places"', (
+    WidgetTester tester,
+  ) async {
+    await openWizard(tester, repository: _OfflinePlaces(clock: () => kTestNow));
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Villaggio Mall'), findsNothing);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Villaggio Mall'), findsOneWidget);
   });
 
   testWidgets('sign-out removes the saved unfinished trip', (

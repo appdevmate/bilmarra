@@ -143,6 +143,9 @@ class TripSearchController extends Notifier<TripSearchState> {
   /// full-screen loading view.
   Future<void> refresh() async {
     final int generation = ++_generation;
+    // A places list that failed (for example offline) stays failed in its
+    // provider: load it again so "Try again" can recover.
+    if (ref.read(placesProvider).hasError) ref.invalidate(placesProvider);
     state = state.trips.isEmpty || state.error != null
         ? const TripSearchState()
         : state.copyWith(

@@ -87,6 +87,13 @@ Not tested here (manual or later):
   and Arabic publish at 2x are tested). Open finding for the owner.
 - iOS (no Mac). On iOS, preferences go into iCloud/device backups
   (BLM-R-0016).
+- Places repository: "empty and from cache" (no connection) becomes an
+  error. The screen side is tested; the Firestore check itself needs an
+  emulator integration test (BLM-T-0057).
+- Owner check found (20 Dec 2026): with the phone unplugged the wizard
+  said "no places" instead of a connection error. Fixed: an error with
+  "Try again"; Trips search retry also reloads the places. Code review
+  APPROVE.
 
 ## Owner check, Phase 4 (waiting)
 Steps (one at a time when asked):
@@ -202,7 +209,7 @@ Formatted 148 files (0 changed)
 $ flutter analyze
 No issues found!
 $ flutter test
-00:49 +260: All tests passed!
+00:52 +262: All tests passed!   (20 Dec, after the offline places fix)
 $ npm --prefix functions run lint      (tsc + eslint: no errors)
 $ npm --prefix functions run build     (no errors)
 $ firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage "npm --prefix functions test"

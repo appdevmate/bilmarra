@@ -196,6 +196,11 @@ class FirestoreTripRepository implements TripRepository {
       for (final QueryDocumentSnapshot<Map<String, dynamic>> d in snap.docs)
         ?placeFromFirestore(d.id, d.data()),
     ];
+    // No connection: Firestore answers from the phone's cache. An empty
+    // cache is not "no places", it is an error the user can retry.
+    if (places.isEmpty && snap.metadata.isFromCache) {
+      throw StateError('places-offline');
+    }
     // No sample fallback: the backend accepts only listed places (D2), so
     // an empty catalog shows the empty state (run the seed on the emulator).
     return places;
