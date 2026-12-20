@@ -7,8 +7,9 @@ Phase 4 (trip publishing and management): BUILT and company-reviewed on
 300, max 5 open trips, departure at most 30 days ahead, return at most 7
 days after departure, 10 new trips a day), D2 listed places only, D3 guest
 copy `trips_public` with rounded times, D4 unfinished trip on the phone
-only. All 5 company reviewers APPROVE (round 2). Waiting for the owner
-emulator / phone check. Branch `claude/project-thread-8t34wl`.
+only. All 5 company reviewers APPROVE (round 2). Owner phone check
+PASSED on 20 Dec 2026 after 1 fix (offline "no places"). Phase 4 is DONE.
+Branch `claude/project-thread-8t34wl`.
 
 Phase 3 (home and trip discovery): BUILT and company-reviewed on 15 Dec
 2026, on the Firebase Emulator Suite. Owner approved plan v3 on 15 Dec 2026
@@ -95,7 +96,21 @@ Not tested here (manual or later):
   "Try again"; Trips search retry also reloads the places. Code review
   APPROVE.
 
-## Owner check, Phase 4 (waiting)
+## Owner check, Phase 4 (20 Dec 2026): PASSED after 1 fix
+- Sami's Android phone (USB, emulators on his PC). Checked with
+  screenshots: publish a trip (Trip published, trip page with Edit and
+  Cancel); edit fee 15 -> 20 and time/start area (Trip updated); cancel a
+  trip (Cancelled in Past trips); My trips "Open trips: 1 of 5"; after
+  departure Edit hides and Mark as done shows; `npm run tick` moved the
+  trip to Ended, "Open trips: 0 of 5".
+- Fix found: with the phone unplugged the wizard said "no places"
+  (commit 8b2bd1f). Also seen: the emulators had restarted and lost the
+  seed; re-seeding fixed it (normal emulator behaviour).
+- Not checked on the device: guest view with rounded times, Arabic
+  publish, map pin groups, open-trip limit 6th trip (all covered by
+  automatic tests), iOS.
+
+### Owner check steps (kept for later phases)
 Steps (one at a time when asked):
 1. Pull branch `claude/project-thread-8t34wl`, run `flutter pub get`.
 2. Start the emulators, then `npm --prefix functions run seed`.

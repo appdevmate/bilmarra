@@ -55,7 +55,7 @@
 | BLM-T-0050 | Screens and strings: My trips, owner actions, dialogs, map pin groups, Sample banner, Arabic wording | flutter-ui-developer | mobile-product-designer | Completed |
 | BLM-T-0051 | Tests: unit, widget (ar/en, 2x), rules, backend (limits, races, job), e2e (publish, search, guest copy) | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Completed |
 | BLM-T-0052 | Company review rounds 1-2 and fixes (all 5 APPROVE) | Orchestrator | 5 reviewers | Completed |
-| BLM-T-0053 | Owner emulator / phone check of Phase 4 (en + ar, publish, edit, cancel, tick) | Owner | mobile-qa-automation-engineer | Backlog (waiting for owner) |
+| BLM-T-0053 | Owner emulator / phone check of Phase 4 (en + ar, publish, edit, cancel, tick) | Owner | mobile-qa-automation-engineer | Completed (passed 20 Dec 2026 after 1 fix, commit 8b2bd1f) |
 | BLM-T-0054 | Move SampleTripRepository / SampleMyTripsRepository to test/ | senior-flutter-developer | flutter-architect | Backlog (Phase 5) |
 | BLM-T-0055 | Widget test: full Arabic edit flow at 2x text; integration test of publish on a device | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 5 or owner accepts) |
 | BLM-T-0056 | Check Android backup exclusions on a real build (adb bmgr backupnow) | app-store-compliance-specialist | mobile-security-specialist | Backlog (before release) |
