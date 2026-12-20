@@ -292,7 +292,7 @@ class _DetailsState extends ConsumerState<_Details> {
 
   void _requestAgain(BuildContext context, ItemRequest r) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    ref.read(repeatRequestProvider.notifier).start(r);
+    ref.read(repeatRequestProvider).start(r);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.requestAgainHint)));

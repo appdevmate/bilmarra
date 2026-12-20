@@ -122,13 +122,16 @@ final requestActionsProvider = Provider<RequestActions>(RequestActions.new);
 
 /// "Request again" (SPEC 22-D): a filled-in form waiting for the next
 /// request form the customer opens, on an open trip to the same place.
-class RepeatRequestController extends Notifier<RequestDraft?> {
-  @override
-  RequestDraft? build() => null;
+///
+/// A plain holder, not provider state: the form reads it once in
+/// initState, where changing provider state is not allowed, and no widget
+/// needs to rebuild when it changes.
+class RepeatRequestController {
+  RequestDraft? _pending;
 
   void start(ItemRequest from) {
     final RequestItem item = from.item;
-    state = RequestDraft(
+    _pending = RequestDraft(
       itemName: item.name ?? '',
       description: item.description ?? '',
       quantityText: '${item.quantity}',
@@ -144,13 +147,12 @@ class RepeatRequestController extends Notifier<RequestDraft?> {
 
   /// Returns the waiting draft once, then forgets it.
   RequestDraft? take() {
-    final RequestDraft? d = state;
-    state = null;
+    final RequestDraft? d = _pending;
+    _pending = null;
     return d;
   }
 }
 
-final repeatRequestProvider =
-    NotifierProvider<RepeatRequestController, RequestDraft?>(
-      RepeatRequestController.new,
-    );
+final repeatRequestProvider = Provider<RepeatRequestController>(
+  (Ref ref) => RepeatRequestController(),
+);

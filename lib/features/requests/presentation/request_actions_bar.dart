@@ -270,7 +270,7 @@ class _CounterDialogState extends State<_CounterDialog> {
               onChanged: (_) => setState(() {}),
             ),
             Text(
-              l10n.requestOffersLeft(widget.offersLeft - 1),
+              l10n.requestOffersLeft(widget.offersLeft),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],

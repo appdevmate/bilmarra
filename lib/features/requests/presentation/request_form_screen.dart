@@ -118,9 +118,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
     if (methods.length == 1) _delivery = methods.first;
     _fee.text = '${widget.trip.minServiceFeeQar}';
     // "Request again" (SPEC 22-D): fill in the earlier request once.
-    final RequestDraft? repeat = ref
-        .read(repeatRequestProvider.notifier)
-        .take();
+    final RequestDraft? repeat = ref.read(repeatRequestProvider).take();
     if (repeat != null) {
       _prefilled = true;
       _name.text = repeat.itemName;
