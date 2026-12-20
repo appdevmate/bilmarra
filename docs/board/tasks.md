@@ -61,3 +61,4 @@
 | BLM-T-0056 | Check Android backup exclusions on a real build (adb bmgr backupnow) | app-store-compliance-specialist | mobile-security-specialist | Backlog (before release) |
 | BLM-T-0057 | Emulator integration test: places offline with empty cache shows an error | mobile-qa-automation-engineer | senior-flutter-developer | Backlog (Phase 5) |
 | BLM-T-0058 | Fix: no connection showed "no places" in the wizard; search retry reloads places | senior-flutter-developer | code-review-specialist (APPROVE) | Completed (20 Dec 2026) |
+| BLM-T-0059 | Phase 5 plan (item requests and fee agreement), docs/plans/phase-5-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 2 rounds, v2), then Owner | Review (waiting for owner OK) |

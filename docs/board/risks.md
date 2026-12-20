@@ -20,3 +20,4 @@
 | BLM-R-0015 | Any signed-in user reads exact trip times and notes; one sign-up gets past guest rounding | Privacy / safety | mobile-security-specialist | Consider needing a profile + phone to read trips (later phase) | Open (owner) |
 | BLM-R-0016 | iOS: phone preferences (trip draft, searches) go into iCloud/device backup | Privacy (own account only) | ios-native-developer | Store in a file excluded from backup, later phase | Open |
 | BLM-R-0017 | Profile edits rewrite up to 5 trips and their guest copies each time | Cost | firebase-backend-engineer | Writes only when public fields change; watch costs after launch | Open |
+| BLM-R-0018 | audit_log keeps only the actor type, not the user id | Phase 9 abuse checks cannot trace who did what | mobile-security-specialist | Add actor uid (admin-only) before Phase 9 | Open |
