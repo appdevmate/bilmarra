@@ -1,7 +1,8 @@
 # Bilmarra progress
 
 ## Current phase
-Phase 5 (item requests and fee agreement): BUILT and company-reviewed on
+Phase 5 (item requests and fee agreement): DONE. Owner phone check PASSED
+21 Dec 2026. Built and company-reviewed on
 20 Dec 2026, on the Firebase Emulator Suite. Owner approved plan v2 on 20
 Dec 2026 (BLM-D-0014): D1 limits (quantity 1-20, item price and budget up
 to 1000 QAR, fee 0-1000 QAR, offer note 150, 10 offers per request, an
@@ -94,10 +95,11 @@ Not tested here (manual or later):
   download-token removal on copy checked only on the emulator (check on
   staging, security note).
 
-## Owner check, Phase 5 (21 Dec 2026): in progress
-- Fact: on Sami's phone, steps 1 to 5 passed and B sees "Fee agreed:
-  25 QAR" (offers 20 -> 25 with a note -> accepted). Waiting: A sees
-  "Fee agreed" too. Not tried yet: step 7.
+## Owner check, Phase 5 (21 Dec 2026): PASSED after 2 small fixes
+- Fact: on Sami's phone, steps 1 to 6 passed. Both A and B see "Fee
+  agreed: 25 QAR" (offers 20 -> 25 with a note -> accepted), in the
+  list and on the request page. Not tried: optional step 7 (decline,
+  cancel, Arabic on the phone; covered by widget tests).
 - Found and fixed (BLM-T-0065):
   - Request form: the Item name hint touched the Quantity label. Added
     the 12 px gap. Tests in English, and in Arabic at 2x text.
