@@ -1,6 +1,11 @@
 # Bilmarra progress
 
 ## Current phase
+Phase 6 (chat): PLAN v2.1 written 21 Dec 2026 (docs/plans/phase-6-plan.md,
+BLM-T-0066), company plan review done (architect + security, 2 rounds).
+Waiting for the owner's OK. Nothing built yet. Branch
+`claude/project-thread-3s3v7e`.
+
 Phase 5 (item requests and fee agreement): DONE. Owner phone check PASSED
 21 Dec 2026. Built and company-reviewed on
 20 Dec 2026, on the Firebase Emulator Suite. Owner approved plan v2 on 20
