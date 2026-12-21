@@ -1,10 +1,17 @@
 # Bilmarra progress
 
 ## Current phase
-Phase 6 (chat): PLAN v2.1 written 21 Dec 2026 (docs/plans/phase-6-plan.md,
-BLM-T-0066), company plan review done (architect + security, 2 rounds).
-Waiting for the owner's OK. Nothing built yet. Branch
-`claude/project-thread-3s3v7e`.
+Phase 6 (chat between the two people of a request): BUILT and
+company-reviewed on 21 Dec 2026, on the Firebase Emulator Suite. Owner
+approved plan v2.1 on 21 Dec 2026 (BLM-D-0016): D1 chat open from the
+moment the request is sent, read-only after it closes; D2 limits (text
+1-1000, caption 0-300, photo 5 MB, 20 messages a minute, 200 messages and
+30 photos a day; numbers, emails and links typed in chat refused; Share my
+number only after the fee is agreed); D3 block closes the chat and the
+open and agreed requests between the two, the blocked person sees only a
+neutral reason; D4 chat and receipt photos, re-encoded on the server.
+All 5 company reviewers APPROVE (3 rounds). Waiting for the owner phone
+check. Branch `claude/project-thread-3s3v7e`.
 
 Phase 5 (item requests and fee agreement): DONE. Owner phone check PASSED
 21 Dec 2026. Built and company-reviewed on
@@ -43,6 +50,107 @@ plan on 15 Dec 2026 (D1 email + phone + Google + Apple, D2 browse without an
 account, D3 phone needed before the first trip or request).
 Owner emulator check PASSED on 15 Dec 2026 (see below). Phase 2 is DONE.
 Phase 1: DONE (owner emulator check passed 15 Dec 2026).
+
+## Done (Phase 6)
+- Backend (callables, 2nd gen, functions/src/chat.ts): `sendMessage`,
+  `markConversationRead`, `sharePhone`, `stopSharingPhone`, `blockUser`,
+  `unblockUser`, `setProfilePhoto`; `reportContent` takes conversations
+  (last 30 messages as evidence, never a number). Design: ADR 0009.
+- `conversations/{requestId}` made with the request; every close path
+  (decline, cancel, offer expiry, trip full, trip cancelled/ended, block,
+  suspension, account deletion) makes it read-only and deletes shared
+  numbers in the same transaction.
+- Share my number: the verified number from Firebase Auth, stored only in
+  `shared_phones`, only after the fee is agreed; Stop sharing removes it.
+- Unread counts: `chat_state/{uid}` (tab badge, request rows, Chat button);
+  read receipts ("Seen") from `lastReadAt`.
+- Block and suspension close requests with the neutral reason "closed";
+  the real cause is only in `audit_log.reason` (+ `actorUid`, closes
+  BLM-R-0018).
+- Photos: one upload slot per kind; the server checks, re-encodes with
+  sharp (no EXIF/GPS, pixel limit, max 2048 px / avatar 512 px) and saves
+  chat, item and profile photos (closes BLM-R-0020 and BLM-R-0008,
+  BLM-T-0064 done). Chat photo files have a random part, so a seen photo
+  can never be swapped; only the two people can read them.
+- Rules: no client writes to any chat data; parties-only reads; blocks
+  readable by the blocker only (list up to 200).
+- App: chat screen (live messages, older pages, sending / Not sent /
+  Retry / Discard, photos and receipt photos, day headers, Seen, safety
+  note that scrolls away, read-only bar, connection banner), Share / Stop
+  sharing with confirm (number shown left-to-right, Call and Copy), Block
+  and Report from the menu, Blocked people in Profile, unread badges on
+  the Orders tab, request rows and the Chat button. Arabic and English,
+  plurals, large text.
+
+## Phase 6 exit check (SPEC 29) and what was not tested
+| Exit check | Where it is tested |
+|---|---|
+| Messages appear live for both people | e2e chat.e2e (two clients, listeners); widget chat_test send / live |
+| Only the two people can read the chat | firestore.rules.test chat block, storage.rules.test chat photos; chat.test "stranger ... not-found" |
+| Phone shown only when its owner shares it | chat.test "Share my number" (after agreement, from Auth, removed on stop and every close path and block); widget share tests (en + ar) |
+| Chat read-only after close | chat.test "every close path ..." (decline, cancel, expiry, trip full, trip cancelled, suspension, block) |
+| No payment screens | chat_logic_test "no payment words" in every chat string |
+Not tested here (manual or later):
+- Two accounts on a real phone (owner check below): live chat, Seen,
+  badges, photo picker and camera, full-screen photo, `tel:` dialer,
+  number alignment in Arabic.
+- Push notifications: Phase 8 (the emulator suite has no FCM).
+- iOS (no Mac); any Android device or emulator run (no Android SDK in
+  the cloud).
+- sharp on the real Cloud Functions Node 22 runtime (tested on Linux x64
+  here; check on staging).
+- Accepted lows (board BLM-T-0071): logger spy for the number; strict key
+  list tests for every chat callable; audit checks for share / stop /
+  unblock; storage rule `removed` field; huge-image test on the chat path;
+  customer cannot see "Receipt photo" in the app; screen-reader label
+  test.
+
+## Owner check, Phase 6: WAITING
+Steps (one at a time when asked):
+1. Pull branch `claude/project-thread-3s3v7e`, run `flutter pub get`, then
+   `npm --prefix functions install` (new package sharp).
+2. Start the emulators, then `npm --prefix functions run seed`.
+3. `.\tool\run_on_phone.ps1`. Account A publishes a trip; account B asks
+   for an item (as in Phase 5).
+4. B opens the request > Chat, sends "Hello" and a photo. A sees them,
+   with a badge on Orders.
+5. A agrees the fee; then Share my number from the chat menu. B sees Call
+   and Copy. A stops sharing: the number goes away.
+6. Optional: Block from the menu (the request closes for both), Report,
+   Arabic.
+
+## Company review (Phase 6)
+| Reviewer | First verdict | Final verdict |
+|---|---|---|
+| mobile-security-specialist | CHANGES REQUESTED (1 medium-high, 3 medium, 4 low) | APPROVE round 2 (fixed; 4 and 7-8 on the board) |
+| code-review-specialist | CHANGES REQUESTED (3 major, 7 minor) | APPROVE round 3 (last minor fixed after) |
+| flutter-architect | APPROVE (2 medium, 6 low; fixed or on the board) | APPROVE |
+| mobile-product-designer | CHANGES REQUESTED (2 high, 5 medium, 7 low) | APPROVE round 2 (lows on the board) |
+| mobile-qa-automation-engineer | CHANGES REQUESTED (3 high, 6 medium, 6 low) | APPROVE round 2 (with the exit table above) |
+Doers: firebase-backend-engineer, senior-flutter-developer,
+flutter-ui-developer. Plan reviewers: flutter-architect,
+mobile-security-specialist (plan v2.1, 2 rounds). Found by tests while
+building: transaction read-after-write (fixed), safety note took half the
+screen at 2x text (now scrolls with the messages), empty chat overflow at
+2x (fixed).
+
+## Last check run (21 Dec 2026, cloud machine, Phase 6 after review)
+```
+$ dart format --output=none --set-exit-if-changed lib test
+Formatted 174 files (0 changed)
+$ flutter analyze
+No issues found!
+$ flutter test
+01:32 +386: All tests passed!
+$ npm --prefix functions run lint      (clean)
+$ npm --prefix functions run build     (clean)
+$ firebase emulators:exec --project demo-bilmarra --only auth,firestore,storage "npm --prefix functions test"
+ Test Files  8 passed (8)
+      Tests  417 passed (417)
+$ npm --prefix functions run test:e2e
+ Test Files  5 passed (5)
+      Tests  17 passed (17)
+```
 
 ## Done (Phase 5)
 - Backend (callables, 2nd gen, functions/src/requests.ts): `createRequest`,
@@ -530,9 +638,14 @@ Later (each needs the owner's OK first):
 - Arabic text for the iOS photo and camera permission messages (InfoPlist.strings).
 
 ## Open questions for the owner
-- Phase 5 open items: item photos are not re-encoded on the server
-  (BLM-R-0020, fix before public launch); the product link block list can
-  be bypassed (BLM-R-0019, the app only shows the host and copies it).
+- Phase 6 open items: report photo evidence is not kept after account
+  deletion (BLM-R-0021, Phase 9); other people's messages and shared
+  numbers sit in the phone's Firestore cache (BLM-R-0022); profile photos
+  uploaded before Phase 6 were not re-encoded (emulator only today,
+  BLM-T-0072 before launch).
+- Phase 5 open item: the product link block list can be bypassed
+  (BLM-R-0019, the app only shows the host and copies it). Item photos are
+  now re-encoded on the server (BLM-R-0020 closed).
 - Phase 4 open findings to accept or fix later: guests see the traveler's
   name and photo on trip cards (BLM-R-0014); any signed-in user sees exact
   trip times and notes (BLM-R-0015); on iOS, phone preferences go into

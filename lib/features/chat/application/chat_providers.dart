@@ -137,6 +137,10 @@ class ChatController extends Notifier<ChatState> {
         _older = <ChatMessage>[];
         _olderLoaded = false;
         _hasMore = true;
+        // A page still loading belongs to the old window: drop it.
+        _generation++;
+        _loadingOlder = false;
+        _failed = false;
       }
       if (_olderLoaded) {
         final Set<String> kept = <String>{

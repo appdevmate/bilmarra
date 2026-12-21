@@ -120,6 +120,30 @@ void main() {
     expect(container.read(chatControllerProvider('r1')).canLoadOlder, isTrue);
   });
 
+  test('a page still loading for an old window is dropped', () async {
+    chat = FakeChat(
+      messages: <String, List<ChatMessage>>{
+        'r1': <ChatMessage>[for (int i = 50; i < 100; i++) msg(i)],
+      },
+    );
+    chat.olderPage = <ChatMessage>[for (int i = 0; i < 50; i++) msg(i)];
+    container = make();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    chat.olderGate = Completer<void>();
+    final Future<void> loading = container
+        .read(chatControllerProvider('r1').notifier)
+        .loadOlder();
+    for (int i = 100; i < 160; i++) {
+      chat.addMessage('r1', msg(i));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    chat.olderGate!.complete();
+    await loading;
+    await settle();
+    expect(texts().first, 'm110');
+    expect(texts(), hasLength(50));
+  });
+
   test('after a listener error, reload listens again', () async {
     chat = FakeChat(
       messages: <String, List<ChatMessage>>{
