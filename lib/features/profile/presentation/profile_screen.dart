@@ -71,6 +71,12 @@ class ProfileScreen extends ConsumerWidget {
                     onTap: () => context.push(AppRoutes.savedAddresses),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.block),
+                    title: Text(l10n.blockedTitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.blockedPeople),
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.shield_outlined),
                     title: Text(l10n.accountTitle),
                     trailing: const Icon(Icons.chevron_right),

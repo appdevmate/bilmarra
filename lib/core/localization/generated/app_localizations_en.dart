@@ -1735,6 +1735,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'offerExpired': 'The last offer expired with no answer.',
       'suspended': 'An account was suspended.',
       'accountDeleted': 'An account was deleted.',
+      'closed': 'This request was closed.',
       'other': 'This request is closed.',
     });
     return '$_temp0';
@@ -2195,4 +2196,231 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get requestMoreDetailsHint =>
       'Description, brand, link, instructions and photo.';
+
+  @override
+  String get chatTitle => 'Chat';
+
+  @override
+  String get chatNotAvailable => 'This chat is not available';
+
+  @override
+  String get chatMenu => 'Chat options';
+
+  @override
+  String get chatOpen => 'Chat';
+
+  @override
+  String chatOpenUnread(int count) {
+    return 'Chat ($count new)';
+  }
+
+  @override
+  String chatUnreadTab(int count) {
+    return '$count unread messages';
+  }
+
+  @override
+  String chatUnreadCount(int count) {
+    return '$count new';
+  }
+
+  @override
+  String get chatSafety =>
+      'Agree how and when you pay before anything is bought. Bilmarra does not handle payments. Never share card or bank details.';
+
+  @override
+  String get chatShareTip =>
+      'To talk by phone, use Share my number in the menu.';
+
+  @override
+  String get chatEmptyTitle => 'No messages yet';
+
+  @override
+  String get chatEmptyBody => 'Say hello and agree the details.';
+
+  @override
+  String get chatReadOnly =>
+      'This request is closed. The chat is now read-only.';
+
+  @override
+  String get chatInputHint => 'Write a message';
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String get chatAddPhoto => 'Add a photo';
+
+  @override
+  String get chatSendPhoto => 'Photo';
+
+  @override
+  String get chatSendReceipt => 'Receipt photo';
+
+  @override
+  String get chatReceiptHint =>
+      'Hide card numbers and personal details before you send a receipt.';
+
+  @override
+  String get chatReceiptTag => 'Receipt';
+
+  @override
+  String get chatPhotoLabel => 'Photo in the chat';
+
+  @override
+  String get chatToday => 'Today';
+
+  @override
+  String get chatYesterday => 'Yesterday';
+
+  @override
+  String get chatLoadOlder => 'Load older messages';
+
+  @override
+  String get chatLoadOlderFailed => 'Could not load. Try again';
+
+  @override
+  String get chatMessageDeleted => 'This message was deleted.';
+
+  @override
+  String get chatMessageUnsupported => 'Update the app to see this message.';
+
+  @override
+  String get chatSending => 'Sending…';
+
+  @override
+  String get chatSeen => 'Seen';
+
+  @override
+  String get chatRetry => 'Tap to retry';
+
+  @override
+  String get chatDiscard => 'Delete';
+
+  @override
+  String chatMessageSemantics(String name, String time) {
+    return 'Message from $name, $time';
+  }
+
+  @override
+  String get chatShareNumber => 'Share my number';
+
+  @override
+  String get chatStopSharing => 'Stop sharing my number';
+
+  @override
+  String get chatShareTitle => 'Share your number?';
+
+  @override
+  String chatShareBody(String phone, String name) {
+    return 'Your number $phone will show in this chat. Only $name will see it. You can stop sharing at any time, but what they already saw cannot be taken back.';
+  }
+
+  @override
+  String get chatShareConfirm => 'Share';
+
+  @override
+  String get chatShared => 'Your number is shared in this chat.';
+
+  @override
+  String get chatStopped => 'Your number is no longer shared.';
+
+  @override
+  String get chatYouSharedNumber => 'You shared your number';
+
+  @override
+  String get chatTheySharedNumber => 'Shared their number';
+
+  @override
+  String get chatNumberNotShared => 'No longer shared.';
+
+  @override
+  String get chatCall => 'Call';
+
+  @override
+  String get chatCallFailed => 'Could not open the phone app.';
+
+  @override
+  String get chatCopy => 'Copy';
+
+  @override
+  String get chatNumberCopied => 'Number copied.';
+
+  @override
+  String get chatReport => 'Report this chat';
+
+  @override
+  String get chatReportTitle => 'Report this chat';
+
+  @override
+  String get chatReportBody =>
+      'Our team will see the latest messages of this chat. The other person is not told who reported.';
+
+  @override
+  String get chatBlock => 'Block';
+
+  @override
+  String chatBlockTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get chatBlockBody =>
+      'You will not be able to message each other, and you cannot send each other new requests. Your open and agreed requests with this person will close. They are not told that you blocked them.';
+
+  @override
+  String get chatBlockConfirm => 'Block';
+
+  @override
+  String get chatBlocked => 'Blocked. This chat is closed.';
+
+  @override
+  String chatFailure(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'chatClosed': 'This chat is closed.',
+      'contactInfo': 'No phone numbers, emails or links in chat. To share your number, use Share my number.',
+      'photoInvalid': 'The photo could not be used. Choose another one.',
+      'notAgreed': 'You can share your number after the fee is agreed.',
+      'phoneRequired': 'Add a phone number to your account first.',
+      'receiptNotAllowed':
+          'Receipt photos can be sent by the traveler after the fee is agreed.',
+      'alreadyReported': 'You already reported this chat.',
+      'invalidInput': 'This message cannot be sent. Please check it.',
+      'rateLimited': 'Too many messages. Please wait a moment.',
+      'notFound': 'This chat is not available.',
+      'suspended': 'Your account is suspended.',
+      'signInRequired': 'Please sign in again.',
+      'network': 'No connection. Check your internet and try again.',
+      'other': 'Something went wrong. Please try again.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get blockedTitle => 'Blocked people';
+
+  @override
+  String get blockedEmptyTitle => 'No one is blocked';
+
+  @override
+  String get blockedEmptyBody => 'People you block from a chat show here.';
+
+  @override
+  String get blockedHint =>
+      'Unblocking does not reopen closed chats or requests.';
+
+  @override
+  String get blockedUnblock => 'Unblock';
+
+  @override
+  String blockedUnblockTitle(String name) {
+    return 'Unblock $name?';
+  }
+
+  @override
+  String get blockedUnblockBody =>
+      'You can send each other new requests again. Closed chats stay closed.';
+
+  @override
+  String get blockedUnblocked => 'Unblocked.';
 }

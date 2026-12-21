@@ -26,6 +26,11 @@ abstract final class AppRoutes {
   static String requestDetails(String requestId) =>
       '$orders/requests/$requestId';
 
+  // Chat (Phase 6).
+  static String requestChat(String requestId) =>
+      '$orders/requests/$requestId/chat';
+  static const String blockedPeople = '/profile/blocked';
+
   // Sign-in and account (Phase 2).
   static const String signIn = '/sign-in';
   static const String signInEmail = '/sign-in/email';
@@ -64,6 +69,7 @@ abstract final class AppRoutes {
     addEmail,
     changePassword,
     favorites,
+    blockedPeople,
   };
 
   /// Firestore-style document ids in paths (letters, digits, _ and -).
@@ -80,6 +86,9 @@ abstract final class AppRoutes {
   static final RegExp _requestPath = RegExp(
     r'^/orders/requests/[A-Za-z0-9_-]{1,128}$',
   );
+  static final RegExp _requestChatPath = RegExp(
+    r'^/orders/requests/[A-Za-z0-9_-]{1,128}/chat$',
+  );
 
   /// True when [path] needs a signed-in user with a profile. Matches route
   /// patterns too: traveler profiles are for signed-in users only (their
@@ -90,7 +99,8 @@ abstract final class AppRoutes {
       _travelerPath.hasMatch(path) ||
       _tripEditPath.hasMatch(path) ||
       _tripRequestPath.hasMatch(path) ||
-      _requestPath.hasMatch(path);
+      _requestPath.hasMatch(path) ||
+      _requestChatPath.hasMatch(path);
 
   /// Places a signed-in user may return to after signing in. Anything else
   /// in a `from` parameter is ignored (no open redirects).
@@ -106,6 +116,7 @@ abstract final class AppRoutes {
     account,
     favorites,
     search,
+    blockedPeople,
   };
 
   /// Where a guest goes to sign in, coming back to [from] afterwards.
@@ -149,6 +160,7 @@ abstract final class AppRoutes {
         _tripEditPath.hasMatch(uri.path) ||
         _tripRequestPath.hasMatch(uri.path) ||
         _requestPath.hasMatch(uri.path) ||
+        _requestChatPath.hasMatch(uri.path) ||
         _travelerPath.hasMatch(uri.path);
     if (!known) return null;
     return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;

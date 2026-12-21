@@ -8,6 +8,7 @@ import 'package:bilmarra/features/profile/domain/user_profile.dart';
 import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/features/onboarding/presentation/splash_screen.dart';
 import 'package:bilmarra/features/favorites/application/favorites_providers.dart';
+import 'package:bilmarra/features/chat/application/chat_providers.dart';
 import 'package:bilmarra/features/requests/application/requests_providers.dart';
 import 'package:bilmarra/features/requests/data/requests_repository.dart';
 
@@ -23,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_chat.dart';
 import 'fake_requests.dart';
 import 'fakes.dart';
 
@@ -101,6 +103,7 @@ Future<void> pumpBilmarraApp(
   FakeFavoritesRepository? favorites,
   FakeReportRepository? reports,
   RequestsRepository? requests,
+  FakeChat? chat,
   Map<String, Object> prefs = const <String, Object>{},
   Size size = const Size(1170, 2532),
   bool signedIn = false,
@@ -134,6 +137,7 @@ Future<void> pumpBilmarraApp(
               SampleTripRepository(clock: () => kTestNow, trips: <Trip>[]),
               clock: () => kTestNow,
             ));
+  final FakeChat fakeChat = chat ?? FakeChat(clock: () => kTestNow);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -150,6 +154,8 @@ Future<void> pumpBilmarraApp(
         requestsRepositoryProvider.overrideWithValue(
           requests ?? FakeRequestsRepository(),
         ),
+        chatRepositoryProvider.overrideWithValue(fakeChat),
+        chatCommandsProvider.overrideWithValue(fakeChat),
         authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
         profileRepositoryProvider.overrideWithValue(
           profiles ?? FakeProfileRepository(),

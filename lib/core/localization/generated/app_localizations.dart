@@ -3068,7 +3068,7 @@ abstract class AppLocalizations {
   /// No description provided for @requestCloseReason.
   ///
   /// In en, this message translates to:
-  /// **'{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} other{This request is closed.}}'**
+  /// **'{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} closed{This request was closed.} other{This request is closed.}}'**
   String requestCloseReason(String reason);
 
   /// No description provided for @declineReasonLabel.
@@ -3736,6 +3736,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Description, brand, link, instructions and photo.'**
   String get requestMoreDetailsHint;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatTitle;
+
+  /// No description provided for @chatNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat is not available'**
+  String get chatNotAvailable;
+
+  /// No description provided for @chatMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat options'**
+  String get chatMenu;
+
+  /// No description provided for @chatOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatOpen;
+
+  /// No description provided for @chatOpenUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat ({count} new)'**
+  String chatOpenUnread(int count);
+
+  /// No description provided for @chatUnreadTab.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unread messages'**
+  String chatUnreadTab(int count);
+
+  /// No description provided for @chatUnreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String chatUnreadCount(int count);
+
+  /// No description provided for @chatSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree how and when you pay before anything is bought. Bilmarra does not handle payments. Never share card or bank details.'**
+  String get chatSafety;
+
+  /// No description provided for @chatShareTip.
+  ///
+  /// In en, this message translates to:
+  /// **'To talk by phone, use Share my number in the menu.'**
+  String get chatShareTip;
+
+  /// No description provided for @chatEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get chatEmptyTitle;
+
+  /// No description provided for @chatEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello and agree the details.'**
+  String get chatEmptyBody;
+
+  /// No description provided for @chatReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is closed. The chat is now read-only.'**
+  String get chatReadOnly;
+
+  /// No description provided for @chatInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get chatInputHint;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatSend;
+
+  /// No description provided for @chatAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo'**
+  String get chatAddPhoto;
+
+  /// No description provided for @chatSendPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get chatSendPhoto;
+
+  /// No description provided for @chatSendReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt photo'**
+  String get chatSendReceipt;
+
+  /// No description provided for @chatReceiptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide card numbers and personal details before you send a receipt.'**
+  String get chatReceiptHint;
+
+  /// No description provided for @chatReceiptTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get chatReceiptTag;
+
+  /// No description provided for @chatPhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo in the chat'**
+  String get chatPhotoLabel;
+
+  /// No description provided for @chatToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatToday;
+
+  /// No description provided for @chatYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatYesterday;
+
+  /// No description provided for @chatLoadOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Load older messages'**
+  String get chatLoadOlder;
+
+  /// No description provided for @chatLoadOlderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load. Try again'**
+  String get chatLoadOlderFailed;
+
+  /// No description provided for @chatMessageDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This message was deleted.'**
+  String get chatMessageDeleted;
+
+  /// No description provided for @chatMessageUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the app to see this message.'**
+  String get chatMessageUnsupported;
+
+  /// No description provided for @chatSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get chatSending;
+
+  /// No description provided for @chatSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get chatSeen;
+
+  /// No description provided for @chatRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to retry'**
+  String get chatRetry;
+
+  /// No description provided for @chatDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chatDiscard;
+
+  /// No description provided for @chatMessageSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Message from {name}, {time}'**
+  String chatMessageSemantics(String name, String time);
+
+  /// No description provided for @chatShareNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my number'**
+  String get chatShareNumber;
+
+  /// No description provided for @chatStopSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing my number'**
+  String get chatStopSharing;
+
+  /// No description provided for @chatShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your number?'**
+  String get chatShareTitle;
+
+  /// No description provided for @chatShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number {phone} will show in this chat. Only {name} will see it. You can stop sharing at any time, but what they already saw cannot be taken back.'**
+  String chatShareBody(String phone, String name);
+
+  /// No description provided for @chatShareConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get chatShareConfirm;
+
+  /// No description provided for @chatShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is shared in this chat.'**
+  String get chatShared;
+
+  /// No description provided for @chatStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is no longer shared.'**
+  String get chatStopped;
+
+  /// No description provided for @chatYouSharedNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'You shared your number'**
+  String get chatYouSharedNumber;
+
+  /// No description provided for @chatTheySharedNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared their number'**
+  String get chatTheySharedNumber;
+
+  /// No description provided for @chatNumberNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer shared.'**
+  String get chatNumberNotShared;
+
+  /// No description provided for @chatCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get chatCall;
+
+  /// No description provided for @chatCallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the phone app.'**
+  String get chatCallFailed;
+
+  /// No description provided for @chatCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get chatCopy;
+
+  /// No description provided for @chatNumberCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Number copied.'**
+  String get chatNumberCopied;
+
+  /// No description provided for @chatReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this chat'**
+  String get chatReport;
+
+  /// No description provided for @chatReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this chat'**
+  String get chatReportTitle;
+
+  /// No description provided for @chatReportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team will see the latest messages of this chat. The other person is not told who reported.'**
+  String get chatReportBody;
+
+  /// No description provided for @chatBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get chatBlock;
+
+  /// No description provided for @chatBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String chatBlockTitle(String name);
+
+  /// No description provided for @chatBlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not be able to message each other, and you cannot send each other new requests. Your open and agreed requests with this person will close. They are not told that you blocked them.'**
+  String get chatBlockBody;
+
+  /// No description provided for @chatBlockConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get chatBlockConfirm;
+
+  /// No description provided for @chatBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked. This chat is closed.'**
+  String get chatBlocked;
+
+  /// No description provided for @chatFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number after the fee is agreed.} phoneRequired{Add a phone number to your account first.} receiptNotAllowed{Receipt photos can be sent by the traveler after the fee is agreed.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
+  String chatFailure(String code);
+
+  /// No description provided for @blockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockedTitle;
+
+  /// No description provided for @blockedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is blocked'**
+  String get blockedEmptyTitle;
+
+  /// No description provided for @blockedEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'People you block from a chat show here.'**
+  String get blockedEmptyBody;
+
+  /// No description provided for @blockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocking does not reopen closed chats or requests.'**
+  String get blockedHint;
+
+  /// No description provided for @blockedUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get blockedUnblock;
+
+  /// No description provided for @blockedUnblockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}?'**
+  String blockedUnblockTitle(String name);
+
+  /// No description provided for @blockedUnblockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can send each other new requests again. Closed chats stay closed.'**
+  String get blockedUnblockBody;
+
+  /// No description provided for @blockedUnblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocked.'**
+  String get blockedUnblocked;
 }
 
 class _AppLocalizationsDelegate

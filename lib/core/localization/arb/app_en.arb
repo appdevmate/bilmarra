@@ -897,7 +897,7 @@
       }
     }
   },
-  "requestCloseReason": "{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} other{This request is closed.}}",
+  "requestCloseReason": "{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} closed{This request was closed.} other{This request is closed.}}",
   "@requestCloseReason": {
     "placeholders": {
       "reason": {
@@ -1220,5 +1220,129 @@
   "requestTripRequestsMany": "Requests (20+)",
   "requestOffersEmpty": "No offers yet.",
   "requestMoreDetails": "More details (optional)",
-  "requestMoreDetailsHint": "Description, brand, link, instructions and photo."
+  "requestMoreDetailsHint": "Description, brand, link, instructions and photo.",
+  "chatTitle": "Chat",
+  "chatNotAvailable": "This chat is not available",
+  "chatMenu": "Chat options",
+  "chatOpen": "Chat",
+  "chatOpenUnread": "Chat ({count} new)",
+  "@chatOpenUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatUnreadTab": "{count} unread messages",
+  "@chatUnreadTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatUnreadCount": "{count} new",
+  "@chatUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSafety": "Agree how and when you pay before anything is bought. Bilmarra does not handle payments. Never share card or bank details.",
+  "chatShareTip": "To talk by phone, use Share my number in the menu.",
+  "chatEmptyTitle": "No messages yet",
+  "chatEmptyBody": "Say hello and agree the details.",
+  "chatReadOnly": "This request is closed. The chat is now read-only.",
+  "chatInputHint": "Write a message",
+  "chatSend": "Send",
+  "chatAddPhoto": "Add a photo",
+  "chatSendPhoto": "Photo",
+  "chatSendReceipt": "Receipt photo",
+  "chatReceiptHint": "Hide card numbers and personal details before you send a receipt.",
+  "chatReceiptTag": "Receipt",
+  "chatPhotoLabel": "Photo in the chat",
+  "chatToday": "Today",
+  "chatYesterday": "Yesterday",
+  "chatLoadOlder": "Load older messages",
+  "chatLoadOlderFailed": "Could not load. Try again",
+  "chatMessageDeleted": "This message was deleted.",
+  "chatMessageUnsupported": "Update the app to see this message.",
+  "chatSending": "Sending…",
+  "chatSeen": "Seen",
+  "chatRetry": "Tap to retry",
+  "chatDiscard": "Delete",
+  "chatMessageSemantics": "Message from {name}, {time}",
+  "@chatMessageSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chatShareNumber": "Share my number",
+  "chatStopSharing": "Stop sharing my number",
+  "chatShareTitle": "Share your number?",
+  "chatShareBody": "Your number {phone} will show in this chat. Only {name} will see it. You can stop sharing at any time, but what they already saw cannot be taken back.",
+  "@chatShareBody": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatShareConfirm": "Share",
+  "chatShared": "Your number is shared in this chat.",
+  "chatStopped": "Your number is no longer shared.",
+  "chatYouSharedNumber": "You shared your number",
+  "chatTheySharedNumber": "Shared their number",
+  "chatNumberNotShared": "No longer shared.",
+  "chatCall": "Call",
+  "chatCallFailed": "Could not open the phone app.",
+  "chatCopy": "Copy",
+  "chatNumberCopied": "Number copied.",
+  "chatReport": "Report this chat",
+  "chatReportTitle": "Report this chat",
+  "chatReportBody": "Our team will see the latest messages of this chat. The other person is not told who reported.",
+  "chatBlock": "Block",
+  "chatBlockTitle": "Block {name}?",
+  "@chatBlockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBlockBody": "You will not be able to message each other, and you cannot send each other new requests. Your open and agreed requests with this person will close. They are not told that you blocked them.",
+  "chatBlockConfirm": "Block",
+  "chatBlocked": "Blocked. This chat is closed.",
+  "chatFailure": "{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number after the fee is agreed.} phoneRequired{Add a phone number to your account first.} receiptNotAllowed{Receipt photos can be sent by the traveler after the fee is agreed.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}",
+  "@chatFailure": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "blockedTitle": "Blocked people",
+  "blockedEmptyTitle": "No one is blocked",
+  "blockedEmptyBody": "People you block from a chat show here.",
+  "blockedHint": "Unblocking does not reopen closed chats or requests.",
+  "blockedUnblock": "Unblock",
+  "blockedUnblockTitle": "Unblock {name}?",
+  "@blockedUnblockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockedUnblockBody": "You can send each other new requests again. Closed chats stay closed.",
+  "blockedUnblocked": "Unblocked."
 }

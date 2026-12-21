@@ -10,6 +10,7 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../chat/presentation/chat_widgets.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../trips/presentation/trip_labels.dart';
 import '../application/requests_providers.dart';
@@ -154,6 +155,14 @@ class _DetailsState extends ConsumerState<_Details> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: RequestStatusChip(status: r.status),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ChatButton(
+              requestId: r.id,
+              onPressed: () => context.push(AppRoutes.requestChat(r.id)),
+            ),
           ),
           const SizedBox(height: 12),
           if (r.status == RequestStatus.quoteAccepted && r.agreedFeeQar != null)

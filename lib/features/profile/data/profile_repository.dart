@@ -62,7 +62,12 @@ class FirebaseProfileRepository implements ProfileRepository {
   final FirebaseFunctions _fn;
   final FirebaseStorage _files;
 
-  static String avatarPath(String uid) => 'users/$uid/avatar.jpg';
+  static
+  /// Upload slot for a new profile photo (Phase 6).
+  String
+  avatarUploadSlot(String uid) => 'avatar_uploads/$uid/pending.jpg';
+
+  String avatarPath(String uid) => 'users/$uid/avatar.jpg';
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
@@ -153,14 +158,14 @@ class FirebaseProfileRepository implements ProfileRepository {
   @override
   Future<void> uploadPhoto({required String uid, required Uint8List jpeg}) =>
       _guard(() async {
-        final String path = avatarPath(uid);
+        // Phase 6 (D4): the photo goes to the user's upload slot; the
+        // setProfilePhoto function re-encodes it (no metadata) and sets it.
         await _files
-            .ref(path)
+            .ref(avatarUploadSlot(uid))
             .putData(jpeg, SettableMetadata(contentType: 'image/jpeg'));
-        await _db.collection('users').doc(uid).update(<String, Object?>{
-          'photoPath': path,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+        await _fn
+            .httpsCallable('setProfilePhoto')
+            .call<Object?>(<String, Object?>{});
       });
 
   @override

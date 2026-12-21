@@ -8,6 +8,7 @@ import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../trips/presentation/trip_labels.dart';
 import '../application/my_requests_controller.dart';
+import '../../chat/application/chat_providers.dart';
 import '../application/requests_providers.dart';
 import '../data/requests_repository.dart';
 import '../domain/item_request.dart';
@@ -114,19 +115,22 @@ class _RequestList extends ConsumerWidget {
   }
 }
 
-/// One request in a list: item, place, other person, fee, status.
-class RequestCard extends StatelessWidget {
+/// One request in a list: item, place, other person, fee, status, and the
+/// number of unread chat messages (Phase 6).
+class RequestCard extends ConsumerWidget {
   const RequestCard({required this.request, required this.role, super.key});
 
   final ItemRequest request;
   final RequestRole role;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final Locale locale = Localizations.localeOf(context);
     final ItemRequest r = request;
+    // From the one chat_state listener, not a listener per row.
+    final int unread = ref.watch(chatUnreadProvider).value?.of(r.id) ?? 0;
     final PersonSummary other = r.otherPerson(role);
     final String otherName = other.deleted || other.displayName == null
         ? l10n.requestDeletedUser
@@ -187,6 +191,12 @@ class RequestCard extends StatelessWidget {
                           l10n.requestCardFee(fee),
                           style: theme.textTheme.bodySmall,
                         ),
+                        if (unread > 0)
+                          Badge(
+                            backgroundColor: theme.colorScheme.primary,
+                            textColor: theme.colorScheme.onPrimary,
+                            label: Text(l10n.chatUnreadCount(unread)),
+                          ),
                       ],
                     ),
                   ],

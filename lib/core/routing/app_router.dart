@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/chat/presentation/blocked_people_screen.dart';
+import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/authentication/application/auth_providers.dart';
 import '../../features/authentication/domain/phone_verification.dart';
 import '../../features/authentication/presentation/email_auth_screen.dart';
@@ -229,6 +231,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, GoRouterState state) => RequestDetailsScreen(
                       requestId: state.pathParameters['requestId']!,
                     ),
+                    routes: <RouteBase>[
+                      // Chat of the request (Phase 6); the two parties only.
+                      GoRoute(
+                        path: 'chat',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, GoRouterState state) => ChatScreen(
+                          requestId: state.pathParameters['requestId']!,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -249,6 +261,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'favorites',
                     parentNavigatorKey: rootKey,
                     builder: (_, _) => const FavoritesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'blocked',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const BlockedPeopleScreen(),
                   ),
                   GoRoute(
                     path: 'addresses',

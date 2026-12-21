@@ -1739,6 +1739,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'offerExpired': 'آخر عرض انتهى بدون رد.',
       'suspended': 'تم إيقاف أحد الحسابات.',
       'accountDeleted': 'أحد الحسابات انحذف.',
+      'closed': 'هالطلب انسكّر.',
       'other': 'هالطلب مسكّر.',
     });
     return '$_temp0';
@@ -2192,4 +2193,227 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get requestMoreDetailsHint =>
       'الوصف، الماركة، الرابط، التعليمات والصورة.';
+
+  @override
+  String get chatTitle => 'المحادثة';
+
+  @override
+  String get chatNotAvailable => 'هذي المحادثة غير متاحة';
+
+  @override
+  String get chatMenu => 'خيارات المحادثة';
+
+  @override
+  String get chatOpen => 'المحادثة';
+
+  @override
+  String chatOpenUnread(int count) {
+    return 'المحادثة ($count جديدة)';
+  }
+
+  @override
+  String chatUnreadTab(int count) {
+    return '$count رسائل غير مقروءة';
+  }
+
+  @override
+  String chatUnreadCount(int count) {
+    return '$count جديدة';
+  }
+
+  @override
+  String get chatSafety =>
+      'اتفقوا على طريقة ووقت الدفع قبل شراء أي شيء. بالمرّة ما يتعامل مع المدفوعات. لا تشارك بيانات البطاقة أو الحساب البنكي أبدًا.';
+
+  @override
+  String get chatShareTip => 'للتواصل بالهاتف، استخدم «شارك رقمي» من القائمة.';
+
+  @override
+  String get chatEmptyTitle => 'ما فيه رسائل بعد';
+
+  @override
+  String get chatEmptyBody => 'سلّم واتفقوا على التفاصيل.';
+
+  @override
+  String get chatReadOnly => 'هالطلب مسكّر. المحادثة الحين للقراءة بس.';
+
+  @override
+  String get chatInputHint => 'اكتب رسالة';
+
+  @override
+  String get chatSend => 'إرسال';
+
+  @override
+  String get chatAddPhoto => 'أضف صورة';
+
+  @override
+  String get chatSendPhoto => 'صورة';
+
+  @override
+  String get chatSendReceipt => 'صورة الإيصال';
+
+  @override
+  String get chatReceiptHint =>
+      'غطِّ أرقام البطاقة والبيانات الشخصية قبل إرسال الإيصال.';
+
+  @override
+  String get chatReceiptTag => 'إيصال';
+
+  @override
+  String get chatPhotoLabel => 'صورة في المحادثة';
+
+  @override
+  String get chatToday => 'اليوم';
+
+  @override
+  String get chatYesterday => 'أمس';
+
+  @override
+  String get chatLoadOlder => 'عرض الرسائل الأقدم';
+
+  @override
+  String get chatLoadOlderFailed => 'تعذّر التحميل. حاول مرة ثانية';
+
+  @override
+  String get chatMessageDeleted => 'تم حذف هذي الرسالة.';
+
+  @override
+  String get chatMessageUnsupported => 'حدّث التطبيق عشان تشوف هذي الرسالة.';
+
+  @override
+  String get chatSending => 'جارٍ الإرسال…';
+
+  @override
+  String get chatSeen => 'تمت القراءة';
+
+  @override
+  String get chatRetry => 'اضغط لإعادة المحاولة';
+
+  @override
+  String get chatDiscard => 'حذف';
+
+  @override
+  String chatMessageSemantics(String name, String time) {
+    return 'رسالة من $name، $time';
+  }
+
+  @override
+  String get chatShareNumber => 'شارك رقمي';
+
+  @override
+  String get chatStopSharing => 'أوقف مشاركة رقمي';
+
+  @override
+  String get chatShareTitle => 'تبي تشارك رقمك؟';
+
+  @override
+  String chatShareBody(String phone, String name) {
+    return 'رقمك $phone بيظهر في هذي المحادثة. $name بس يقدر يشوفه. تقدر توقف المشاركة في أي وقت، لكن اللي شافه قبل ما يمكن استرجاعه.';
+  }
+
+  @override
+  String get chatShareConfirm => 'مشاركة';
+
+  @override
+  String get chatShared => 'تمت مشاركة رقمك في هذي المحادثة.';
+
+  @override
+  String get chatStopped => 'رقمك ما عاد مشارك.';
+
+  @override
+  String get chatYouSharedNumber => 'شاركت رقمك';
+
+  @override
+  String get chatTheySharedNumber => 'شارك رقمه';
+
+  @override
+  String get chatNumberNotShared => 'ما عاد مشارك.';
+
+  @override
+  String get chatCall => 'اتصال';
+
+  @override
+  String get chatCallFailed => 'تعذّر فتح تطبيق الهاتف.';
+
+  @override
+  String get chatCopy => 'نسخ';
+
+  @override
+  String get chatNumberCopied => 'تم نسخ الرقم.';
+
+  @override
+  String get chatReport => 'الإبلاغ عن المحادثة';
+
+  @override
+  String get chatReportTitle => 'الإبلاغ عن المحادثة';
+
+  @override
+  String get chatReportBody =>
+      'فريقنا بيشوف آخر رسائل هذي المحادثة. الطرف الثاني ما يعرف منو بلّغ.';
+
+  @override
+  String get chatBlock => 'حظر';
+
+  @override
+  String chatBlockTitle(String name) {
+    return 'تحظر $name؟';
+  }
+
+  @override
+  String get chatBlockBody =>
+      'ما راح تقدرون تراسلون بعض، ولا ترسلون لبعض طلبات جديدة. طلباتك المفتوحة والمتفق عليها مع هذا الشخص بتنغلق. ما راح نخبره إنك حظرته.';
+
+  @override
+  String get chatBlockConfirm => 'حظر';
+
+  @override
+  String get chatBlocked => 'تم الحظر. هذي المحادثة مغلقة.';
+
+  @override
+  String chatFailure(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'chatClosed': 'هذي المحادثة مغلقة.',
+      'contactInfo': 'ممنوع أرقام الهاتف والإيميلات والروابط في المحادثة. لمشاركة رقمك استخدم «شارك رقمي».',
+      'photoInvalid': 'ما قدرنا نستخدم الصورة. اختر صورة ثانية.',
+      'notAgreed': 'تقدر تشارك رقمك بعد الاتفاق على الأجرة.',
+      'phoneRequired': 'أضف رقم هاتف لحسابك أول.',
+      'receiptNotAllowed': 'صور الإيصال يرسلها المسافر بعد الاتفاق على الأجرة.',
+      'alreadyReported': 'سبق وبلّغت عن هذي المحادثة.',
+      'invalidInput': 'ما يمكن إرسال هذي الرسالة. راجعها.',
+      'rateLimited': 'رسائل كثيرة. انتظر شوي.',
+      'notFound': 'هذي المحادثة غير متاحة.',
+      'suspended': 'حسابك موقوف.',
+      'signInRequired': 'سجّل الدخول مرة ثانية.',
+      'network': 'ما فيه اتصال. تأكد من الإنترنت وحاول مرة ثانية.',
+      'other': 'صار خطأ. حاول مرة ثانية.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get blockedTitle => 'المحظورون';
+
+  @override
+  String get blockedEmptyTitle => 'ما فيه أحد محظور';
+
+  @override
+  String get blockedEmptyBody => 'الأشخاص اللي تحظرهم من المحادثة يظهرون هنا.';
+
+  @override
+  String get blockedHint => 'إلغاء الحظر ما يفتح المحادثات أو الطلبات المغلقة.';
+
+  @override
+  String get blockedUnblock => 'إلغاء الحظر';
+
+  @override
+  String blockedUnblockTitle(String name) {
+    return 'تلغي حظر $name؟';
+  }
+
+  @override
+  String get blockedUnblockBody =>
+      'تقدرون ترسلون لبعض طلبات جديدة مرة ثانية. المحادثات المغلقة تبقى مغلقة.';
+
+  @override
+  String get blockedUnblocked => 'تم إلغاء الحظر.';
 }
