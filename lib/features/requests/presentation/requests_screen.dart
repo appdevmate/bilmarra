@@ -192,10 +192,25 @@ class RequestCard extends ConsumerWidget {
                           style: theme.textTheme.bodySmall,
                         ),
                         if (unread > 0)
-                          Badge(
-                            backgroundColor: theme.colorScheme.primary,
-                            textColor: theme.colorScheme.onPrimary,
-                            label: Text(l10n.chatUnreadCount(unread)),
+                          // A small pill (a Badge is too short for words
+                          // with large text).
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                l10n.chatUnreadCount(unread),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onPrimary,
+                                ),
+                              ),
+                            ),
                           ),
                       ],
                     ),

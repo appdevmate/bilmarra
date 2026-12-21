@@ -2212,13 +2212,29 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String chatUnreadTab(int count) {
-    return '$count رسائل غير مقروءة';
+  String chatUnreadTab(String tab, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رسالة غير مقروءة',
+      few: '$count رسائل غير مقروءة',
+      two: 'رسالتين غير مقروءة',
+      one: 'رسالة وحدة غير مقروءة',
+    );
+    return '$tab، $_temp0';
   }
 
   @override
   String chatUnreadCount(int count) {
     return '$count جديدة';
+  }
+
+  @override
+  String get chatNotSent => 'ما انرسلت';
+
+  @override
+  String chatCaptionTooLong(int max) {
+    return 'التعليق لازم ما يزيد عن $max حرف.';
   }
 
   @override
@@ -2232,7 +2248,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatEmptyTitle => 'ما فيه رسائل بعد';
 
   @override
-  String get chatEmptyBody => 'سلّم واتفقوا على التفاصيل.';
+  String get chatEmptyBody => 'ابدأ بالسلام واتفقوا على التفاصيل.';
 
   @override
   String get chatReadOnly => 'هالطلب مسكّر. المحادثة الحين للقراءة بس.';
@@ -2287,10 +2303,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatSeen => 'تمت القراءة';
 
   @override
-  String get chatRetry => 'اضغط لإعادة المحاولة';
+  String get chatRetry => 'إعادة المحاولة';
 
   @override
-  String get chatDiscard => 'حذف';
+  String get chatDiscard => 'إلغاء الرسالة';
 
   @override
   String chatMessageSemantics(String name, String time) {
@@ -2308,7 +2324,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String chatShareBody(String phone, String name) {
-    return 'رقمك $phone بيظهر في هذي المحادثة. $name بس يقدر يشوفه. تقدر توقف المشاركة في أي وقت، لكن اللي شافه قبل ما يمكن استرجاعه.';
+    return 'رقمك $phone بيظهر في هذي المحادثة. $name بس يقدر يشوفه. تقدر توقف المشاركة في أي وقت، بس اللي شافه قبل ما نقدر نرجّعه.';
   }
 
   @override
@@ -2372,12 +2388,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String chatFailure(String code) {
     String _temp0 = intl.Intl.selectLogic(code, {
-      'chatClosed': 'هذي المحادثة مغلقة.',
+      'chatClosed': 'هذي المحادثة مسكّرة.',
       'contactInfo': 'ممنوع أرقام الهاتف والإيميلات والروابط في المحادثة. لمشاركة رقمك استخدم «شارك رقمي».',
       'photoInvalid': 'ما قدرنا نستخدم الصورة. اختر صورة ثانية.',
       'notAgreed': 'تقدر تشارك رقمك بعد الاتفاق على الأجرة.',
       'phoneRequired': 'أضف رقم هاتف لحسابك أول.',
       'receiptNotAllowed': 'صور الإيصال يرسلها المسافر بعد الاتفاق على الأجرة.',
+      'photoBusy': 'انتظر لين تنرسل الصورة الثانية.',
       'alreadyReported': 'سبق وبلّغت عن هذي المحادثة.',
       'invalidInput': 'ما يمكن إرسال هذي الرسالة. راجعها.',
       'rateLimited': 'رسائل كثيرة. انتظر شوي.',

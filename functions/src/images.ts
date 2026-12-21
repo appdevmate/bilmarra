@@ -123,6 +123,12 @@ export async function savePhoto(path: string, jpeg: Buffer): Promise<void> {
     });
 }
 
+/** The error code only: Storage messages can hold paths (ids, uids). */
+function errorCode(error: unknown): string {
+  const code = typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
+  return typeof code === "number" || typeof code === "string" ? String(code) : "unknown";
+}
+
 /** Removes the checked slot version only (a newer upload stays). */
 export async function clearSlot(photo: PreparedPhoto): Promise<void> {
   const match = photo.generation !== null ? { ifGenerationMatch: photo.generation } : {};
@@ -137,5 +143,5 @@ export async function deletePhoto(path: string): Promise<void> {
   await bucket()
     .file(path)
     .delete({ ignoreNotFound: true })
-    .catch((error: unknown) => logger.warn("photo delete failed", { error: String(error) }));
+    .catch((error: unknown) => logger.warn("photo delete failed", { code: errorCode(error) }));
 }

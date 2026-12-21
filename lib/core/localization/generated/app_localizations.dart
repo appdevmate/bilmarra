@@ -3770,14 +3770,26 @@ abstract class AppLocalizations {
   /// No description provided for @chatUnreadTab.
   ///
   /// In en, this message translates to:
-  /// **'{count} unread messages'**
-  String chatUnreadTab(int count);
+  /// **'{tab}, {count, plural, =1{1 unread message} other{{count} unread messages}}'**
+  String chatUnreadTab(String tab, int count);
 
   /// No description provided for @chatUnreadCount.
   ///
   /// In en, this message translates to:
   /// **'{count} new'**
   String chatUnreadCount(int count);
+
+  /// No description provided for @chatNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get chatNotSent;
+
+  /// No description provided for @chatCaptionTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'A caption can have up to {max} characters.'**
+  String chatCaptionTooLong(int max);
 
   /// No description provided for @chatSafety.
   ///
@@ -3908,13 +3920,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatRetry.
   ///
   /// In en, this message translates to:
-  /// **'Tap to retry'**
+  /// **'Retry'**
   String get chatRetry;
 
   /// No description provided for @chatDiscard.
   ///
   /// In en, this message translates to:
-  /// **'Delete'**
+  /// **'Discard'**
   String get chatDiscard;
 
   /// No description provided for @chatMessageSemantics.
@@ -4058,7 +4070,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatFailure.
   ///
   /// In en, this message translates to:
-  /// **'{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number after the fee is agreed.} phoneRequired{Add a phone number to your account first.} receiptNotAllowed{Receipt photos can be sent by the traveler after the fee is agreed.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
+  /// **'{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number after the fee is agreed.} phoneRequired{Add a phone number to your account first.} receiptNotAllowed{Receipt photos can be sent by the traveler after the fee is agreed.} photoBusy{Please wait until the other photo is sent.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
   String chatFailure(String code);
 
   /// No description provided for @blockedTitle.

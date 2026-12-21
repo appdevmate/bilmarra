@@ -5,7 +5,7 @@ import type { UserRecord } from "firebase-admin/auth";
 import { requireUid } from "./auth_guard";
 import { DEFAULT_POLICY_VERSIONS, IMAGE_LIMITS, POLICY_TYPES, PolicyVersions } from "./config";
 import { adminAuth, db } from "./firebase";
-import { clearSlot, preparePhoto, savePhoto } from "./images";
+import { clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { enforceRateLimit } from "./rate_limit";
 import { parseCreateProfileInput } from "./validation";
 
@@ -145,13 +145,19 @@ export async function setProfilePhotoHandler(
   );
   const path = avatarPath(uid);
   await savePhoto(path, photo.jpeg);
-  await db().runTransaction(async (tx) => {
-    const snap = await tx.get(db().collection("users").doc(uid));
-    if (!snap.exists || snap.get("isSuspended") === true) {
-      throw new HttpsError("failed-precondition", "profile-required");
-    }
-    tx.update(snap.ref, { photoPath: path, updatedAt: FieldValue.serverTimestamp() });
-  });
+  try {
+    await db().runTransaction(async (tx) => {
+      const snap = await tx.get(db().collection("users").doc(uid));
+      if (!snap.exists || snap.get("isSuspended") === true) {
+        throw new HttpsError("failed-precondition", "profile-required");
+      }
+      tx.update(snap.ref, { photoPath: path, updatedAt: FieldValue.serverTimestamp() });
+    });
+  } catch (error) {
+    // The account was deleted meanwhile: leave no readable photo behind.
+    if (!(await db().collection("users").doc(uid).get()).exists) await deletePhoto(path);
+    throw error;
+  }
   await clearSlot(photo);
   return { photoPath: path };
 }

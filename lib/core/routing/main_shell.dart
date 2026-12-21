@@ -50,7 +50,9 @@ class MainShell extends ConsumerWidget {
             icon: badged(Icons.receipt_long_outlined),
             selectedIcon: badged(Icons.receipt_long),
             label: l10n.navOrders,
-            tooltip: unread > 0 ? l10n.chatUnreadTab(unread) : null,
+            tooltip: unread > 0
+                ? l10n.chatUnreadTab(l10n.navOrders, unread)
+                : null,
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),

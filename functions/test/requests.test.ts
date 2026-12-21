@@ -957,8 +957,11 @@ describe("profile -> requests", () => {
     await db().doc("users/trav").update({ isSuspended: true });
     const result = await syncUserRequests("trav", { ...profile, displayName: "Tariq" }, { ...profile, displayName: "Tariq", isSuspended: true });
     expect(result.cancelled).toBe(2);
-    expect(await req(open)).toMatchObject({ status: "cancelled", closeReason: "suspended" });
-    expect(await req(agreed)).toMatchObject({ status: "cancelled", closeReason: "suspended" });
+    expect(await req(open)).toMatchObject({ status: "cancelled", closeReason: "closed" });
+    expect(await req(agreed)).toMatchObject({ status: "cancelled", closeReason: "closed" });
+    // The other person sees the neutral "closed"; the cause is in audit_log only.
+    const log = await db().collection("audit_log").where("requestId", "==", open).where("to", "==", "cancelled").get();
+    expect(log.docs.map((d) => d.get("reason"))).toEqual(["suspended"]);
     expect(await accepted(tripId)).toBe(0);
   });
 

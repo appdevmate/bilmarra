@@ -60,6 +60,8 @@ void main() {
     String localeCode = 'en',
     String location = '/orders/requests/r1/chat',
     bool withRequest = true,
+    bool withPhone = true,
+    bool failLatest = false,
   }) async {
     final FakeChat chat = FakeChat(
       conversations: <String, Conversation>{'r1': conversation ?? conv()},
@@ -67,11 +69,11 @@ void main() {
       sharedPhones: phones,
       unread: unread,
       clock: () => kTestNow,
-    );
+    )..failLatestOnce = failLatest;
     await pumpBilmarraApp(
       tester,
       signedIn: true,
-      withPhone: true,
+      withPhone: withPhone,
       localeCode: localeCode,
       chat: chat,
       requests: FakeRequestsRepository(
@@ -211,7 +213,7 @@ void main() {
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'call 55512345',
       );
-      expect(find.text('Tap to retry'), findsNothing);
+      expect(find.text('Retry'), findsNothing);
     },
   );
 
@@ -224,14 +226,18 @@ void main() {
     await tester.pump();
     await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
-    expect(find.text('Tap to retry'), findsOneWidget);
-    await tester.tap(find.text('Tap to retry'));
+    expect(find.text('Not sent'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expect(find.text('Tap to retry'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
     expect(
       chat.calls.where((String c) => c == 'send:r1:text:Are you there?'),
       hasLength(2),
     );
+    // The retry reuses the same id, so the backend stores it once.
+    expect(chat.sentIds, hasLength(2));
+    expect(chat.sentIds.first, chat.sentIds.last);
     expect(find.text('Are you there?'), findsOneWidget);
   });
 
@@ -275,6 +281,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(chat.calls, contains('sharePhone:r1'));
     expect(find.text('Your number is shared in this chat.'), findsOneWidget);
+  });
+
+  testWidgets('Share my number with no phone on the account: no dialog', (
+    WidgetTester tester,
+  ) async {
+    final FakeChat chat = await open(
+      tester,
+      status: RequestStatus.quoteAccepted,
+      withPhone: false,
+    );
+    await menu(tester, 'Share my number');
+    expect(find.text('Share your number?'), findsNothing);
+    expect(
+      find.text('Add a phone number to your account first.'),
+      findsOneWidget,
+    );
+    expect(chat.calls, isNot(contains('sharePhone:r1')));
+  });
+
+  testWidgets('the message list recovers after a connection error', (
+    WidgetTester tester,
+  ) async {
+    await open(
+      tester,
+      failLatest: true,
+      messages: <ChatMessage>[m('them_1', them, 'Still here')],
+    );
+    expect(find.text('Still here'), findsNothing);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Still here'), findsOneWidget);
   });
 
   testWidgets('no Share my number before the fee is agreed', (

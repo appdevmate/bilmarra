@@ -15,6 +15,8 @@
  * A request that is missing and one the caller is not a party of give the
  * same error, so request ids cannot be probed.
  */
+import { randomBytes } from "node:crypto";
+
 import { DocumentData, FieldPath, FieldValue, Transaction } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
@@ -58,8 +60,12 @@ function chatClosed(): HttpsError {
   return new HttpsError("failed-precondition", "chat-closed");
 }
 
-export const chatPhotoPath = (requestId: string, messageId: string): string =>
-  `chat_photos/${requestId}/${messageId}.jpg`;
+/**
+ * A new, random path for each send: two sends of the same message never
+ * write the same file, so a stored photo can never be swapped later.
+ */
+export const chatPhotoPath = (requestId: string, messageId: string, suffix = randomBytes(6).toString("hex")): string =>
+  `chat_photos/${requestId}/${messageId}_${suffix}.jpg`;
 
 interface ChatContext {
   requestId: string;
@@ -181,6 +187,13 @@ export async function sendMessageHandler(
   await enforceRateLimit(uid, "sendMessage_min", now);
   await enforceRateLimit(uid, "sendMessage_day", now);
   const hasPhoto = input.kind !== "text";
+  // Cheap party check before any photo work or Storage write; the full
+  // checks run again in the transaction.
+  if (hasPhoto) {
+    const requestSnap = await db().collection("trip_requests").doc(input.requestId).get();
+    const data = requestSnap.data();
+    if (!data || !roleOf(data, uid)) throw notFound();
+  }
   const photo = hasPhoto
     ? await (async () => {
         await enforceRateLimit(uid, "sendPhoto_day", now);
@@ -199,13 +212,19 @@ export async function sendMessageHandler(
   const photoPath = photo ? chatPhotoPath(input.requestId, messageId) : null;
   if (photo && photoPath) await savePhoto(photoPath, photo.jpeg);
 
+
+  let stored = true;
   try {
     await db().runTransaction(async (tx) => {
+      stored = true;
       const ctx = await readChat(tx, uid, input.requestId, { needActiveProfile: true });
       const existing = await tx.get(messageRef);
-      // Sent twice at the same moment: the first one is kept (same id, and
-      // the same photo path, so the stored photo is the same picture).
-      if (existing.exists) return;
+      // Sent twice at the same moment: the first one is kept. This call's
+      // own photo (a different path) is removed below.
+      if (existing.exists) {
+        stored = false;
+        return;
+      }
       if (ctx.conversation.state !== "open" || ctx.blocked) throw chatClosed();
       if (input.kind === "receipt" && (ctx.role !== "traveler" || ctx.request.status !== "quote_accepted")) {
         throw new HttpsError("failed-precondition", "receipt-not-allowed");
@@ -227,10 +246,11 @@ export async function sendMessageHandler(
       addUnread(tx, input.requestId, ctx.otherId);
     });
   } catch (error) {
-    // Keep the photo when the same message was stored by a parallel retry.
-    if (photoPath && !(await messageRef.get()).exists) await deletePhoto(photoPath);
+    // Nothing points at this call's photo: remove it.
+    if (photoPath) await deletePhoto(photoPath);
     throw error;
   }
+  if (!stored && photoPath) await deletePhoto(photoPath);
   if (photo) await clearSlot(photo);
   return { messageId };
 }
@@ -258,16 +278,22 @@ export async function markConversationReadHandler(
     const parties = Array.isArray(conv?.participantIds) ? (conv.participantIds as unknown[]) : [];
     if (!conv || !parties.includes(uid)) throw notFound();
     const unread = Number((conv.unread as Record<string, unknown> | undefined)?.[uid] ?? 0);
-    if (!(unread > 0)) return;
+    const unreadBy = (stateSnap.get("unreadBy") ?? {}) as Record<string, unknown>;
+    const counted = Number(unreadBy[requestId] ?? 0);
+    if (!(unread > 0) && !(counted > 0)) return;
     tx.update(conversationRef(requestId), {
       [`unread.${uid}`]: 0,
       [`lastReadAt.${uid}`]: FieldValue.serverTimestamp(),
     });
-    const total = Number(stateSnap.get("unreadTotal") ?? 0);
+    // The total is rebuilt from the other chats' counts, so it repairs
+    // itself if the two counters ever differ.
+    const rest = Object.entries(unreadBy)
+      .filter(([id]) => id !== requestId)
+      .reduce((sum, [, n]) => sum + Math.max(0, Number(n) || 0), 0);
     tx.set(
       chatStateRef(uid),
       {
-        unreadTotal: Math.max(0, total - unread),
+        unreadTotal: rest,
         unreadBy: { [requestId]: FieldValue.delete() },
       },
       { merge: true },
@@ -541,7 +567,7 @@ export async function deleteChatData(uid: string, pageSize = 100): Promise<numbe
       if (lastMessage?.senderId === uid) update.lastMessage = { preview: null, kind: lastMessage.kind ?? "text", senderId: uid, deleted: true };
       void writer.update(conv.ref, update);
       void writer.delete(sharedPhoneRef(conv.id, uid));
-      await Promise.all(mine.docs.filter((m) => m.get("photoPath")).map((m) => deletePhoto(chatPhotoPath(conv.id, m.id))));
+      await Promise.all(mine.docs.filter((m) => m.get("photoPath")).map((m) => deletePhoto(String(m.get("photoPath")))));
     }
     last = page.docs[page.docs.length - 1];
     if (page.size < pageSize) break;

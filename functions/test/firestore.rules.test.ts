@@ -664,7 +664,8 @@ describe("conversations, messages, shared numbers (the two people only, Phase 6)
 
   it("blocks: the blocker reads it; the blocked person cannot; nobody writes", async () => {
     await assertSucceeds(getDoc(doc(db("alice"), "blocks/alice_bob")));
-    await assertSucceeds(getDocs(query(collection(db("alice"), "blocks"), where("uid", "==", "alice"), limit(20))));
+    await assertSucceeds(getDocs(query(collection(db("alice"), "blocks"), where("uid", "==", "alice"), limit(200))));
+    await assertFails(getDocs(query(collection(db("alice"), "blocks"), where("uid", "==", "alice"), limit(201))));
     await assertFails(getDoc(doc(db("bob"), "blocks/alice_bob")));
     await assertFails(getDocs(query(collection(db("bob"), "blocks"), where("blockedUid", "==", "bob"), limit(20))));
     await assertFails(setDoc(doc(db("bob"), "blocks/bob_alice"), { uid: "bob", blockedUid: "alice" }));

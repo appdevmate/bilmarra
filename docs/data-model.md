@@ -31,13 +31,13 @@ Conventions:
 | places | Destination catalog (public places only) | name{ar,en}, category, areaId, areaName{ar,en}, point (GeoPoint), isSample | none | everyone; lists at most 100 | 3 |
 | trip_requests | Item requests on a trip (Phase 5, ADR 0008) | tripId, customerId, travelerId, participantIds[2], item{name, description, quantity, brand, url, imagePath, altAllowed}, estimatedPriceQar, maxBudgetQar, deliveryMethod, instructions, status, closeReason, declineReason, openOfferId, openOfferBy, currentFeeQar, openOfferExpiresAt, agreedFeeQar, acceptedOfferId, offerCount, allowedItemConfirmed{guidelinesVersion, at}, tripSummary{placeId, placeName, category, departureAt, expectedReturnAt, traveler{displayName, photoPath, verificationLevel}}, customerSummary{displayName, photoPath, verificationLevel}, isSample, createdAt, updatedAt, agreedAt, closedAt (all server only). Never phone, email or documents | none (callables createRequest, makeOffer, acceptOffer, declineRequest, cancelRequest, markRequestSeen; job and triggers) | the customer and the traveler only (rule names customerId / travelerId); lists at most 20 | 5 |
 | trip_requests/{id}/offers | Fee negotiation history, never deleted while the request exists | byUid, byRole (customer/traveler), feeQar, note (0-150), status (open/countered/accepted/expired/closed), expiresAt, createdAt, closedAt (all server only) | none (callables) | the two parties (read from the parent request); lists at most 20 | 5 |
-| orders | Accepted request → order | requestId, tripId, customerId, travelerId, agreedFeeQar (server only), status (server only), deliveryCodeHash, codeExpiresAt, codeAttempts, disputeWindowEndsAt (all server only) | none (functions only) | the two parties + admin | 7 |
+| orders | Accepted request → order (order id = request id, so the chat stays conversations/{id}) | requestId, tripId, customerId, travelerId, agreedFeeQar (server only), status (server only), deliveryCodeHash, codeExpiresAt, codeAttempts, disputeWindowEndsAt (all server only) | none (functions only) | the two parties + admin | 7 |
 | order_events | Audit of every status move | orderId, from, to, byUid, at, reason | none | the two parties + admin | 7 |
 | conversations | One per request (doc id = request id, ADR 0009). Made with the request; read-only once the request closes | requestId, tripId, customerId, travelerId, participantIds[2], state (open/read_only), closedReason, lastMessage{preview (0-80), kind, senderId}, lastMessageAt, unread{uid: n}, lastReadAt{uid: time}, phoneShared{uid: bool}, createdAt, updatedAt (all server only) | none (callables sendMessage, markConversationRead, sharePhone, stopSharingPhone, blockUser) | the two participants: get, and list at most 20 | 6 |
-| conversations/{id}/messages | Chat messages. Doc id `{uid}_{clientMessageId}` (UUID v4, so a resend is not stored twice) | senderId, kind (text/photo/receipt/phone), text (text 1-1000, caption 0-300), photoPath (chat_photos/{requestId}/{messageId}.jpg), deleted, createdAt (all server only). A phone message holds no number | none (sendMessage, sharePhone) | the two participants (from the parent); lists at most 50 | 6 |
+| conversations/{id}/messages | Chat messages. Doc id `{uid}_{clientMessageId}` (UUID v4, so a resend is not stored twice); phone messages use an auto id | senderId, kind (text/photo/receipt/phone), text (text 1-1000, caption 0-300), photoPath (chat_photos/{requestId}/{messageId}_{12 hex}.jpg), deleted, createdAt (all server only). A phone message holds no number | none (sendMessage, sharePhone) | the two participants (from the parent); lists at most 50 | 6 |
 | conversations/{id}/shared_phones | A number its owner shared (doc id = owner uid). Deleted on Stop sharing and when the chat closes | uid, phone (from Firebase Auth, never typed), sharedAt | none (sharePhone, stopSharingPhone) | the two participants; lists at most 2 | 6 |
 | chat_state | Unread totals for one person (doc id = uid). One listener feeds the tab badge and the rows | unreadTotal, unreadBy{requestId: n} | none | owner get only | 6 |
-| blocks | Who a person blocked. Doc id `{uid}_{blockedUid}` | uid, blockedUid, blockedSummary{displayName}, createdAt | none (blockUser, unblockUser) | the blocker only (get, list at most 20); the blocked person never sees it | 6 |
+| blocks | Who a person blocked. Doc id `{uid}_{blockedUid}` | uid, blockedUid, blockedSummary{displayName}, createdAt | none (blockUser, unblockUser) | the blocker only (get, list at most 200); the blocked person never sees it | 6 |
 | reviews | Two-way ratings | orderId, fromUid, toUid, role, scores{communication, reliability, timeliness, overall}, text | create once per order via function | signed-in users | 8 |
 | notifications | In-app inbox | uid, type, params, read | mark read only | owner only | 8 |
 | disputes | Order disputes | orderId, openedBy, reason, status (server only), resolution | create own | parties + admin | 7/9 |
@@ -140,6 +140,8 @@ Model: lib/features/trips/domain/trip.dart.
   (owner only, one slot). The server checks, re-encodes (sharp: no EXIF/GPS,
   max 2048 px, avatar 512 px) and writes chat_photos/{requestId}/{messageId}.jpg
   (the two parties, not for deleted messages) and users/{uid}/avatar.jpg.
+  No composite index is needed for chat queries. chat_state.unreadBy and
+  the per-uid maps on conversations are exempt from indexing.
   Item photos (request_photos) are re-encoded the same way now.
 - `users.photoPath` is set only by setProfilePhoto; the app may only clear it.
 - Every close path (decline, cancel, expiry, trip end, block) makes the
@@ -147,4 +149,6 @@ Model: lib/features/trips/domain/trip.dart.
 - Account deletion scrubs the person's messages (text and photo removed,
   marked deleted), deletes their chat photos, shared number, chat_state,
   blocks (both ways) and upload slots, and makes their chats read-only. Report evidence is kept for moderation (Phase 9 legal
-  hold); its photo paths may then point to deleted files.
+  hold) as text only; photo evidence is not kept (Phase 9 item).
+- Block and suspension close requests with the neutral reason "closed";
+  the cause is in audit_log only.

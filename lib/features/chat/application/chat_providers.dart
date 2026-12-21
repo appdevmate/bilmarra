@@ -91,6 +91,8 @@ class ChatController extends Notifier<ChatState> {
   final String requestId;
 
   List<ChatMessage> _older = <ChatMessage>[];
+  List<ChatMessage> _lastLive = <ChatMessage>[];
+  bool _olderLoaded = false;
   final Map<String, _Outgoing> _pending = <String, _Outgoing>{};
   bool _hasMore = true;
   bool _loadingOlder = false;
@@ -104,6 +106,8 @@ class ChatController extends Notifier<ChatState> {
     if (uid != _uid) {
       _uid = uid;
       _older = <ChatMessage>[];
+      _lastLive = <ChatMessage>[];
+      _olderLoaded = false;
       _pending.clear();
       _hasMore = true;
       _failed = false;
@@ -119,6 +123,20 @@ class ChatController extends Notifier<ChatState> {
       for (final ChatMessage m in list) {
         _pending.remove(m.id);
       }
+      // The live window is the newest page. Once older pages are shown, a
+      // message that slides out of the window moves to the older list, so
+      // no gap opens between the two.
+      if (_olderLoaded) {
+        final Set<String> kept = <String>{
+          for (final ChatMessage m in list) m.id,
+          for (final ChatMessage m in _older) m.id,
+        };
+        _older = <ChatMessage>[
+          ..._older,
+          ..._lastLive.where((ChatMessage m) => !kept.contains(m.id)),
+        ];
+      }
+      _lastLive = list;
     }
     return _compose(live);
   }
@@ -163,6 +181,7 @@ class ChatController extends Notifier<ChatState> {
           .fetchOlder(requestId, stored.first);
       if (gen != _generation || !ref.mounted) return;
       _older = <ChatMessage>[...page.messages, ..._older];
+      _olderLoaded = true;
       _hasMore = page.hasMore;
     } on Object {
       if (gen == _generation && ref.mounted) _failed = true;
@@ -173,6 +192,9 @@ class ChatController extends Notifier<ChatState> {
       }
     }
   }
+
+  /// Listens to the chat again after a stream error.
+  void reload() => ref.invalidate(_latestProvider(requestId));
 
   /// Sends a text message. Returns the failure, or null when sent.
   Future<ChatFailure?> sendText(String text) => _send(
@@ -188,19 +210,25 @@ class ChatController extends Notifier<ChatState> {
     Uint8List jpeg, {
     String? caption,
     bool receipt = false,
-  }) => _send(
-    _Outgoing(
-      clientId: newClientMessageId(),
-      kind: receipt ? MessageKind.receipt : MessageKind.photo,
-      text: caption?.trim(),
-      photo: jpeg,
-    ),
-  );
+  }) async => state.sendingPhoto
+      ? const ChatFailure(ChatFailureCode.photoBusy)
+      : _send(
+          _Outgoing(
+            clientId: newClientMessageId(),
+            kind: receipt ? MessageKind.receipt : MessageKind.photo,
+            text: caption?.trim(),
+            photo: jpeg,
+          ),
+        );
 
   /// Sends a failed message again (same id: the backend sends it once).
+  /// Photos go one at a time: they share one upload slot.
   Future<ChatFailure?> retry(String messageId) async {
     final _Outgoing? o = _pending[messageId];
-    if (o == null) return null;
+    if (o == null || o.state == SendState.sending) return null;
+    if (o.photo != null && state.sendingPhoto) {
+      return const ChatFailure(ChatFailureCode.photoBusy);
+    }
     return _send(o);
   }
 
@@ -301,21 +329,27 @@ class ChatActions {
   final Ref _ref;
   ChatCommands get _commands => _ref.read(chatCommandsProvider);
 
-  Timer? _readTimer;
-  String? _readFor;
+  /// One timer per chat, so opening another chat never cancels a read.
+  final Map<String, Timer> _readTimers = <String, Timer>{};
 
-  /// Marks the chat read, at most once a second (debounced). Best effort.
+  /// Marks the chat read, at most once in 800 ms (debounced). Best effort.
   void markReadSoon(String requestId) {
-    if (_readFor != requestId) _readTimer?.cancel();
-    _readFor = requestId;
-    _readTimer?.cancel();
-    _readTimer = Timer(const Duration(milliseconds: 800), () async {
+    _readTimers[requestId]?.cancel();
+    _readTimers[requestId] = Timer(const Duration(milliseconds: 800), () async {
+      _readTimers.remove(requestId);
       try {
         await _commands.markRead(requestId);
       } on Object {
         // The count clears the next time the chat opens.
       }
     });
+  }
+
+  void _dispose() {
+    for (final Timer t in _readTimers.values) {
+      t.cancel();
+    }
+    _readTimers.clear();
   }
 
   Future<void> sharePhone(String requestId) => _commands.sharePhone(requestId);
@@ -333,6 +367,6 @@ class ChatActions {
 
 final chatActionsProvider = Provider<ChatActions>((Ref ref) {
   final ChatActions actions = ChatActions(ref);
-  ref.onDispose(() => actions._readTimer?.cancel());
+  ref.onDispose(actions._dispose);
   return actions;
 });

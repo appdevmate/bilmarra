@@ -992,7 +992,9 @@ export async function syncUserRequests(
         const data = fresh.data();
         if (!data || !isLive(data.status)) return null;
         if (suspendedNow) {
-          await systemCancel(tx, doc.ref, data, "suspended");
+          // Shown as the neutral "closed" (like a block, plan D3); the real
+          // cause is kept only in audit_log.
+          await systemCancel(tx, doc.ref, data, "closed", {}, { actorUid: null, auditReason: "suspended" });
           return "cancelled" as const;
         }
         const profile = await tx.get(firestore.collection("users").doc(uid));
@@ -1018,7 +1020,7 @@ export async function systemCancel(
   data: DocumentData,
   reason: string,
   extra: DocumentData = {},
-  by: { actorUid: string; auditReason: string } | null = null,
+  by: { actorUid: string | null; auditReason: string } | null = null,
 ): Promise<void> {
   const tripRef = db().collection("trips").doc(String(data.tripId));
   const trip = data.status === "quote_accepted" ? await tx.get(tripRef) : null;

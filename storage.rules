@@ -45,18 +45,23 @@ service firebase.storage {
     // the message still names it and was not deleted. Written only by
     // sendMessage.
     match /chat_photos/{requestId}/{fileName} {
+      // File name: {messageId}_{12 hex}.jpg, where messageId is
+      // {uid}_{uuid}. The random part means a stored photo is never
+      // replaced by a second send of the same message.
       allow read: if request.auth != null
         && requestId.matches('[A-Za-z0-9_-]{1,128}')
-        && fileName.matches('[A-Za-z0-9]{1,128}_[0-9a-f-]{36}[.]jpg')
-        && chatAllowsPhoto(requestId, fileName.split('[.]')[0]);
+        && fileName.matches('[A-Za-z0-9]{1,128}_[0-9a-f-]{36}_[0-9a-f]{12}[.]jpg')
+        && chatAllowsPhoto(requestId, fileName);
       allow write: if false;
     }
 
-    function chatAllowsPhoto(requestId, messageId) {
+    function chatAllowsPhoto(requestId, fileName) {
+      let parts = fileName.split('_');
+      let messageId = parts[0] + '_' + parts[1];
       let conv = firestore.get(/databases/(default)/documents/conversations/$(requestId)).data;
       let msg = firestore.get(/databases/(default)/documents/conversations/$(requestId)/messages/$(messageId)).data;
       return request.auth.uid in conv.participantIds
-        && msg.get('photoPath', null) == 'chat_photos/' + requestId + '/' + messageId + '.jpg'
+        && msg.get('photoPath', null) == 'chat_photos/' + requestId + '/' + fileName
         && msg.get('deleted', false) != true;
     }
 

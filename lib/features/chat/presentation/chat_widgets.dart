@@ -264,6 +264,14 @@ class ChatBubble extends ConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
                       Icon(Icons.error_outline, size: 16, color: colors.error),
+                      const SizedBox(width: 4),
+                      // Said in words too, not only by colour.
+                      Text(
+                        l10n.chatNotSent,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.error,
+                        ),
+                      ),
                       TextButton(
                         onPressed: onRetry,
                         child: Text(l10n.chatRetry),
@@ -498,6 +506,15 @@ class _ChatInputBarState extends State<ChatInputBar> {
   void initState() {
     super.initState();
     widget.controller.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(ChatInputBar old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_changed);
+      widget.controller.addListener(_changed);
+    }
   }
 
   @override

@@ -9,7 +9,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { GeoPoint } from "firebase-admin/firestore";
+import { GeoPoint, Timestamp } from "firebase-admin/firestore";
 import type { CallableRequest } from "firebase-functions/https";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -33,9 +33,10 @@ import {
   createRequestHandler,
   declineRequestHandler,
   runRequestLifecycle,
+  syncTripRequests,
   syncUserRequests,
 } from "../src/requests";
-import { publishTripHandler } from "../src/trips";
+import { cancelTripHandler, publishTripHandler } from "../src/trips";
 import { hasExif, jpegWithGps, realJpeg } from "./helpers/images";
 
 const HOUR = 3600_000;
@@ -355,6 +356,16 @@ describe("every close path makes the chat read-only and removes shared numbers",
     expect((await conv(first)).state).toBe("open");
     const c = await conv(second);
     expect(c.state).toBe("read_only");
+    expect(c.closedReason).toBe("closed");
+    await expectCode(send("cust2", second, "still there?"), "failed-precondition", "chat-closed");
+  });
+
+  it("the traveler cancels the trip", async () => {
+    const id = await agreedWithNumbers();
+    const tripId = String((await db().doc(`trip_requests/${id}`).get()).get("tripId"));
+    await cancelTripHandler(call("trav", { tripId }), NOW);
+    await syncTripRequests(tripId); // the onTripWritten trigger in production
+    await expectClosed(id);
   });
 
   it("suspension", async () => {
@@ -478,7 +489,7 @@ describe("chat photos (D4: re-encoded on the server)", () => {
       now,
     );
     const [m] = await messages(id);
-    expect(m.photoPath).toBe(`chat_photos/${id}/${messageId}.jpg`);
+    expect(m.photoPath).toMatch(new RegExp(`^chat_photos/${id}/${messageId}_[0-9a-f]{12}\\.jpg$`));
     expect(m.text).toBe("Like this one");
     const [stored] = await bucket().file(m.photoPath).download();
     expect(await hasExif(stored)).toBe(false);
@@ -553,8 +564,15 @@ describe("block (D3)", () => {
     const agreedTrip = await publish("trav", 3);
     const agreed = await ask("cust", agreedTrip);
     await agree(agreed);
+    await sharePhoneHandler(call("cust", { requestId: agreed }), NOW);
+    await sharePhoneHandler(call("trav", { requestId: agreed }), NOW);
     const other = await ask("cust2", tripId);
     const { blockId } = await blockUserHandler(call("trav", { requestId: open }), NOW);
+    // Both shared numbers are gone and neither side can write.
+    expect((await db().collection(`conversations/${agreed}/shared_phones`).get()).size).toBe(0);
+    expect((await conv(agreed)).phoneShared).toEqual({ cust: false, trav: false });
+    await expectCode(send("cust", agreed, "hello?"), "failed-precondition", "chat-closed");
+    await expectCode(send("trav", agreed, "hello?"), "failed-precondition", "chat-closed");
     expect(blockId).toBe("trav_cust");
     for (const id of [open, agreed]) {
       const r = (await db().doc(`trip_requests/${id}`).get()).data()!;
@@ -642,6 +660,9 @@ describe("account deletion (chat)", () => {
       new Date(),
     );
     await sharePhoneHandler(call("cust", { requestId: id }), NOW);
+    await sharePhoneHandler(call("trav", { requestId: id }), NOW);
+    await send("cust", id, "secret last words");
+    expect((await conv(id)).lastMessage.preview).toBe("secret last words");
     await blockUserHandler(call("cust2", { requestId: await ask("cust2", await publish("cust")) }), NOW);
     await deleteMyAccountHandler(call("cust"));
 
@@ -652,9 +673,12 @@ describe("account deletion (chat)", () => {
       expect(m.photoPath).toBeNull();
     }
     expect(all.find((m) => m.senderId === "trav")?.text).toBe("Hello");
-    expect((await bucket().file(`chat_photos/${id}/${messageId}.jpg`).exists())[0]).toBe(false);
+    expect(messageId).toMatch(/^cust_/);
+    expect((await bucket().getFiles({ prefix: `chat_photos/${id}/` }))[0]).toHaveLength(0);
     const c = await conv(id);
     expect(c.state).toBe("read_only");
+    expect(c.closedReason).toBe("closed");
+    expect(c.lastMessage.preview).toBeNull();
     expect(JSON.stringify(c)).not.toContain("secret");
     expect((await db().doc(`conversations/${id}/shared_phones/cust`).get()).exists).toBe(false);
     expect((await db().collection("blocks").where("blockedUid", "==", "cust").get()).size).toBe(0);
@@ -671,5 +695,122 @@ describe("account deletion (chat)", () => {
     await deleteMyAccountHandler(call("cust"));
     const left = await db().collection(`conversations/${id}/messages`).where("deleted", "==", false).get();
     expect(left.size).toBe(0);
+  });
+});
+
+// --------------------------------------------- review round 1 additions
+
+describe("limits (D2) and photo safety", () => {
+  async function atLimit(uid: string, action: keyof typeof RATE_LIMITS): Promise<void> {
+    await db()
+      .doc(`rate_limits/${uid}`)
+      .set({ [action]: { count: RATE_LIMITS[action].max, startedAt: Timestamp.fromDate(NOW) } }, { merge: true });
+  }
+
+  it("every chat limit key exists with the plan's numbers", () => {
+    expect(RATE_LIMITS.sendMessage_min).toMatchObject({ max: 20, windowSeconds: 60 });
+    expect(RATE_LIMITS.sendMessage_day.max).toBe(200);
+    expect(RATE_LIMITS.sendPhoto_day.max).toBe(30);
+    expect(RATE_LIMITS.blockUser.max).toBe(10);
+    for (const key of ["markConversationRead", "sharePhone", "stopSharingPhone", "unblockUser", "setProfilePhoto"] as const) {
+      expect(RATE_LIMITS[key].max).toBeGreaterThan(0);
+    }
+  });
+
+  it("200 messages a day", async () => {
+    const id = await ask("cust", await publish());
+    await atLimit("cust", "sendMessage_day");
+    await expectCode(send("cust", id, "one more"), "resource-exhausted");
+  });
+
+  it("30 photos a day (no photo work done)", async () => {
+    const id = await ask("cust", await publish());
+    await atLimit("cust", "sendPhoto_day");
+    await bucket().file("chat_uploads/cust/pending.jpg").save(await realJpeg(), { contentType: "image/jpeg" });
+    await expectCode(
+      sendMessageHandler(call("cust", { requestId: id, clientMessageId: randomUUID(), kind: "photo", text: null }), NOW),
+      "resource-exhausted",
+    );
+    expect((await bucket().file("chat_uploads/cust/pending.jpg").exists())[0]).toBe(true);
+  });
+
+  it("10 blocks a day and the share limit", async () => {
+    const id = await ask("cust", await publish());
+    await atLimit("cust", "blockUser");
+    await expectCode(blockUserHandler(call("cust", { requestId: id }), NOW), "resource-exhausted");
+    await agree(id);
+    await atLimit("cust", "sharePhone");
+    await expectCode(sharePhoneHandler(call("cust", { requestId: id }), NOW), "resource-exhausted");
+  });
+
+  it("a stranger's photo is refused before any photo work or Storage write", async () => {
+    const id = await ask("cust", await publish());
+    await bucket().file("chat_uploads/stranger/pending.jpg").save(await realJpeg(), { contentType: "image/jpeg" });
+    await expectCode(
+      sendMessageHandler(call("stranger", { requestId: id, clientMessageId: randomUUID(), kind: "photo", text: null }), new Date()),
+      "not-found",
+    );
+    const [files] = await bucket().getFiles({ prefix: `chat_photos/${id}/` });
+    expect(files).toHaveLength(0);
+    // The upload was never touched.
+    expect((await bucket().file("chat_uploads/stranger/pending.jpg").exists())[0]).toBe(true);
+  });
+
+  it("the same photo message sent twice at once is stored once", async () => {
+    const id = await ask("cust", await publish());
+    await bucket().file("chat_uploads/cust/pending.jpg").save(await realJpeg(), { contentType: "image/jpeg" });
+    const data = { requestId: id, clientMessageId: randomUUID(), kind: "photo", text: "twice" };
+    const now = new Date();
+    const results = await Promise.allSettled([
+      sendMessageHandler(call("cust", data), now),
+      sendMessageHandler(call("cust", data), now),
+    ]);
+    expect(results.some((r) => r.status === "fulfilled")).toBe(true);
+    const stored = await messages(id);
+    expect(stored).toHaveLength(1);
+    // Each send writes its own file; only the stored message's file stays,
+    // so the picture the other person saw can never be swapped.
+    const [files] = await bucket().getFiles({ prefix: `chat_photos/${id}/` });
+    expect(files.map((f) => f.name)).toEqual([stored[0].photoPath]);
+  });
+});
+
+describe("unread counters repair themselves", () => {
+  it("markConversationRead clears a stuck badge and rebuilds the total", async () => {
+    const id = await ask("cust", await publish());
+    // The chat count says 0 but the badge still counts 2 (and the total is wrong).
+    await db().doc("chat_state/trav").set({ unreadTotal: 99, unreadBy: { [id]: 2, other: 3 } });
+    await markConversationReadHandler(call("trav", { requestId: id }), NOW);
+    const state = (await db().doc("chat_state/trav").get()).data()!;
+    expect(state.unreadTotal).toBe(3);
+    expect(state.unreadBy).toEqual({ other: 3 });
+  });
+});
+
+describe("report evidence", () => {
+  it("keeps only the last 30 messages, and a phone message never holds a number", async () => {
+    const id = await ask("cust", await publish());
+    await agree(id);
+    const batch = db().batch();
+    for (let i = 0; i < 35; i++) {
+      batch.set(db().doc(`conversations/${id}/messages/trav_m${String(i).padStart(2, "0")}`), {
+        senderId: "trav",
+        kind: "text",
+        text: `m${i}`,
+        photoPath: null,
+        deleted: false,
+        // Real time: sharePhone stamps its message with server time.
+        createdAt: Timestamp.fromMillis(Date.now() - (100 - i) * 1000),
+      });
+    }
+    await batch.commit();
+    await sharePhoneHandler(call("trav", { requestId: id }), NOW);
+    await reportContentHandler(call("cust", { targetType: "conversation", targetId: id, reason: "scam" }));
+    const report = (await db().doc(`reports/cust_conversation_${id}`).get()).data()!;
+    expect(report.evidence).toHaveLength(CHAT_LIMITS.reportEvidenceMax);
+    const evidence = report.evidence as { kind: string; text: string | null }[];
+    expect(evidence.some((e) => e.kind === "phone")).toBe(true);
+    expect(JSON.stringify(report)).not.toContain(PHONES.trav);
+    expect(evidence.some((e) => e.text === "m0")).toBe(false);
   });
 });

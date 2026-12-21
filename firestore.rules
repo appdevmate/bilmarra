@@ -211,7 +211,9 @@ service cloud.firestore {
     // unblockUser.
     match /blocks/{blockId} {
       allow get: if signedIn() && resource.data.uid == request.auth.uid;
-      allow list: if request.query.limit <= 20
+      // Up to 200 in one list (at most 10 new blocks a day), so everyone
+      // a person blocked can be found and unblocked.
+      allow list: if request.query.limit <= 200
         && signedIn() && resource.data.uid == request.auth.uid;
       allow write: if false;
     }

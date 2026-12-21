@@ -96,7 +96,7 @@ describe("upload slots (Phase 6: avatar and chat)", () => {
 
 describe("chat photos (Phase 6)", () => {
   const msgId = "alice_0b6f1f5e-8f3a-4c2d-9e7b-1a2b3c4d5e6f";
-  const path = `chat_photos/req1/${msgId}.jpg`;
+  const path = `chat_photos/req1/${msgId}_0123456789ab.jpg`;
 
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
@@ -136,11 +136,18 @@ describe("chat photos (Phase 6)", () => {
     await assertFails(getBytes(ref(storage("bob"), path)));
   });
 
+  it("an old-style name without the random part is closed", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), `chat_photos/req1/${msgId}.jpg`), small, jpeg);
+    });
+    await assertFails(getBytes(ref(storage("alice"), `chat_photos/req1/${msgId}.jpg`)));
+  });
+
   it("a file the message does not name is closed", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await uploadBytes(ref(ctx.storage(), "chat_photos/req1/alice_00000000-0000-4000-8000-000000000000.jpg"), small, jpeg);
+      await uploadBytes(ref(ctx.storage(), `chat_photos/req1/${msgId}_ffffffffffff.jpg`), small, jpeg);
     });
-    await assertFails(getBytes(ref(storage("alice"), "chat_photos/req1/alice_00000000-0000-4000-8000-000000000000.jpg")));
+    await assertFails(getBytes(ref(storage("alice"), `chat_photos/req1/${msgId}_ffffffffffff.jpg`)));
   });
 });
 

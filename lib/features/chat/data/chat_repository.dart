@@ -224,7 +224,8 @@ class FirebaseChatRepository implements ChatRepository {
   Stream<List<BlockedPerson>> watchBlocked(String uid) => _db
       .collection('blocks')
       .where('uid', isEqualTo: uid)
-      .limit(20)
+      // The rules allow 200: everyone blocked can be found and unblocked.
+      .limit(200)
       .snapshots()
       .map(
         (QuerySnapshot<Map<String, dynamic>> snap) => <BlockedPerson>[

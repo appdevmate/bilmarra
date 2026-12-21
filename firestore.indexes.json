@@ -285,5 +285,30 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "chat_state",
+      "fieldPath": "unreadBy",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "conversations",
+      "fieldPath": "unread",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "conversations",
+      "fieldPath": "lastReadAt",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "conversations",
+      "fieldPath": "phoneShared",
+      "ttl": false,
+      "indexes": []
+    }
+  ]
 }

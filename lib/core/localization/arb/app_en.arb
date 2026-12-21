@@ -1233,9 +1233,12 @@
       }
     }
   },
-  "chatUnreadTab": "{count} unread messages",
+  "chatUnreadTab": "{tab}, {count, plural, =1{1 unread message} other{{count} unread messages}}",
   "@chatUnreadTab": {
     "placeholders": {
+      "tab": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
@@ -1245,6 +1248,15 @@
   "@chatUnreadCount": {
     "placeholders": {
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatNotSent": "Not sent",
+  "chatCaptionTooLong": "A caption can have up to {max} characters.",
+  "@chatCaptionTooLong": {
+    "placeholders": {
+      "max": {
         "type": "int"
       }
     }
@@ -1270,8 +1282,8 @@
   "chatMessageUnsupported": "Update the app to see this message.",
   "chatSending": "Sending…",
   "chatSeen": "Seen",
-  "chatRetry": "Tap to retry",
-  "chatDiscard": "Delete",
+  "chatRetry": "Retry",
+  "chatDiscard": "Discard",
   "chatMessageSemantics": "Message from {name}, {time}",
   "@chatMessageSemantics": {
     "placeholders": {
@@ -1322,7 +1334,7 @@
   "chatBlockBody": "You will not be able to message each other, and you cannot send each other new requests. Your open and agreed requests with this person will close. They are not told that you blocked them.",
   "chatBlockConfirm": "Block",
   "chatBlocked": "Blocked. This chat is closed.",
-  "chatFailure": "{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number after the fee is agreed.} phoneRequired{Add a phone number to your account first.} receiptNotAllowed{Receipt photos can be sent by the traveler after the fee is agreed.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}",
+  "chatFailure": "{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number after the fee is agreed.} phoneRequired{Add a phone number to your account first.} receiptNotAllowed{Receipt photos can be sent by the traveler after the fee is agreed.} photoBusy{Please wait until the other photo is sent.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}",
   "@chatFailure": {
     "placeholders": {
       "code": {

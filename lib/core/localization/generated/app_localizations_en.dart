@@ -2215,13 +2215,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String chatUnreadTab(int count) {
-    return '$count unread messages';
+  String chatUnreadTab(String tab, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread messages',
+      one: '1 unread message',
+    );
+    return '$tab, $_temp0';
   }
 
   @override
   String chatUnreadCount(int count) {
     return '$count new';
+  }
+
+  @override
+  String get chatNotSent => 'Not sent';
+
+  @override
+  String chatCaptionTooLong(int max) {
+    return 'A caption can have up to $max characters.';
   }
 
   @override
@@ -2292,10 +2306,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSeen => 'Seen';
 
   @override
-  String get chatRetry => 'Tap to retry';
+  String get chatRetry => 'Retry';
 
   @override
-  String get chatDiscard => 'Delete';
+  String get chatDiscard => 'Discard';
 
   @override
   String chatMessageSemantics(String name, String time) {
@@ -2384,6 +2398,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'phoneRequired': 'Add a phone number to your account first.',
       'receiptNotAllowed':
           'Receipt photos can be sent by the traveler after the fee is agreed.',
+      'photoBusy': 'Please wait until the other photo is sent.',
       'alreadyReported': 'You already reported this chat.',
       'invalidInput': 'This message cannot be sent. Please check it.',
       'rateLimited': 'Too many messages. Please wait a moment.',

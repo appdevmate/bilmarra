@@ -49,6 +49,12 @@ class FakeChat implements ChatRepository, ChatCommands {
   /// When set, sends wait for this (slow network).
   Completer<void>? gate;
 
+  /// The client message id of every send, in order (a retry reuses it).
+  final List<String> sentIds = <String>[];
+
+  /// When true, the next live message stream fails once (listener error).
+  bool failLatestOnce = false;
+
   /// Older messages served by fetchOlder (oldest first).
   List<ChatMessage> olderPage = const <ChatMessage>[];
 
@@ -89,7 +95,15 @@ class FakeChat implements ChatRepository, ChatCommands {
       _watch(() => _conversations[requestId]);
 
   @override
-  Stream<List<ChatMessage>> watchLatest(String requestId) => _watch(() {
+  Stream<List<ChatMessage>> watchLatest(String requestId) {
+    if (failLatestOnce) {
+      failLatestOnce = false;
+      return Stream<List<ChatMessage>>.error(StateError('listener failed'));
+    }
+    return _latest(requestId);
+  }
+
+  Stream<List<ChatMessage>> _latest(String requestId) => _watch(() {
     final List<ChatMessage> all = _messages[requestId] ?? <ChatMessage>[];
     return all.length <= ChatLimits.pageSize
         ? List<ChatMessage>.of(all)
@@ -125,6 +139,7 @@ class FakeChat implements ChatRepository, ChatCommands {
     Uint8List? photo,
   }) async {
     calls.add('send:$requestId:${kind.wire}:${text ?? ''}');
+    sentIds.add(clientMessageId);
     final Completer<void>? g = gate;
     if (g != null) await g.future;
     _maybeFail();

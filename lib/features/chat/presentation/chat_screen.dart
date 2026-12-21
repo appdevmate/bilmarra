@@ -49,7 +49,10 @@ class ChatScreen extends ConsumerWidget {
       )
           when uid != null && r.roleOf(uid) != null =>
         _Chat(request: r, conversation: c, uid: uid),
-      (AsyncData(value: null), _) || (_, AsyncData(value: null)) => scaffold(
+      // Loaded, but missing, signed out or not one of the two people.
+      (AsyncData(value: null), _) ||
+      (_, AsyncData(value: null)) ||
+      (AsyncData(), AsyncData()) => scaffold(
         EmptyView(
           icon: Icons.lock_outline,
           title: l10n.chatNotAvailable,
@@ -109,9 +112,11 @@ class _ChatState extends ConsumerState<_Chat> {
     _markReadIfNeeded();
   }
 
-  /// Only when something is unread (no call for every message).
+  /// Only when something is unread (no call for every message). Both
+  /// counters are checked, so a badge can never stay stuck.
   void _markReadIfNeeded() {
-    if (widget.conversation.unreadFor(widget.uid) > 0) {
+    final int badge = ref.read(chatUnreadProvider).value?.of(_id) ?? 0;
+    if (widget.conversation.unreadFor(widget.uid) > 0 || badge > 0) {
       ref.read(chatActionsProvider).markReadSoon(_id);
     }
   }
@@ -204,11 +209,20 @@ class _ChatState extends ConsumerState<_Chat> {
         return;
       }
       final String caption = _text.text;
+      if (caption.trim().length > ChatLimits.captionMax) {
+        _snack(l10n.chatCaptionTooLong(ChatLimits.captionMax));
+        return;
+      }
       _text.clear();
       final ChatFailure? failure = await ref
           .read(chatControllerProvider(_id).notifier)
           .sendPhoto(jpeg, caption: caption, receipt: receipt);
-      if (mounted && failure != null) _snack(failure.message(l10n));
+      if (!mounted || failure == null) return;
+      if (failure.code == ChatFailureCode.contactInfo ||
+          failure.code == ChatFailureCode.invalidInput) {
+        if (_text.text.isEmpty) _text.text = caption;
+      }
+      _snack(failure.message(l10n));
     } on Exception {
       if (mounted) _snack(l10n.photoPickFailed);
     } finally {
@@ -222,11 +236,20 @@ class _ChatState extends ConsumerState<_Chat> {
     switch (action) {
       case _MenuAction.share:
         final String? phone = ref.read(authStateProvider).value?.phoneNumber;
+        if (phone == null || phone.isEmpty) {
+          _snack(
+            const ChatFailure(ChatFailureCode.phoneRequired).message(l10n),
+          );
+          return;
+        }
         final bool? ok = await showDialog<bool>(
           context: context,
           builder: (BuildContext d) => AlertDialog(
             title: Text(l10n.chatShareTitle),
-            content: Text(l10n.chatShareBody(phone ?? '', _otherName(l10n))),
+            // The number reads left to right inside Arabic text.
+            content: Text(
+              l10n.chatShareBody('\u2066$phone\u2069', _otherName(l10n)),
+            ),
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(d).pop(false),
@@ -325,9 +348,16 @@ class _ChatState extends ConsumerState<_Chat> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(_otherName(l10n), overflow: TextOverflow.ellipsis),
-            if (widget.request.item.name != null)
+            Text(
+              _otherName(l10n),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            // Two lines do not fit the toolbar with large text.
+            if (widget.request.item.name != null &&
+                MediaQuery.textScalerOf(context).scale(1) <= 1.5)
               Text(
+                maxLines: 1,
                 widget.request.item.name!,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall,
@@ -378,7 +408,8 @@ class _ChatState extends ConsumerState<_Chat> {
           Expanded(
             child: switch (chat.live) {
               AsyncError() when chat.messages.isEmpty => ErrorView(
-                onRetry: () => ref.invalidate(chatControllerProvider(_id)),
+                onRetry: () =>
+                    ref.read(chatControllerProvider(_id).notifier).reload(),
               ),
               AsyncLoading() when chat.messages.isEmpty => const LoadingView(),
               // Scrolls so it still fits when large text and the bars
@@ -391,7 +422,12 @@ class _ChatState extends ConsumerState<_Chat> {
                         child: Column(
                           children: <Widget>[
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                12,
+                                8,
+                                12,
+                                0,
+                              ),
                               child: safety,
                             ),
                             EmptyView(

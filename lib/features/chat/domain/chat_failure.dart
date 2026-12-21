@@ -19,6 +19,9 @@ enum ChatFailureCode {
   /// Receipt photos: the traveler, after the fee is agreed.
   receiptNotAllowed,
 
+  /// Another photo is still sending (one upload slot).
+  photoBusy,
+
   /// Already reported by this user.
   alreadyReported,
   invalidInput,
