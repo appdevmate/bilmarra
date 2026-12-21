@@ -65,5 +65,6 @@
 | BLM-T-0060 | Phase 5 backend: request and offer callables, job, rules, indexes, deletion/suspension | firebase-backend-engineer | mobile-security-specialist, code-review-specialist, flutter-architect (APPROVE) | Completed (20 Dec 2026) |
 | BLM-T-0061 | Phase 5 app: request form, request page, My requests tab, trip owner's Requests button | senior-flutter-developer, flutter-ui-developer | code-review-specialist, flutter-architect, mobile-product-designer (APPROVE) | Completed (20 Dec 2026) |
 | BLM-T-0062 | Phase 5 tests: backend, rules, e2e, unit, widget (en, ar, 2x) | senior-flutter-developer | mobile-qa-automation-engineer (APPROVE) | Completed (20 Dec 2026) |
-| BLM-T-0063 | Phase 5 owner phone check with two accounts | Owner | - | Waiting for owner |
+| BLM-T-0063 | Phase 5 owner phone check with two accounts | Owner | - | In progress: steps 1-5 passed 21 Dec |
+| BLM-T-0065 | Fix phone-check findings: form hint gap, distance label names "your area" | flutter-ui-developer | code-review-specialist, mobile-product-designer | Approved |
 | BLM-T-0064 | Re-encode item photos on the server / strip EXIF before public launch (BLM-R-0020) | firebase-backend-engineer | mobile-security-specialist | Backlog (before release) |

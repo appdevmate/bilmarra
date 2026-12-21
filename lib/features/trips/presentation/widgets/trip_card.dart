@@ -90,7 +90,7 @@ class TripCard extends ConsumerWidget {
               ),
               if (km != null)
                 _InfoLine(
-                  icon: Icons.near_me_outlined,
+                  icon: Icons.social_distance_outlined,
                   text: l10n.tripDistanceKm('$km'),
                 ),
               const SizedBox(height: 10),

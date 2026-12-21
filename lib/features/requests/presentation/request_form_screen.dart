@@ -370,6 +370,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
             KeyedSubtree(
               key: _keys[RequestField.quantity],
               child: TextField(

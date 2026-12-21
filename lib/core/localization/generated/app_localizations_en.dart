@@ -181,7 +181,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tripDistanceKm(String km) {
-    return '$km km away';
+    return 'About $km km from your area';
+  }
+
+  @override
+  String tripDistanceFromArea(String km, String area) {
+    return 'About $km km from your area ($area)';
   }
 
   @override

@@ -78,10 +78,8 @@ class _Details extends ConsumerWidget {
         trip.traveler.isCurrentUser ||
         trip.traveler.id == ref.watch(currentUidProvider);
     final DateTime now = ref.watch(clockProvider)();
-    final int? km = AreaCentres.roundedKm(
-      ref.watch(homeAreaProvider),
-      trip.destination.point,
-    );
+    final String homeArea = ref.watch(homeAreaProvider);
+    final int? km = AreaCentres.roundedKm(homeArea, trip.destination.point);
     final String here = AppRoutes.tripDetails(trip.id);
 
     return Scaffold(
@@ -194,8 +192,11 @@ class _Details extends ConsumerWidget {
               ),
               if (km != null)
                 _Line(
-                  icon: Icons.near_me_outlined,
-                  text: l10n.tripDistanceKm('$km'),
+                  icon: Icons.social_distance_outlined,
+                  text: l10n.tripDistanceFromArea(
+                    '$km',
+                    l10n.areaName(homeArea),
+                  ),
                 ),
               _Note(text: l10n.detailsLocationPrivacy),
             ],

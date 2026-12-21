@@ -178,7 +178,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String tripDistanceKm(String km) {
-    return 'يبعد $km كم';
+    return 'يبعد حوالي $km كم عن منطقتك';
+  }
+
+  @override
+  String tripDistanceFromArea(String km, String area) {
+    return 'يبعد حوالي $km كم عن منطقتك ($area)';
   }
 
   @override

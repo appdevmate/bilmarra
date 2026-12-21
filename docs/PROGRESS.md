@@ -94,7 +94,25 @@ Not tested here (manual or later):
   download-token removal on copy checked only on the emulator (check on
   staging, security note).
 
-## Owner check, Phase 5 (to do)
+## Owner check, Phase 5 (21 Dec 2026): in progress
+- Fact: on Sami's phone, steps 1 to 5 passed and B sees "Fee agreed:
+  25 QAR" (offers 20 -> 25 with a note -> accepted). Waiting: A sees
+  "Fee agreed" too. Not tried yet: step 7.
+- Found and fixed (BLM-T-0065):
+  - Request form: the Item name hint touched the Quantity label. Added
+    the 12 px gap. Tests in English, and in Arabic at 2x text.
+  - "100 km away" under "From Doha" read as distance from Doha. It is
+    from the user's Home area (Al Shamal on Sami's phone, 100 km is
+    right). Now: card "About 100 km from your area", details "About 100
+    km from your area (Al Shamal)", new icon. Tests en + ar, card at 2x.
+  - Reviews: code-review-specialist APPROVE (3 minor: 2 fixed, card
+    test at phone width open as low); mobile-product-designer APPROVE
+    round 2 (accepted low: the line stays under "From").
+  - Check run: format 0 changed, analyze no issues, `flutter test`
+    338 passed (01:27). Backend not changed.
+- Owner note: the first status change after the emulators start is
+  slower (function cold start). Expected on the emulator.
+
 Steps (one at a time when asked):
 1. Pull branch `claude/project-thread-2eqval`, run `flutter pub get`.
 2. Start the emulators, then `npm --prefix functions run seed`.

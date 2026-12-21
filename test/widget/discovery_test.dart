@@ -45,6 +45,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // One trip to Villaggio Mall (al_rayyan, 25.2603, 51.4436).
+  SampleTripRepository villaggioOnly() => SampleTripRepository(
+    clock: () => kTestNow,
+    trips: <Trip>[buildTrip(now: kTestNow, id: 'vil')],
+  );
+
   group('results', () {
     testWidgets('filters by category with a chip, and clears it', (
       WidgetTester tester,
@@ -386,6 +392,69 @@ void main() {
         expectNoContactDetails(tester);
       });
     }
+
+    testWidgets('distance names the area it is measured from', (
+      WidgetTester tester,
+    ) async {
+      // Owner phone check 2026-12-21: "100 km away" under "From Doha" read
+      // as if from Doha. It is from the Home area (here Al Shamal).
+      await pumpBilmarraApp(
+        tester,
+        repository: villaggioOnly(),
+        prefs: const <String, Object>{'home_area': 'al_shamal'},
+      );
+      await passSplash(tester);
+      await go(tester, '/trips/vil');
+      expect(
+        find.text('About 100 km from your area (Al Shamal)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('km away'), findsNothing);
+    });
+
+    testWidgets('distance label in Arabic names the area', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(
+        tester,
+        localeCode: 'ar',
+        repository: villaggioOnly(),
+        prefs: const <String, Object>{'home_area': 'doha'},
+      );
+      await passSplash(tester);
+      await go(tester, '/trips/vil');
+      expect(find.textContaining('عن منطقتك (الدوحة)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('trip card says "your area", in Arabic at 2x text', (
+      WidgetTester tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpBilmarraApp(
+        tester,
+        localeCode: 'ar',
+        repository: villaggioOnly(),
+        prefs: const <String, Object>{'home_area': 'al_shamal'},
+      );
+      await passSplash(tester);
+      await go(tester, '/trips');
+      expect(find.byType(TripCard), findsOneWidget);
+      expect(find.text('يبعد حوالي 100 كم عن منطقتك'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('trip card distance in English', (WidgetTester tester) async {
+      await pumpBilmarraApp(
+        tester,
+        repository: villaggioOnly(),
+        prefs: const <String, Object>{'home_area': 'al_shamal'},
+      );
+      await passSplash(tester);
+      await go(tester, '/trips');
+      expect(find.text('About 100 km from your area'), findsOneWidget);
+    });
 
     testWidgets('guests see the hour, signed-in users the exact minutes', (
       WidgetTester tester,

@@ -413,11 +413,17 @@ abstract class AppLocalizations {
   /// **'Back {time}'**
   String tripReturns(String time);
 
-  /// No description provided for @tripDistanceKm.
+  /// Trip card. Distance from the Home area the user chose (not from the traveler's start area) to the trip's place.
   ///
   /// In en, this message translates to:
-  /// **'{km} km away'**
+  /// **'About {km} km from your area'**
   String tripDistanceKm(String km);
+
+  /// Trip details. Same distance as tripDistanceKm, with the name of the user's Home area.
+  ///
+  /// In en, this message translates to:
+  /// **'About {km} km from your area ({area})'**
+  String tripDistanceFromArea(String km, String area);
 
   /// No description provided for @tripSpotsLeft.
   ///

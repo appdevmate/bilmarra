@@ -117,6 +117,36 @@ void main() {
       await scrollTo(tester, find.text('Please check the marked fields.'));
     });
 
+    testWidgets('item name hint does not touch the Quantity field', (
+      WidgetTester tester,
+    ) async {
+      // Owner phone check 2026-12-21: the hint sat on the Quantity label.
+      await start(tester, requests: FakeRequestsRepository());
+      await go(tester, '/trips/sample_trip_1/request');
+      final Rect hint = tester.getRect(
+        find.text('For example: Starbucks coffee'),
+      );
+      final Rect quantity = tester.getRect(
+        find.widgetWithText(TextField, 'Quantity'),
+      );
+      expect(quantity.top - hint.bottom, greaterThanOrEqualTo(8));
+    });
+
+    testWidgets('item name hint clears Quantity in Arabic at 2x text', (
+      WidgetTester tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await start(tester, requests: FakeRequestsRepository(), localeCode: 'ar');
+      await go(tester, '/trips/sample_trip_1/request');
+      final Rect hint = tester.getRect(find.text('مثال: قهوة ستاربكس'));
+      final Rect quantity = tester.getRect(
+        find.widgetWithText(TextField, 'الكمية'),
+      );
+      expect(quantity.top - hint.bottom, greaterThanOrEqualTo(8));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('budget below price and contact details are refused', (
       WidgetTester tester,
     ) async {
