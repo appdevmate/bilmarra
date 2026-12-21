@@ -97,10 +97,16 @@ describe("users (public profile)", () => {
         displayName: "Sara A.",
         city: "al_rayyan",
         bio: "I drive to Lusail every Friday.",
-        photoPath: "users/alice/avatar.jpg",
         updatedAt: serverTimestamp(),
       }),
     );
+  });
+
+  it("owner can remove the photo but not set a photo path (Phase 6: setProfilePhoto only)", async () => {
+    const ref = doc(db("alice"), "users/alice");
+    await assertFails(updateDoc(ref, { photoPath: "users/alice/avatar.jpg", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { photoPath: "users/bob/avatar.jpg", updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { photoPath: null, updatedAt: serverTimestamp() }));
   });
 
   it("owner cannot set verificationLevel, rating or suspension", async () => {
@@ -585,5 +591,83 @@ describe("trip_requests and offers (the two parties only, Phase 5)", () => {
       await setDoc(doc(ctx.firestore(), "trips/t1"), { travelerId: "bob", status: "published", acceptedRequests: 0 });
     });
     await assertFails(updateDoc(doc(db("bob"), "trips/t1"), { acceptedRequests: 1 }));
+  });
+});
+
+describe("conversations, messages, shared numbers (the two people only, Phase 6)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore();
+      await setDoc(doc(f, "conversations/r1"), {
+        requestId: "r1",
+        customerId: "alice",
+        travelerId: "bob",
+        participantIds: ["alice", "bob"],
+        state: "open",
+        unread: { alice: 0, bob: 1 },
+      });
+      await setDoc(doc(f, "conversations/r1/messages/alice_m1"), { senderId: "alice", kind: "text", text: "Hello" });
+      await setDoc(doc(f, "conversations/r1/shared_phones/alice"), { uid: "alice", phone: "+97455512345" });
+      await setDoc(doc(f, "chat_state/bob"), { unreadTotal: 1, unreadBy: { r1: 1 } });
+      await setDoc(doc(f, "blocks/alice_bob"), { uid: "alice", blockedUid: "bob" });
+    });
+  });
+
+  it("both people read the conversation, its messages and a shared number", async () => {
+    for (const uid of ["alice", "bob"]) {
+      await assertSucceeds(getDoc(doc(db(uid), "conversations/r1")));
+      await assertSucceeds(getDoc(doc(db(uid), "conversations/r1/messages/alice_m1")));
+      await assertSucceeds(getDocs(query(collection(db(uid), "conversations/r1/messages"), orderBy("createdAt", "desc"), limit(50))));
+      await assertSucceeds(getDoc(doc(db(uid), "conversations/r1/shared_phones/alice")));
+    }
+  });
+
+  it("a third user and a guest read nothing (exit check: only the two people)", async () => {
+    for (const ctx of [db("carol"), db()]) {
+      await assertFails(getDoc(doc(ctx, "conversations/r1")));
+      await assertFails(getDoc(doc(ctx, "conversations/r1/messages/alice_m1")));
+      await assertFails(getDocs(query(collection(ctx, "conversations/r1/messages"), limit(50))));
+      await assertFails(getDoc(doc(ctx, "conversations/r1/shared_phones/alice")));
+    }
+  });
+
+  it("a missing conversation is denied like someone else's (no probing)", async () => {
+    await assertFails(getDoc(doc(db("alice"), "conversations/nope")));
+    await assertFails(getDoc(doc(db("carol"), "conversations/r1")));
+  });
+
+  it("lists must filter on the caller and ask for at most 20 / 50", async () => {
+    await assertSucceeds(
+      getDocs(query(collection(db("alice"), "conversations"), where("participantIds", "array-contains", "alice"), limit(20))),
+    );
+    await assertFails(getDocs(query(collection(db("alice"), "conversations"), limit(20))));
+    await assertFails(
+      getDocs(query(collection(db("alice"), "conversations"), where("participantIds", "array-contains", "alice"), limit(21))),
+    );
+    await assertFails(getDocs(query(collection(db("alice"), "conversations/r1/messages"), limit(51))));
+  });
+
+  it("nobody writes chat documents from the app", async () => {
+    await assertFails(setDoc(doc(db("alice"), "conversations/r1/messages/alice_m2"), { senderId: "alice", kind: "text", text: "Hi" }));
+    await assertFails(updateDoc(doc(db("bob"), "conversations/r1"), { "unread.bob": 0 }));
+    await assertFails(updateDoc(doc(db("alice"), "conversations/r1"), { state: "open" }));
+    await assertFails(setDoc(doc(db("bob"), "conversations/r1/shared_phones/bob"), { phone: "+97400000000" }));
+    await assertFails(setDoc(doc(db("alice"), "conversations/r2"), { participantIds: ["alice", "bob"] }));
+    await assertFails(deleteDoc(doc(db("alice"), "conversations/r1/messages/alice_m1")));
+  });
+
+  it("chat_state: only its owner reads it, nobody writes it", async () => {
+    await assertSucceeds(getDoc(doc(db("bob"), "chat_state/bob")));
+    await assertFails(getDoc(doc(db("alice"), "chat_state/bob")));
+    await assertFails(setDoc(doc(db("bob"), "chat_state/bob"), { unreadTotal: 0 }));
+  });
+
+  it("blocks: the blocker reads it; the blocked person cannot; nobody writes", async () => {
+    await assertSucceeds(getDoc(doc(db("alice"), "blocks/alice_bob")));
+    await assertSucceeds(getDocs(query(collection(db("alice"), "blocks"), where("uid", "==", "alice"), limit(20))));
+    await assertFails(getDoc(doc(db("bob"), "blocks/alice_bob")));
+    await assertFails(getDocs(query(collection(db("bob"), "blocks"), where("blockedUid", "==", "bob"), limit(20))));
+    await assertFails(setDoc(doc(db("bob"), "blocks/bob_alice"), { uid: "bob", blockedUid: "alice" }));
+    await assertFails(deleteDoc(doc(db("alice"), "blocks/alice_bob")));
   });
 });

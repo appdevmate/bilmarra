@@ -44,10 +44,13 @@ import {
   DeliveryMethod,
   LIVE_REQUEST_STATUSES,
   OPEN_REQUEST_STATUSES,
+  IMAGE_LIMITS,
   REQUEST_LIMITS,
   RequestStatus,
 } from "./config";
+import { blockRef, closeChat, conversationRef, newConversation } from "./conversations";
 import { adminAuth, bucket, db } from "./firebase";
+import { UPLOAD_PREFIXES, clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { isVisibleStatus, toDate } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
 import { hasContactInfo, hasContactOrLink } from "./validation";
@@ -80,7 +83,7 @@ function isOpen(status: unknown): boolean {
   return typeof status === "string" && (OPEN_REQUEST_STATUSES as readonly string[]).includes(status);
 }
 
-function isLive(status: unknown): boolean {
+export function isLive(status: unknown): boolean {
   return typeof status === "string" && (LIVE_REQUEST_STATUSES as readonly string[]).includes(status);
 }
 
@@ -236,7 +239,7 @@ export function parseRequestInput(data: unknown): RequestInput {
   };
 }
 
-function parseRequestId(data: Record<string, unknown>): string {
+export function parseRequestId(data: Record<string, unknown>): string {
   if (typeof data.requestId !== "string" || !ID_PATTERN.test(data.requestId)) {
     throw invalid("requestId");
   }
@@ -250,7 +253,7 @@ function parseOfferId(value: unknown): string {
 
 // ---------------------------------------------------------------- helpers
 
-function requireActive(profile: DocumentSnapshot): DocumentData {
+export function requireActive(profile: DocumentSnapshot): DocumentData {
   const data = profile.data();
   if (!profile.exists || !data) throw new HttpsError("failed-precondition", "profile-required");
   if (data.isSuspended === true) throw new HttpsError("permission-denied", "account-suspended");
@@ -288,7 +291,7 @@ export function tripSummaryFrom(data: DocumentData): DocumentData {
   };
 }
 
-function roleOf(data: DocumentData, uid: string): Role | null {
+export function roleOf(data: DocumentData, uid: string): Role | null {
   if (data.customerId === uid) return "customer";
   if (data.travelerId === uid) return "traveler";
   return null;
@@ -303,7 +306,11 @@ function audit(
   to: RequestStatus,
   actor: Actor,
   feeQar: number | null = null,
+  actorUid: string | null = null,
+  reason: string | null = null,
 ): void {
+  // actorUid (BLM-R-0018) is for admins only: audit_log is never readable
+  // from the app. `reason` keeps the real cause of a neutral close (block).
   tx.create(db().collection("audit_log").doc(), {
     type: "request_status",
     requestId,
@@ -311,6 +318,8 @@ function audit(
     from,
     to,
     actor,
+    actorUid,
+    reason,
     feeQar,
     at: FieldValue.serverTimestamp(),
   });
@@ -333,79 +342,7 @@ function tripOpenForRequests(trip: DocumentData | undefined, now: Date): trip is
   return ret !== null && ret.getTime() > now.getTime();
 }
 
-const uploadSlot = (uid: string): string => `request_uploads/${uid}/pending.jpg`;
 export const requestPhotoPath = (requestId: string): string => `request_photos/${requestId}.jpg`;
-
-interface SlotCheck {
-  generation: string;
-}
-
-/** Checks the customer's upload slot before it is copied (type, size, age). */
-async function checkUploadSlot(uid: string, now: Date): Promise<SlotCheck> {
-  const file = bucket().file(uploadSlot(uid));
-  let metadata: Record<string, unknown>;
-  try {
-    [metadata] = (await file.getMetadata()) as unknown as [Record<string, unknown>];
-  } catch {
-    throw new HttpsError("failed-precondition", "photo-missing");
-  }
-  const size = Number(metadata.size ?? Number.NaN);
-  const createdRaw = metadata.timeCreated ?? metadata.updated;
-  const created = typeof createdRaw === "string" ? Date.parse(createdRaw) : Number.NaN;
-  const fresh =
-    Number.isFinite(created) &&
-    now.getTime() - created <= REQUEST_LIMITS.uploadSlotMaxAgeHours * HOUR_MS;
-  if (
-    metadata.contentType !== "image/jpeg" ||
-    !Number.isFinite(size) ||
-    size <= 0 ||
-    size > REQUEST_LIMITS.photoMaxBytes ||
-    !fresh
-  ) {
-    throw new HttpsError("invalid-argument", "invalid-photo");
-  }
-  // The content type is set by the client: check the file really starts
-  // like a JPEG (FF D8 FF). Server re-encoding is risk BLM-R-0020.
-  let head: Buffer;
-  try {
-    [head] = (await file.download({ start: 0, end: 2 }));
-  } catch {
-    throw new HttpsError("failed-precondition", "photo-missing");
-  }
-  if (head.length < 3 || head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) {
-    throw new HttpsError("invalid-argument", "invalid-photo");
-  }
-  const generation = metadata.generation;
-  return {
-    generation: typeof generation === "string" || typeof generation === "number" ? String(generation) : "",
-  };
-}
-
-/** Copies the checked slot generation to the request path, then clears it. */
-async function copyPhoto(uid: string, requestId: string, slot: SlotCheck): Promise<boolean> {
-  const source =
-    slot.generation.length > 0
-      ? bucket().file(uploadSlot(uid), { generation: Number(slot.generation) })
-      : bucket().file(uploadSlot(uid));
-  try {
-    // No download token is carried over: a URL the customer had for the
-    // slot must not open the request photo without the Storage rules.
-    await source.copy(bucket().file(requestPhotoPath(requestId)), {
-      contentType: "image/jpeg",
-      metadata: { firebaseStorageDownloadTokens: null },
-    });
-  } catch (error) {
-    logger.warn("request photo copy failed", { requestId, error: String(error) });
-    return false;
-  }
-  // Only the checked version: a newer upload for another request stays.
-  const del = slot.generation.length > 0 ? { ifGenerationMatch: Number(slot.generation) } : {};
-  await bucket()
-    .file(uploadSlot(uid))
-    .delete({ ignoreNotFound: true, ...del })
-    .catch(() => undefined);
-  return true;
-}
 
 async function guidelinesVersion(): Promise<string> {
   const settings = await db().collection("app_settings").doc("public").get();
@@ -431,21 +368,38 @@ export async function createRequestHandler(
   await enforceRateLimit(uid, "createRequest", now);
   const user = await adminAuth().getUser(uid);
   if (!user.phoneNumber) throw new HttpsError("failed-precondition", "phone-required");
-  const slot = input.hasPhoto ? await checkUploadSlot(uid, now) : null;
+  // The photo is checked and re-encoded (no metadata) before anything is
+  // written, and stored at the request path; the Storage rule lets only the
+  // two people read it once the request names it (Phase 6, decision D4).
+  const photo = input.hasPhoto
+    ? await preparePhoto(
+        "request",
+        uid,
+        {
+          maxBytes: REQUEST_LIMITS.photoMaxBytes,
+          maxAgeHours: REQUEST_LIMITS.uploadSlotMaxAgeHours,
+          maxSide: IMAGE_LIMITS.maxSide,
+        },
+        now,
+      )
+    : null;
   const version = await guidelinesVersion();
 
   const firestore = db();
   const requestRef = firestore.collection("trip_requests").doc();
+  if (photo) await savePhoto(requestPhotoPath(requestRef.id), photo.jpeg);
   const offerRef = requestRef.collection("offers").doc();
   const tripRef = firestore.collection("trips").doc(input.tripId);
   const profileRef = firestore.collection("users").doc(uid);
   const mine = firestore.collection("trip_requests").where("customerId", "==", uid);
   const openStatuses = [...OPEN_REQUEST_STATUSES];
 
-  await firestore.runTransaction(async (tx) => {
-    const [profile, trip, myOpen, mineOnTrip, waiting] = await Promise.all([
+  const write = firestore.runTransaction(async (tx) => {
+    const tripFirst = await tx.get(tripRef);
+    const travelerOfTrip = String(tripFirst.get("travelerId") ?? "");
+    const [profile, trip, myOpen, mineOnTrip, waiting, iBlocked, blockedMe] = await Promise.all([
       tx.get(profileRef),
-      tx.get(tripRef),
+      Promise.resolve(tripFirst),
       tx.get(mine.where("status", "in", openStatuses)),
       tx.get(mine.where("tripId", "==", input.tripId)),
       tx.get(
@@ -454,6 +408,8 @@ export async function createRequestHandler(
           .where("tripId", "==", input.tripId)
           .where("status", "in", openStatuses),
       ),
+      tx.get(blockRef(uid, travelerOfTrip || "none")),
+      tx.get(blockRef(travelerOfTrip || "none", uid)),
     ]);
     const customer = requireActive(profile);
     const tripData = trip.data();
@@ -461,6 +417,9 @@ export async function createRequestHandler(
     const travelerId = String(tripData.travelerId);
     if (travelerId === uid) throw new HttpsError("failed-precondition", "own-trip");
     if (!tripOpenForRequests(tripData, now)) throw new HttpsError("failed-precondition", "trip-closed");
+    // Block (D3): neither person can send the other a request. The same
+    // answer as a closed trip, so a block is never revealed.
+    if (iBlocked.exists || blockedMe.exists) throw new HttpsError("failed-precondition", "trip-closed");
     if (tripData.isInternational === true) throw new HttpsError("failed-precondition", "international-disabled");
     if (!tripHasRoom(tripData)) throw new HttpsError("failed-precondition", "trip-full");
     const methods = Array.isArray(tripData.deliveryMethods) ? (tripData.deliveryMethods as unknown[]) : [];
@@ -493,7 +452,7 @@ export async function createRequestHandler(
         quantity: input.quantity,
         brand: input.brand,
         url: input.productUrl,
-        imagePath: slot ? requestPhotoPath(requestRef.id) : null,
+        imagePath: photo ? requestPhotoPath(requestRef.id) : null,
         altAllowed: input.altAllowed,
       },
       estimatedPriceQar: input.estimatedPriceQar,
@@ -528,12 +487,17 @@ export async function createRequestHandler(
       createdAt: FieldValue.serverTimestamp(),
       closedAt: null,
     });
-    audit(tx, requestRef.id, input.tripId, null, "submitted", "customer", input.suggestedFeeQar);
+    // The chat exists (empty, open) from the first moment (plan v2.1 D1).
+    tx.create(conversationRef(requestRef.id), newConversation(requestRef.id, { tripId: input.tripId, customerId: uid, travelerId }));
+    audit(tx, requestRef.id, input.tripId, null, "submitted", "customer", input.suggestedFeeQar, uid);
   });
-
-  if (slot && !(await copyPhoto(uid, requestRef.id, slot))) {
-    await requestRef.update({ "item.imagePath": null });
+  try {
+    await write;
+  } catch (error) {
+    if (photo) await deletePhoto(requestPhotoPath(requestRef.id));
+    throw error;
   }
+  if (photo) await clearSlot(photo);
   logger.info("request created", { requestId: requestRef.id });
   return { requestId: requestRef.id };
 }
@@ -662,7 +626,7 @@ export async function makeOfferHandler(
       updatedAt: FieldValue.serverTimestamp(),
     });
     if (ctx.status !== "negotiating") {
-      audit(tx, requestId, String(ctx.data.tripId), ctx.status, "negotiating", ctx.role, feeQar);
+      audit(tx, requestId, String(ctx.data.tripId), ctx.status, "negotiating", ctx.role, feeQar, uid);
     }
     return { offerId: offerRef.id };
   });
@@ -744,11 +708,12 @@ export async function acceptOfferHandler(
       updatedAt: FieldValue.serverTimestamp(),
     });
     tx.update(ctx.tripRef, { acceptedRequests: accepted, updatedAt: FieldValue.serverTimestamp() });
-    audit(tx, requestId, String(ctx.data.tripId), ctx.status, "quote_accepted", ctx.role, Number(offer.feeQar));
+    audit(tx, requestId, String(ctx.data.tripId), ctx.status, "quote_accepted", ctx.role, Number(offer.feeQar), uid);
     for (const doc of others) {
       const data = doc.data();
       closeOpenOffer(tx, doc.ref, data, "closed");
       tx.update(doc.ref, closedFields("rejected", "trip_full"));
+      closeChat(tx, doc.id, data);
       audit(tx, doc.id, String(ctx.data.tripId), data.status as RequestStatus, "rejected", "system");
     }
     return { status: "quote_accepted" as RequestStatus, agreedFeeQar: Number(offer.feeQar) };
@@ -786,7 +751,8 @@ export async function declineRequestHandler(
       ...closedFields("rejected", "declined"),
       declineReason: (reason as DeclineReason | undefined) ?? null,
     });
-    audit(tx, requestId, String(ctx.data.tripId), ctx.status, "rejected", "traveler");
+    closeChat(tx, requestId, ctx.data);
+    audit(tx, requestId, String(ctx.data.tripId), ctx.status, "rejected", "traveler", null, uid);
     return { status: "rejected" as RequestStatus };
   });
 }
@@ -826,7 +792,8 @@ export async function cancelRequestHandler(
     } else {
       throw new HttpsError("failed-precondition", "not-cancellable");
     }
-    audit(tx, requestId, String(ctx.data.tripId), ctx.status, "cancelled", ctx.role);
+    closeChat(tx, requestId, ctx.data);
+    audit(tx, requestId, String(ctx.data.tripId), ctx.status, "cancelled", ctx.role, null, uid);
     return { status: "cancelled" as RequestStatus };
   });
 }
@@ -846,7 +813,7 @@ export async function markRequestSeenHandler(
     const ctx = await readAsParty(tx, uid, requestId);
     if (ctx.role !== "traveler" || ctx.status !== "submitted") return { status: ctx.status };
     tx.update(ctx.ref, { status: "reviewing", updatedAt: FieldValue.serverTimestamp() });
-    audit(tx, requestId, String(ctx.data.tripId), "submitted", "reviewing", "traveler");
+    audit(tx, requestId, String(ctx.data.tripId), "submitted", "reviewing", "traveler", null, uid);
     return { status: "reviewing" as RequestStatus };
   });
 }
@@ -897,6 +864,7 @@ export async function runRequestLifecycle(now: Date = new Date(), pageSize = 200
             }
           }
           tx.update(doc.ref, closedFields("expired", "offer_expired"));
+          closeChat(tx, doc.id, data);
           audit(tx, doc.id, String(data.tripId), data.status as RequestStatus, "expired", "system");
           return true;
         });
@@ -910,7 +878,9 @@ export async function runRequestLifecycle(now: Date = new Date(), pageSize = 200
   }
 
   try {
-    const [files] = await bucket().getFiles({ prefix: "request_uploads/" });
+    const files = (await Promise.all(UPLOAD_PREFIXES.map((prefix) => bucket().getFiles({ prefix })))).flatMap(
+      ([found]) => found,
+    );
     for (const file of files) {
       const created = Date.parse(String(file.metadata?.timeCreated ?? ""));
       if (
@@ -979,6 +949,7 @@ export async function syncTripRequests(tripId: string): Promise<number> {
       }
       closeOpenOffer(tx, doc.ref, data, "closed");
       tx.update(doc.ref, closedFields(to, reason));
+      closeChat(tx, doc.id, data);
       audit(tx, doc.id, tripId, data.status as RequestStatus, to, "system");
       return true;
     });
@@ -1041,24 +1012,36 @@ export async function syncUserRequests(
 }
 
 /** System cancel of a live request inside a transaction (reads first). */
-async function systemCancel(
+export async function systemCancel(
   tx: Transaction,
   ref: DocumentReference,
   data: DocumentData,
   reason: string,
   extra: DocumentData = {},
+  by: { actorUid: string; auditReason: string } | null = null,
 ): Promise<void> {
   const tripRef = db().collection("trips").doc(String(data.tripId));
   const trip = data.status === "quote_accepted" ? await tx.get(tripRef) : null;
   closeOpenOffer(tx, ref, data, "closed");
   tx.update(ref, { ...closedFields("cancelled", reason), ...extra });
+  closeChat(tx, ref.id, data);
   if (trip?.exists) {
     tx.update(tripRef, {
       acceptedRequests: Math.max(0, Number(trip.get("acceptedRequests") ?? 0) - 1),
       updatedAt: FieldValue.serverTimestamp(),
     });
   }
-  audit(tx, ref.id, String(data.tripId), data.status as RequestStatus, "cancelled", "system");
+  audit(
+    tx,
+    ref.id,
+    String(data.tripId),
+    data.status as RequestStatus,
+    "cancelled",
+    "system",
+    null,
+    by?.actorUid ?? null,
+    by?.auditReason ?? null,
+  );
 }
 
 // ------------------------------------------------- account deletion
@@ -1110,12 +1093,7 @@ export async function deleteRequestData(uid: string, pageSize = 200): Promise<nu
           }
           for (const offer of notes.docs) tx.update(offer.ref, { note: null });
         });
-        if (field === "customerId") {
-          await bucket()
-            .file(requestPhotoPath(doc.id))
-            .delete({ ignoreNotFound: true })
-            .catch(() => undefined);
-        }
+        if (field === "customerId") await deletePhoto(requestPhotoPath(doc.id));
         scrubbed++;
       }
       last = snap.docs[snap.docs.length - 1];

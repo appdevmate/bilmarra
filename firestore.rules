@@ -3,7 +3,8 @@ rules_version = '2';
 // Bilmarra Firestore security rules (Phase 2: users, user_private,
 // saved_locations, app_settings; Phase 3: trips, places, favorites;
 // Phase 4: trips_public, owner read of own trips; Phase 5: trip_requests
-// and their offers, read by the two parties only).
+// and their offers, read by the two parties only; Phase 6: conversations,
+// messages, shared_phones, chat_state, blocks).
 // Everything not listed is denied (reports, favorite_counts, rate_limits).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.
@@ -59,8 +60,10 @@ service cloud.firestore {
         && (request.resource.data.get('bio', null) == null
             || (isText(request.resource.data.bio, 0, 300)
                 && !hasContactInfo(request.resource.data.bio)))
+        // Phase 6 (D4): only the setProfilePhoto function sets a photo (it
+        // re-encodes it); the app may only keep it or remove it (null).
         && (request.resource.data.get('photoPath', null) == null
-            || request.resource.data.photoPath == 'users/' + uid + '/avatar.jpg');
+            || request.resource.data.photoPath == resource.data.get('photoPath', null));
     }
 
     // ---------- user_private: owner only ----------
@@ -162,6 +165,55 @@ service cloud.firestore {
         allow list: if request.query.limit <= 20 && isParty(parent());
         allow write: if false;
       }
+    }
+
+    // ---------- conversations: the two people only (Phase 6) ----------
+    // One per request (id = request id), made by createRequest. Written only
+    // by Cloud Functions (sendMessage, markConversationRead, sharePhone,
+    // stopSharingPhone, blockUser, request closes). A missing conversation
+    // and someone else's look the same (denied). Lists must filter
+    // participantIds array-contains the caller, at most 20.
+    match /conversations/{requestId} {
+      function inChat(data) {
+        return signedIn() && request.auth.uid in data.participantIds;
+      }
+      function parentChat() {
+        return get(/databases/$(database)/documents/conversations/$(requestId)).data;
+      }
+      allow get: if inChat(resource.data);
+      allow list: if request.query.limit <= 20 && inChat(resource.data);
+      allow write: if false;
+
+      // Messages: newest 50 live, older pages by 50. Never written by clients.
+      match /messages/{messageId} {
+        allow get: if inChat(parentChat());
+        allow list: if request.query.limit <= 50 && inChat(parentChat());
+        allow write: if false;
+      }
+
+      // A number its owner chose to share (sharePhone). Removed by
+      // stopSharingPhone, block and every request close.
+      match /shared_phones/{uid} {
+        allow get: if inChat(parentChat());
+        allow list: if request.query.limit <= 2 && inChat(parentChat());
+        allow write: if false;
+      }
+    }
+
+    // ---------- chat_state: the owner's unread counts (Phase 6) ----------
+    match /chat_state/{uid} {
+      allow get: if isOwner(uid);
+      allow list, write: if false;
+    }
+
+    // ---------- blocks: the blocker only (Phase 6, D3) ----------
+    // The blocked person can never read it. Written only by blockUser and
+    // unblockUser.
+    match /blocks/{blockId} {
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow list: if request.query.limit <= 20
+        && signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
     }
 
     // ---------- places: public destination catalog (read only) ----------

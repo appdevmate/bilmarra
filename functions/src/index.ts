@@ -13,7 +13,15 @@ import { onSchedule } from "firebase-functions/scheduler";
 import { deleteMyAccountHandler } from "./account";
 import { REGION, isEmulator } from "./config";
 import { reportContentHandler, setFavoriteHandler } from "./discovery";
-import { createProfileHandler, refreshVerificationHandler } from "./profile";
+import {
+  blockUserHandler,
+  markConversationReadHandler,
+  sendMessageHandler,
+  sharePhoneHandler,
+  stopSharingPhoneHandler,
+  unblockUserHandler,
+} from "./chat";
+import { createProfileHandler, refreshVerificationHandler, setProfilePhotoHandler } from "./profile";
 import {
   acceptOfferHandler,
   cancelRequestHandler,
@@ -60,6 +68,16 @@ export const acceptOffer = onCall(callableOptions, (request) => acceptOfferHandl
 export const declineRequest = onCall(callableOptions, (request) => declineRequestHandler(request));
 export const cancelRequest = onCall(callableOptions, (request) => cancelRequestHandler(request));
 export const markRequestSeen = onCall(callableOptions, (request) => markRequestSeenHandler(request));
+
+// Phase 6: chat (docs/adr/0009). Same callable options (App Check outside
+// the emulator).
+export const sendMessage = onCall(callableOptions, (request) => sendMessageHandler(request));
+export const markConversationRead = onCall(callableOptions, (request) => markConversationReadHandler(request));
+export const sharePhone = onCall(callableOptions, (request) => sharePhoneHandler(request));
+export const stopSharingPhone = onCall(callableOptions, (request) => stopSharingPhoneHandler(request));
+export const blockUser = onCall(callableOptions, (request) => blockUserHandler(request));
+export const unblockUser = onCall(callableOptions, (request) => unblockUserHandler(request));
+export const setProfilePhoto = onCall(callableOptions, (request) => setProfilePhotoHandler(request));
 
 /**
  * Scheduled trip job. On a real project this uses Cloud Scheduler (needs

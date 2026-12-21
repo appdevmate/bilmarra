@@ -68,4 +68,4 @@
 | BLM-T-0063 | Phase 5 owner phone check with two accounts | Owner | - | Done: passed 21 Dec (2 fixes, BLM-T-0065) |
 | BLM-T-0065 | Fix phone-check findings: form hint gap, distance label names "your area" | flutter-ui-developer | code-review-specialist, mobile-product-designer | Approved |
 | BLM-T-0064 | Re-encode item photos on the server / strip EXIF before public launch (BLM-R-0020) | firebase-backend-engineer | mobile-security-specialist | Backlog (before release) |
-| BLM-T-0066 | Phase 6 plan (chat), docs/plans/phase-6-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (2 rounds, v2.1 text fixes applied), then Owner | Review (waiting for owner OK) |
+| BLM-T-0066 | Phase 6 plan (chat), docs/plans/phase-6-plan.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (2 rounds, v2.1 text fixes applied), then Owner | Approved by owner (21 Dec 2026, BLM-D-0016) |

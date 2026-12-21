@@ -48,40 +48,17 @@ afterAll(async () => {
 });
 
 describe("profile photo (users/{uid}/avatar.jpg)", () => {
-  it("owner can upload a small JPEG, signed-in users can read it", async () => {
-    await assertSucceeds(uploadBytes(ref(storage("alice"), "users/alice/avatar.jpg"), small, jpeg));
+  it("signed-in users can read it; signed-out users cannot", async () => {
     await assertSucceeds(getBytes(ref(storage("bob"), "users/alice/avatar.jpg")));
-  });
-
-  it("signed-out users cannot read photos", async () => {
     await assertFails(getBytes(ref(storage(), "users/alice/avatar.jpg")));
   });
 
-  it("accepts exactly 2 MB", async () => {
-    const max = new Uint8Array(2 * 1024 * 1024);
-    await assertSucceeds(uploadBytes(ref(storage("bob"), "users/bob/avatar.jpg"), max, jpeg));
-  });
-
-  it("needs a finished, not suspended profile to upload", async () => {
-    await assertFails(uploadBytes(ref(storage("carol"), "users/carol/avatar.jpg"), small, jpeg));
-    await assertFails(uploadBytes(ref(storage("dana"), "users/dana/avatar.jpg"), small, jpeg));
-  });
-
-  it("rejects files over 2 MB", async () => {
-    const big = new Uint8Array(2 * 1024 * 1024 + 1);
-    await assertFails(uploadBytes(ref(storage("alice"), "users/alice/avatar.jpg"), big, jpeg));
-  });
-
-  it("rejects other file types", async () => {
-    for (const contentType of ["image/png", "image/svg+xml", "text/html", "application/pdf"]) {
-      await assertFails(
-        uploadBytes(ref(storage("alice"), "users/alice/avatar.jpg"), small, { contentType }),
-      );
-    }
-  });
-
-  it("users cannot write or delete in another user's folder", async () => {
+  it("nobody can write it from the app (Phase 6: only setProfilePhoto, re-encoded)", async () => {
+    await assertFails(uploadBytes(ref(storage("alice"), "users/alice/avatar.jpg"), small, jpeg));
     await assertFails(uploadBytes(ref(storage("bob"), "users/alice/avatar.jpg"), small, jpeg));
+  });
+
+  it("users cannot delete in another user's folder", async () => {
     await assertFails(deleteObject(ref(storage("bob"), "users/alice/avatar.jpg")));
   });
 
@@ -92,6 +69,78 @@ describe("profile photo (users/{uid}/avatar.jpg)", () => {
 
   it("owner can delete their photo", async () => {
     await assertSucceeds(deleteObject(ref(storage("alice"), "users/alice/avatar.jpg")));
+  });
+});
+
+describe("upload slots (Phase 6: avatar and chat)", () => {
+  for (const [folder, max] of [
+    ["avatar_uploads", 2 * 1024 * 1024],
+    ["chat_uploads", 5 * 1024 * 1024],
+  ] as const) {
+    it(`${folder}: owner uploads up to the limit, nobody else can read or write`, async () => {
+      await assertSucceeds(uploadBytes(ref(storage("alice"), `${folder}/alice/pending.jpg`), new Uint8Array(max), jpeg));
+      await assertFails(uploadBytes(ref(storage("alice"), `${folder}/alice/pending.jpg`), new Uint8Array(max + 1), jpeg));
+      await assertSucceeds(getBytes(ref(storage("alice"), `${folder}/alice/pending.jpg`)));
+      await assertFails(getBytes(ref(storage("bob"), `${folder}/alice/pending.jpg`)));
+      await assertFails(uploadBytes(ref(storage("bob"), `${folder}/alice/pending.jpg`), small, jpeg));
+      await assertFails(uploadBytes(ref(storage("alice"), `${folder}/alice/other.jpg`), small, jpeg));
+    });
+
+    it(`${folder}: JPEG only, needs an active profile`, async () => {
+      await assertFails(uploadBytes(ref(storage("alice"), `${folder}/alice/pending.jpg`), small, { contentType: "image/png" }));
+      await assertFails(uploadBytes(ref(storage("carol"), `${folder}/carol/pending.jpg`), small, jpeg));
+      await assertFails(uploadBytes(ref(storage("dana"), `${folder}/dana/pending.jpg`), small, jpeg));
+    });
+  }
+});
+
+describe("chat photos (Phase 6)", () => {
+  const msgId = "alice_0b6f1f5e-8f3a-4c2d-9e7b-1a2b3c4d5e6f";
+  const path = `chat_photos/req1/${msgId}.jpg`;
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "conversations/req1"), { participantIds: ["alice", "bob"], state: "open" });
+      await setDoc(doc(db, `conversations/req1/messages/${msgId}`), {
+        senderId: "alice",
+        kind: "photo",
+        photoPath: path,
+        deleted: false,
+      });
+      await uploadBytes(ref(ctx.storage(), path), small, jpeg);
+    });
+  });
+
+  it("the two people can read it; a third user and guests cannot", async () => {
+    await assertSucceeds(getBytes(ref(storage("alice"), path)));
+    await assertSucceeds(getBytes(ref(storage("bob"), path)));
+    await assertFails(getBytes(ref(storage("carol"), path)));
+    await assertFails(getBytes(ref(storage(), path)));
+  });
+
+  it("nobody writes it from the app", async () => {
+    await assertFails(uploadBytes(ref(storage("alice"), path), small, jpeg));
+    await assertFails(deleteObject(ref(storage("alice"), path)));
+  });
+
+  it("stops once the message is deleted or no longer names it", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `conversations/req1/messages/${msgId}`), {
+        senderId: "alice",
+        kind: "photo",
+        photoPath: null,
+        deleted: true,
+      });
+    });
+    await assertFails(getBytes(ref(storage("bob"), path)));
+  });
+
+  it("a file the message does not name is closed", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), "chat_photos/req1/alice_00000000-0000-4000-8000-000000000000.jpg"), small, jpeg);
+    });
+    await assertFails(getBytes(ref(storage("alice"), "chat_photos/req1/alice_00000000-0000-4000-8000-000000000000.jpg")));
   });
 });
 

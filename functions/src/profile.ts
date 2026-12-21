@@ -3,8 +3,9 @@ import { CallableRequest, HttpsError } from "firebase-functions/https";
 import type { UserRecord } from "firebase-admin/auth";
 
 import { requireUid } from "./auth_guard";
-import { DEFAULT_POLICY_VERSIONS, POLICY_TYPES, PolicyVersions } from "./config";
+import { DEFAULT_POLICY_VERSIONS, IMAGE_LIMITS, POLICY_TYPES, PolicyVersions } from "./config";
 import { adminAuth, db } from "./firebase";
+import { clearSlot, preparePhoto, savePhoto } from "./images";
 import { enforceRateLimit } from "./rate_limit";
 import { parseCreateProfileInput } from "./validation";
 
@@ -111,4 +112,46 @@ export async function refreshVerificationHandler(
     });
     return { verificationLevel: level };
   });
+}
+
+export const avatarPath = (uid: string): string => `users/${uid}/avatar.jpg`;
+
+/**
+ * setProfilePhoto (Phase 6, decision D4; closes BLM-R-0008): the app
+ * uploads the picture to avatar_uploads/{uid}/pending.jpg; this checks it,
+ * re-encodes it (no metadata, at most 512 px) and stores it as the profile
+ * photo. The app can no longer write users/{uid}/avatar.jpg or set
+ * photoPath to anything but null (firestore.rules, storage.rules).
+ */
+export async function setProfilePhotoHandler(
+  request: CallableRequest<unknown>,
+  now: Date = new Date(),
+): Promise<{ photoPath: string }> {
+  const uid = requireUid(request);
+  if (request.data !== undefined && request.data !== null) {
+    if (typeof request.data !== "object" || Array.isArray(request.data) || Object.keys(request.data).length > 0) {
+      throw new HttpsError("invalid-argument", "invalid-input");
+    }
+  }
+  await enforceRateLimit(uid, "setProfilePhoto", now);
+  const profile = await db().collection("users").doc(uid).get();
+  if (!profile.exists) throw new HttpsError("failed-precondition", "profile-required");
+  if (profile.get("isSuspended") === true) throw new HttpsError("permission-denied", "account-suspended");
+  const photo = await preparePhoto(
+    "avatar",
+    uid,
+    { maxBytes: IMAGE_LIMITS.avatarMaxBytes, maxAgeHours: 24, maxSide: IMAGE_LIMITS.avatarMaxSide },
+    now,
+  );
+  const path = avatarPath(uid);
+  await savePhoto(path, photo.jpeg);
+  await db().runTransaction(async (tx) => {
+    const snap = await tx.get(db().collection("users").doc(uid));
+    if (!snap.exists || snap.get("isSuspended") === true) {
+      throw new HttpsError("failed-precondition", "profile-required");
+    }
+    tx.update(snap.ref, { photoPath: path, updatedAt: FieldValue.serverTimestamp() });
+  });
+  await clearSlot(photo);
+  return { photoPath: path };
 }

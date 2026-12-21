@@ -6,6 +6,8 @@ import { requireUid } from "./auth_guard";
 import { RECENT_SIGN_IN_SECONDS } from "./config";
 import { adminAuth, bucket, db } from "./firebase";
 import { enforceRateLimit } from "./rate_limit";
+import { deleteChatData } from "./chat";
+import { UPLOAD_PREFIXES } from "./images";
 import { deleteRequestData } from "./requests";
 import { deleteTravelerData } from "./trips";
 
@@ -63,8 +65,15 @@ export async function deleteMyAccountHandler(
   // name, text and photo), then the trips themselves.
   await deleteRequestData(uid);
   await deleteTravelerData(uid);
+  // Phase 6: the user's messages, photos, shared number, blocks, chat state.
+  await deleteChatData(uid);
 
   await bucket().deleteFiles({ prefix: `users/${uid}/` });
+  for (const prefix of UPLOAD_PREFIXES) {
+    await bucket()
+      .deleteFiles({ prefix: `${prefix}${uid}/` })
+      .catch(() => undefined);
+  }
 
   await firestore.collection("account_deletions").add({
     deletedAt: FieldValue.serverTimestamp(),

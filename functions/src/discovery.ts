@@ -18,6 +18,7 @@ import {
   ReportReason,
   VISIBLE_TRIP_STATUSES,
 } from "./config";
+import { conversationEvidence } from "./chat";
 import { db } from "./firebase";
 import { enforceRateLimit } from "./rate_limit";
 
@@ -135,7 +136,7 @@ export async function setFavoriteHandler(
 }
 
 export interface ReportInput {
-  targetType: "trip";
+  targetType: "trip" | "conversation";
   targetId: string;
   reason: ReportReason;
   note: string | null;
@@ -145,7 +146,7 @@ export function parseReportInput(data: unknown): ReportInput {
   if (!isRecord(data)) throw invalid("input");
   onlyKeys(data, ["targetType", "targetId", "reason", "note"]);
   const { targetType, targetId, reason, note } = data;
-  if (targetType !== "trip") throw invalid("targetType");
+  if (targetType !== "trip" && targetType !== "conversation") throw invalid("targetType");
   if (typeof targetId !== "string" || !ID_PATTERN.test(targetId)) throw invalid("targetId");
   if (typeof reason !== "string" || !(REPORT_REASONS as readonly string[]).includes(reason)) {
     throw invalid("reason");
@@ -161,8 +162,11 @@ export function parseReportInput(data: unknown): ReportInput {
 }
 
 /**
- * reportContent: one report per user per trip, kept for moderators
- * (Phase 9). The reporter is taken from the sign-in, never from input.
+ * reportContent: one report per user per trip or conversation, kept for
+ * moderators (Phase 9). The reporter is taken from the sign-in, never from
+ * input. A conversation report (Phase 6) needs the caller to be one of its
+ * two people and copies the last messages as evidence (never a phone
+ * number: numbers are not stored in messages).
  */
 export async function reportContentHandler(
   request: CallableRequest<unknown>,
@@ -173,17 +177,21 @@ export async function reportContentHandler(
   await requireActiveProfile(uid);
 
   const firestore = db();
-  const trip = await firestore.collection("trips").doc(input.targetId).get();
-  const status: unknown = trip.get("status");
-  if (
-    !trip.exists ||
-    typeof status !== "string" ||
-    !(VISIBLE_TRIP_STATUSES as readonly string[]).includes(status)
-  ) {
-    throw new HttpsError("not-found", "target-not-found");
+  let extra: Record<string, unknown> = {};
+  if (input.targetType === "conversation") {
+    const request = await firestore.collection("trip_requests").doc(input.targetId).get();
+    const customerId: unknown = request.get("customerId");
+    const travelerId: unknown = request.get("travelerId");
+    if (!request.exists || (customerId !== uid && travelerId !== uid)) {
+      throw new HttpsError("not-found", "target-not-found");
+    }
+    extra = {
+      reportedUid: customerId === uid ? travelerId : customerId,
+      evidence: await conversationEvidence(input.targetId),
+    };
+  } else {
+    await checkTripTarget(uid, input.targetId);
   }
-  if (trip.get("travelerId") === uid) throw invalid("targetId");
-
   const reportRef = firestore
     .collection("reports")
     .doc(`${uid}_${input.targetType}_${input.targetId}`);
@@ -195,6 +203,7 @@ export async function reportContentHandler(
       reason: input.reason,
       note: input.note,
       status: "open",
+      ...extra,
       createdAt: FieldValue.serverTimestamp(),
     });
   } catch (error) {
@@ -205,4 +214,17 @@ export async function reportContentHandler(
     throw error;
   }
   return { reported: true };
+}
+
+async function checkTripTarget(uid: string, tripId: string): Promise<void> {
+  const trip = await db().collection("trips").doc(tripId).get();
+  const status: unknown = trip.get("status");
+  if (
+    !trip.exists ||
+    typeof status !== "string" ||
+    !(VISIBLE_TRIP_STATUSES as readonly string[]).includes(status)
+  ) {
+    throw new HttpsError("not-found", "target-not-found");
+  }
+  if (trip.get("travelerId") === uid) throw invalid("targetId");
 }

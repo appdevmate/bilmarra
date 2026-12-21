@@ -77,6 +77,18 @@ export const RATE_LIMITS = {
   declineRequest: { max: 40, windowSeconds: 86400 },
   cancelRequest: { max: 40, windowSeconds: 86400 },
   markRequestSeen: { max: 200, windowSeconds: 86400 },
+  // Phase 6 (plan v2.1, owner approved 21 Dec 2026, D2): chat. One key per
+  // window, because a key has one window.
+  sendMessage_min: { max: 20, windowSeconds: 60 },
+  sendMessage_day: { max: 200, windowSeconds: 86400 },
+  sendPhoto_day: { max: 30, windowSeconds: 86400 },
+  markConversationRead: { max: 1000, windowSeconds: 86400 },
+  sharePhone: { max: 20, windowSeconds: 86400 },
+  stopSharingPhone: { max: 20, windowSeconds: 86400 },
+  blockUser: { max: 10, windowSeconds: 86400 },
+  unblockUser: { max: 20, windowSeconds: 86400 },
+  // Phase 6 (D4): profile photos go through the server (re-encoded).
+  setProfilePhoto: { max: 20, windowSeconds: 86400 },
 } as const;
 export type RateLimitedAction = keyof typeof RATE_LIMITS;
 
@@ -263,3 +275,37 @@ export const BLOCKED_LINK_HOSTS = [
   "imo.im",
   "botim.me",
 ] as const;
+
+/**
+ * Chat limits. Owner decision D2 (Phase 6, 21 Dec 2026), a business rule.
+ * Keep in sync with ChatLimits in lib/features/chat/domain/chat_limits.dart.
+ */
+export const CHAT_LIMITS = {
+  textMax: 1000,
+  captionMax: 300,
+  photoMaxBytes: 5 * 1024 * 1024,
+  /** Upload slots older than this are cleared by the scheduled job. */
+  uploadSlotMaxAgeHours: 24,
+  /** Messages copied into a conversation report as evidence. */
+  reportEvidenceMax: 30,
+  /** Characters of the last message kept on the conversation for the list. */
+  previewMax: 80,
+} as const;
+
+/** Message kinds. `phone` holds no number: see conversations/{id}/shared_phones. */
+export const MESSAGE_KINDS = ["text", "photo", "receipt", "phone"] as const;
+export type MessageKind = (typeof MESSAGE_KINDS)[number];
+
+/** clientMessageId: a UUID v4 made by the app (one send per id). */
+export const CLIENT_MESSAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** Images: decoded and re-encoded on the server (D4, BLM-R-0008, R-0020). */
+export const IMAGE_LIMITS = {
+  /** Largest picture the decoder accepts (pixels), against decompression bombs. */
+  maxInputPixels: 24_000_000,
+  /** Longest side after re-encoding. */
+  maxSide: 2048,
+  avatarMaxSide: 512,
+  jpegQuality: 82,
+  avatarMaxBytes: 2 * 1024 * 1024,
+} as const;

@@ -30,6 +30,7 @@ import {
   syncUserRequests,
 } from "../src/requests";
 import { cancelTripHandler, publishTripHandler, updateTripHandler } from "../src/trips";
+import { hasExif, jpegWithGps, realJpeg } from "./helpers/images";
 
 const HOUR = 3600_000;
 const JPEG = (size = 2048): Buffer => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size - 4)]);
@@ -439,7 +440,7 @@ describe("createRequest", () => {
     const tripId = await publish();
     await bucket()
       .file("request_uploads/cust/pending.jpg")
-      .save(JPEG(), { contentType: "image/jpeg", metadata: { metadata: { firebaseStorageDownloadTokens: "slot-token" } } });
+      .save(await jpegWithGps(), { contentType: "image/jpeg", metadata: { metadata: { firebaseStorageDownloadTokens: "slot-token" } } });
     // Real clock: the Storage emulator stamps timeCreated with real time.
     const now = new Date();
     const { requestId } = await createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), now);
@@ -452,6 +453,28 @@ describe("createRequest", () => {
     const [meta] = await bucket().file(`request_photos/${requestId}.jpg`).getMetadata();
     const token = meta.metadata?.firebaseStorageDownloadTokens;
     expect(token === undefined || token === null || token === "").toBe(true);
+    // Phase 6 (D4, closes BLM-R-0020): re-encoded, EXIF and GPS removed.
+    expect(await hasExif(await jpegWithGps())).toBe(true);
+    const [stored] = await bucket().file(`request_photos/${requestId}.jpg`).download();
+    expect(await hasExif(stored)).toBe(false);
+    expect(stored.toString("latin1")).not.toContain("secret-owner");
+  });
+
+  it("refuses a picture larger than the pixel limit (decompression bomb)", async () => {
+    const tripId = await publish();
+    const sharp = (await import("sharp")).default;
+    // 6000 x 5000 = 30 MP, a tiny file of one colour.
+    const bomb = await sharp({ create: { width: 6000, height: 5000, channels: 3, background: "white" } })
+      .jpeg({ quality: 10 })
+      .toBuffer();
+    expect(bomb.length).toBeLessThan(REQUEST_LIMITS.photoMaxBytes);
+    await bucket().file("request_uploads/cust/pending.jpg").save(bomb, { contentType: "image/jpeg" });
+    await expectCode(
+      createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), new Date()),
+      "invalid-argument",
+      "invalid-photo",
+    );
+    expect((await db().collection("trip_requests").get()).size).toBe(0);
   });
 
   it("refuses a file that says JPEG but is not one", async () => {
@@ -480,7 +503,7 @@ describe("createRequest", () => {
     await expectCode(createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), now), "invalid-argument", "invalid-photo");
     await slot.save(JPEG(REQUEST_LIMITS.photoMaxBytes + 1), { contentType: "image/jpeg" });
     await expectCode(createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), now), "invalid-argument", "invalid-photo");
-    await slot.save(JPEG(100), { contentType: "image/jpeg" });
+    await slot.save(await realJpeg(), { contentType: "image/jpeg" });
     await expectCode(
       createRequestHandler(call("cust", reqInput(tripId, { hasPhoto: true })), new Date(now.getTime() + 25 * HOUR)),
       "invalid-argument",

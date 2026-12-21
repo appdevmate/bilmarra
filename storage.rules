@@ -1,8 +1,10 @@
 rules_version = '2';
 
-// Bilmarra Storage rules (Phase 2: profile photos; Phase 5: request photos).
-// The app re-encodes photos to JPEG before upload, which removes EXIF
-// (including GPS location) data.
+// Bilmarra Storage rules (Phase 2: profile photos; Phase 5: request photos;
+// Phase 6: chat photos). Since Phase 6 (decision D4) every photo other
+// people can see is decoded and re-encoded by a Cloud Function, which drops
+// all metadata (EXIF, GPS location): the app only writes its own upload
+// slots, never a path others read.
 service firebase.storage {
   match /b/{bucket}/o {
     // Uploads need a finished, not suspended profile (cross-service rule).
@@ -12,14 +14,50 @@ service firebase.storage {
         && firestore.get(profile).data.get('isSuspended', false) != true;
     }
 
+    // Written only by setProfilePhoto (re-encoded). The owner may delete it.
     match /users/{uid}/avatar.jpg {
       allow read: if request.auth != null;
+      allow create, update: if false;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Phase 6: upload slots for a profile photo and a chat photo. Only the
+    // owner sees them; setProfilePhoto / sendMessage re-encode and clear them.
+    match /avatar_uploads/{uid}/pending.jpg {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null
         && request.auth.uid == uid
         && hasActiveProfile(uid)
         && request.resource.size <= 2 * 1024 * 1024
         && request.resource.contentType == 'image/jpeg';
-      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /chat_uploads/{uid}/pending.jpg {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && hasActiveProfile(uid)
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+    }
+
+    // Chat photo: the two people of the conversation only, and only while
+    // the message still names it and was not deleted. Written only by
+    // sendMessage.
+    match /chat_photos/{requestId}/{fileName} {
+      allow read: if request.auth != null
+        && requestId.matches('[A-Za-z0-9_-]{1,128}')
+        && fileName.matches('[A-Za-z0-9]{1,128}_[0-9a-f-]{36}[.]jpg')
+        && chatAllowsPhoto(requestId, fileName.split('[.]')[0]);
+      allow write: if false;
+    }
+
+    function chatAllowsPhoto(requestId, messageId) {
+      let conv = firestore.get(/databases/(default)/documents/conversations/$(requestId)).data;
+      let msg = firestore.get(/databases/(default)/documents/conversations/$(requestId)/messages/$(messageId)).data;
+      return request.auth.uid in conv.participantIds
+        && msg.get('photoPath', null) == 'chat_photos/' + requestId + '/' + messageId + '.jpg'
+        && msg.get('deleted', false) != true;
     }
 
     // Phase 5: one upload slot per user for the item photo of the request
