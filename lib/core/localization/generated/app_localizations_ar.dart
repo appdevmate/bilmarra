@@ -2238,6 +2238,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get chatLiveError => 'الرسائل وقفت عن التحديث. تأكد من الاتصال.';
+
+  @override
   String get chatSafety =>
       'اتفقوا على طريقة ووقت الدفع قبل شراء أي شيء. بالمرّة ما يتعامل مع المدفوعات. لا تشارك بيانات البطاقة أو الحساب البنكي أبدًا.';
 
@@ -2248,7 +2251,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatEmptyTitle => 'ما فيه رسائل بعد';
 
   @override
-  String get chatEmptyBody => 'ابدأ بالسلام واتفقوا على التفاصيل.';
+  String get chatEmptyBody => 'ابدأوا بالسلام واتفقوا على التفاصيل.';
 
   @override
   String get chatReadOnly => 'هالطلب مسكّر. المحادثة الحين للقراءة بس.';

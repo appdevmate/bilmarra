@@ -126,6 +126,18 @@ class ChatController extends Notifier<ChatState> {
       // The live window is the newest page. Once older pages are shown, a
       // message that slides out of the window moves to the older list, so
       // no gap opens between the two.
+      // A new window with nothing in common (offline for long, reload):
+      // the older pages no longer join up, so start again from the top.
+      final Set<String> liveIds = <String>{
+        for (final ChatMessage m in list) m.id,
+      };
+      if (_lastLive.isNotEmpty &&
+          list.isNotEmpty &&
+          !_lastLive.any((ChatMessage m) => liveIds.contains(m.id))) {
+        _older = <ChatMessage>[];
+        _olderLoaded = false;
+        _hasMore = true;
+      }
       if (_olderLoaded) {
         final Set<String> kept = <String>{
           for (final ChatMessage m in list) m.id,
@@ -172,6 +184,9 @@ class ChatController extends Notifier<ChatState> {
         .toList();
     if (stored.isEmpty || _loadingOlder) return;
     final int gen = ++_generation;
+    // Set before the fetch: a message leaving the live window meanwhile is
+    // kept too.
+    _olderLoaded = true;
     _loadingOlder = true;
     _failed = false;
     _publish();
@@ -181,7 +196,6 @@ class ChatController extends Notifier<ChatState> {
           .fetchOlder(requestId, stored.first);
       if (gen != _generation || !ref.mounted) return;
       _older = <ChatMessage>[...page.messages, ..._older];
-      _olderLoaded = true;
       _hasMore = page.hasMore;
     } on Object {
       if (gen == _generation && ref.mounted) _failed = true;

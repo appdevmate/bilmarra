@@ -2239,6 +2239,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chatLiveError =>
+      'Messages stopped updating. Check your connection.';
+
+  @override
   String get chatSafety =>
       'Agree how and when you pay before anything is bought. Bilmarra does not handle payments. Never share card or bank details.';
 

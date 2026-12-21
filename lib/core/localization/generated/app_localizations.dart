@@ -3791,6 +3791,12 @@ abstract class AppLocalizations {
   /// **'A caption can have up to {max} characters.'**
   String chatCaptionTooLong(int max);
 
+  /// No description provided for @chatLiveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages stopped updating. Check your connection.'**
+  String get chatLiveError;
+
   /// No description provided for @chatSafety.
   ///
   /// In en, this message translates to:

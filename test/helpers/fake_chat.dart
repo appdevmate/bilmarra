@@ -55,6 +55,17 @@ class FakeChat implements ChatRepository, ChatCommands {
   /// When true, the next live message stream fails once (listener error).
   bool failLatestOnce = false;
 
+  bool _latestBroken = false;
+
+  /// The open live message streams fail now (a listener error after data).
+  void breakLatest() {
+    _latestBroken = true;
+    _emit();
+  }
+
+  /// When set, fetchOlder waits for this.
+  Completer<void>? olderGate;
+
   /// Older messages served by fetchOlder (oldest first).
   List<ChatMessage> olderPage = const <ChatMessage>[];
 
@@ -100,10 +111,12 @@ class FakeChat implements ChatRepository, ChatCommands {
       failLatestOnce = false;
       return Stream<List<ChatMessage>>.error(StateError('listener failed'));
     }
+    _latestBroken = false;
     return _latest(requestId);
   }
 
   Stream<List<ChatMessage>> _latest(String requestId) => _watch(() {
+    if (_latestBroken) throw StateError('listener failed');
     final List<ChatMessage> all = _messages[requestId] ?? <ChatMessage>[];
     return all.length <= ChatLimits.pageSize
         ? List<ChatMessage>.of(all)
@@ -113,6 +126,8 @@ class FakeChat implements ChatRepository, ChatCommands {
   @override
   Future<ChatPage> fetchOlder(String requestId, ChatMessage oldest) async {
     calls.add('fetchOlder:$requestId');
+    final Completer<void>? g = olderGate;
+    if (g != null) await g.future;
     return ChatPage(olderPage, hasMore: false);
   }
 

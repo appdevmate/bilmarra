@@ -405,6 +405,19 @@ class _ChatState extends ConsumerState<_Chat> {
       ),
       body: Column(
         children: <Widget>[
+          // The listener stopped after messages had loaded: say so.
+          if (chat.live.hasError && chat.messages.isNotEmpty)
+            MaterialBanner(
+              content: Text(l10n.chatLiveError),
+              leading: const Icon(Icons.cloud_off_outlined),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () =>
+                      ref.read(chatControllerProvider(_id).notifier).reload(),
+                  child: Text(l10n.retry),
+                ),
+              ],
+            ),
           Expanded(
             child: switch (chat.live) {
               AsyncError() when chat.messages.isEmpty => ErrorView(

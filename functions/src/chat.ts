@@ -212,7 +212,6 @@ export async function sendMessageHandler(
   const photoPath = photo ? chatPhotoPath(input.requestId, messageId) : null;
   if (photo && photoPath) await savePhoto(photoPath, photo.jpeg);
 
-
   let stored = true;
   try {
     await db().runTransaction(async (tx) => {

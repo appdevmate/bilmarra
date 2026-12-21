@@ -77,6 +77,49 @@ void main() {
     expect(all.last, 'm100');
   });
 
+  test('a message leaving the window while older loads is kept', () async {
+    chat = FakeChat(
+      messages: <String, List<ChatMessage>>{
+        'r1': <ChatMessage>[for (int i = 50; i < 100; i++) msg(i)],
+      },
+    );
+    chat.olderPage = <ChatMessage>[for (int i = 0; i < 50; i++) msg(i)];
+    container = make();
+    await settle();
+    // Let the live listener settle before the page starts loading.
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    chat.olderGate = Completer<void>();
+    final Future<void> loading = container
+        .read(chatControllerProvider('r1').notifier)
+        .loadOlder();
+    chat.addMessage('r1', msg(100));
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(texts().last, 'm100'); // arrived while the page loads
+    chat.olderGate!.complete();
+    await loading;
+    expect(texts(), hasLength(101));
+    expect(texts(), contains('m50'));
+  });
+
+  test('a new window with nothing in common starts again', () async {
+    chat = FakeChat(
+      messages: <String, List<ChatMessage>>{
+        'r1': <ChatMessage>[for (int i = 50; i < 100; i++) msg(i)],
+      },
+    );
+    chat.olderPage = <ChatMessage>[for (int i = 0; i < 50; i++) msg(i)];
+    container = make();
+    await settle();
+    await container.read(chatControllerProvider('r1').notifier).loadOlder();
+    for (int i = 100; i < 160; i++) {
+      chat.addMessage('r1', msg(i));
+    }
+    await settle();
+    // Only the newest page; older ones load again on demand (no gap).
+    expect(texts().first, 'm110');
+    expect(container.read(chatControllerProvider('r1')).canLoadOlder, isTrue);
+  });
+
   test('after a listener error, reload listens again', () async {
     chat = FakeChat(
       messages: <String, List<ChatMessage>>{

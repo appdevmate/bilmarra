@@ -314,6 +314,30 @@ void main() {
     expect(find.text('Still here'), findsOneWidget);
   });
 
+  testWidgets('a connection error after messages loaded shows a banner', (
+    WidgetTester tester,
+  ) async {
+    final FakeChat chat = await open(
+      tester,
+      messages: <ChatMessage>[m('them_1', them, 'First')],
+    );
+    chat.breakLatest();
+    await tester.pumpAndSettle();
+    expect(find.text('First'), findsOneWidget); // old messages stay
+    expect(
+      find.text('Messages stopped updating. Check your connection.'),
+      findsOneWidget,
+    );
+    chat.addMessage('r1', m('them_2', them, 'Second'));
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsOneWidget);
+    expect(
+      find.text('Messages stopped updating. Check your connection.'),
+      findsNothing,
+    );
+  });
+
   testWidgets('no Share my number before the fee is agreed', (
     WidgetTester tester,
   ) async {
