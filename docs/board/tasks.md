@@ -78,3 +78,4 @@
 | BLM-T-0073 | Phase 7: move chat open / receipt / share checks behind one helper that reads the order | firebase-backend-engineer | flutter-architect | Backlog (Phase 7) |
 | BLM-T-0074 | Phone-check fix: "Fee agreed" card said chat is coming soon | flutter-ui-developer | mobile-product-designer (APPROVE) | Approved |
 | BLM-T-0075 | Phone-check fix: progress bar while share / stop sharing / block runs | flutter-ui-developer | code-review-specialist (APPROVE) | Approved |
+| BLM-T-0076 | Phase 7 plan (orders and delivery), docs/plans/phase-7-plan.md and docs/order-state-machine.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 3 rounds, v2.1), then Owner | Review (waiting for the owner's OK) |

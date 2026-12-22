@@ -26,3 +26,6 @@
 | BLM-R-0021 | Report photo evidence is not kept: account deletion removes chat photos that reports point to | Moderators lose photo evidence | mobile-security-specialist | Copy reported photos to an admin-only path (Phase 9) | Open (Low) |
 | BLM-R-0022 | Firestore offline cache keeps other people's messages and shared numbers on the phone | Personal data on a lost device | mobile-security-specialist | Clear persistence on sign-out and account deletion, or accept | Open (Low, owner to accept or fix before launch) |
 | BLM-R-0023 | chat_state is one document per person (about 1 write a second sustained) | Unread counts slow under heavy chat | flutter-architect | Fine at launch; Phase 8 push must not write it | Open (accepted) |
+| BLM-R-0024 | No admin screen until Phase 9: an order on hold that nobody takes back stays on hold | Stuck orders | product-manager | No real users before Phase 9; resolveDispute callable exists from Phase 7 | Open (plan) |
+| BLM-R-0025 | No push until Phase 8: people see "your turn" only when they open the app | Orders expire by the 12-hour limit | product-manager | Push in Phase 8 | Open (plan) |
+| BLM-R-0026 | Two friends can make fake orders to raise the completed orders number | False trust | mobile-security-specialist | Shown only in Phase 7; handle repeat pairs in Phase 8 before it counts for trust levels | Open (plan) |

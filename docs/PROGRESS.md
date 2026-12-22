@@ -1,6 +1,11 @@
 # Bilmarra progress
 
 ## Current phase
+Phase 7 (orders and delivery): PLAN written and company-reviewed on 22 Dec
+2026 (docs/plans/phase-7-plan.md v2.1, docs/order-state-machine.md). Waiting
+for the owner's OK. Nothing is built yet. Branch
+`claude/project-thread-w0ker9`.
+
 Phase 6 (chat between the two people of a request): BUILT and
 company-reviewed on 21 Dec 2026, on the Firebase Emulator Suite. Owner
 approved plan v2.1 on 21 Dec 2026 (BLM-D-0016): D1 chat open from the
