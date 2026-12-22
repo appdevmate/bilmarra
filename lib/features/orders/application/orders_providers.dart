@@ -1,0 +1,129 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/clock_provider.dart';
+import '../../../core/firebase/firebase_providers.dart';
+import '../../profile/application/profile_providers.dart';
+import '../../trips/application/trip_actions.dart';
+import '../data/orders_repository.dart';
+import '../domain/order.dart';
+
+/// The one place that chooses the orders data source. Tests override it
+/// with a fake.
+final ordersRepositoryProvider = Provider<OrdersRepository>(
+  (ref) => FirebaseOrdersRepository(
+    ref.watch(firestoreProvider),
+    ref.watch(functionsProvider),
+  ),
+);
+
+/// One order, live. Null: missing, or the user is not a party.
+final orderProvider = StreamProvider.autoDispose.family<Order?, String>((
+  ref,
+  String orderId,
+) {
+  if (ref.watch(currentUidProvider) == null) return Stream<Order?>.value(null);
+  return ref.watch(ordersRepositoryProvider).watchOrder(orderId);
+});
+
+/// The history of an order, live.
+final orderEventsProvider = StreamProvider.autoDispose
+    .family<List<OrderEvent>, String>((ref, String orderId) {
+      if (ref.watch(currentUidProvider) == null) {
+        return Stream<List<OrderEvent>>.value(const <OrderEvent>[]);
+      }
+      return ref.watch(ordersRepositoryProvider).watchEvents(orderId);
+    });
+
+/// Every order change goes through here (Phase 7). The order page updates
+/// by itself (live reads); trip views are refreshed when a place on the
+/// trip opens again. Never disposed, so the refresh runs even when the
+/// screen has closed.
+class OrderActions {
+  OrderActions(this._ref);
+
+  final Ref _ref;
+
+  OrdersRepository get _repo => _ref.read(ordersRepositoryProvider);
+
+  Future<void> advance(Order o, OrderStatus to) =>
+      _repo.advance(o.id, o.status, to);
+
+  Future<void> cancel(Order o, OrderCancelReason reason) async {
+    try {
+      await _repo.cancel(o.id, o.status, reason);
+    } finally {
+      _ref.read(tripActionsProvider).refresh(o.tripId);
+    }
+  }
+
+  Future<void> setMeetingPoint(Order o, MeetingDraft draft) =>
+      _repo.setMeetingPoint(o.id, draft);
+
+  Future<void> agreeMeetingPoint(Order o) =>
+      _repo.agreeMeetingPoint(o.id, o.meetingPoint!.version);
+
+  Future<({CodeResult result, int triesLeft})> submitCode(
+    Order o,
+    String code,
+  ) => _repo.submitCode(o.id, code);
+
+  Future<void> confirmReceipt(Order o) => _repo.confirmReceipt(o.id, o.status);
+
+  Future<void> openDispute(Order o, DisputeReason reason, String? note) =>
+      _repo.openDispute(o.id, o.status, reason, note);
+
+  Future<void> withdrawDispute(Order o) => _repo.withdrawDispute(o.id);
+
+  Future<void> addStatement(Order o, DisputeReason reason, String? note) =>
+      _repo.addStatement(o.id, reason, note);
+}
+
+final orderActionsProvider = Provider<OrderActions>(OrderActions.new);
+
+/// The customer's live delivery code.
+class DeliveryCode {
+  const DeliveryCode(this.code, this.expiresAt);
+
+  final String code;
+
+  /// On this phone's clock (its time when the code came + 10 minutes), so a
+  /// wrong phone clock does not break the countdown.
+  final DateTime expiresAt;
+}
+
+/// Holds the code in memory only (never stored or logged). Leaving the
+/// screen and coming back shows the same code, because each order has a
+/// limited number of codes. Made again when the signed-in user changes.
+class DeliveryCodeController extends Notifier<DeliveryCode?> {
+  DeliveryCodeController(this.orderId);
+
+  final String orderId;
+
+  @override
+  DeliveryCode? build() {
+    ref.watch(currentUidProvider);
+    return null;
+  }
+
+  /// Asks for a new code; the old one stops working. Throws OrderFailure.
+  Future<void> request() async {
+    final String? uid = ref.read(currentUidProvider);
+    final String code = await ref
+        .read(ordersRepositoryProvider)
+        .createCode(orderId);
+    if (ref.read(currentUidProvider) != uid) return;
+    state = DeliveryCode(
+      code,
+      ref
+          .read(clockProvider)()
+          .add(const Duration(minutes: OrderRules.codeMinutes)),
+    );
+  }
+
+  void clear() => state = null;
+}
+
+final deliveryCodeProvider =
+    NotifierProvider.family<DeliveryCodeController, DeliveryCode?, String>(
+      DeliveryCodeController.new,
+    );

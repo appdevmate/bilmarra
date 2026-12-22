@@ -68,6 +68,8 @@ TripActionFailure mapTripCallableError(String code, String? message) {
       TripActionFailureCode.notEditable,
     ('failed-precondition', 'has-commitments') =>
       TripActionFailureCode.hasCommitments,
+    ('failed-precondition', 'has-purchased-orders') =>
+      TripActionFailureCode.hasPurchasedOrders,
     ('failed-precondition', 'not-cancellable') ||
     (
       'failed-precondition',

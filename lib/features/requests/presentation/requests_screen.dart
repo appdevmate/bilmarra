@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/clock_provider.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../orders/domain/order.dart';
+import '../../orders/presentation/order_labels.dart';
 import '../../trips/presentation/trip_labels.dart';
 import '../application/my_requests_controller.dart';
 import '../../chat/application/chat_providers.dart';
@@ -14,9 +17,9 @@ import '../data/requests_repository.dart';
 import '../domain/item_request.dart';
 import 'request_labels.dart';
 
-/// The Orders tab (طلباتي) in Phase 5: requests the user sent ("I asked")
-/// and requests on the user's trips ("For my trips"). Phase 7 adds order
-/// progress to agreed requests here.
+/// The Orders tab (طلباتي): requests the user sent ("I asked")
+/// and requests on the user's trips ("For my trips"). An agreed request
+/// shows its order status, and "Your turn" when this person acts next.
 class RequestsScreen extends StatelessWidget {
   const RequestsScreen({super.key});
 
@@ -123,6 +126,13 @@ class RequestCard extends ConsumerWidget {
   final ItemRequest request;
   final RequestRole role;
 
+  /// This person acts next: on the order, or on the open offer.
+  bool _isMyTurn(WidgetRef ref) {
+    final OrderStatus? order = request.orderStatus;
+    if (order != null) return isOrderTurn(order, role);
+    return RequestOptions(request, role, ref.watch(clockProvider)()).canAccept;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -177,7 +187,11 @@ class RequestCard extends ConsumerWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        RequestStatusChip(status: r.status),
+                        if (r.orderStatus case final OrderStatus s)
+                          OrderStatusChip(status: s)
+                        else
+                          RequestStatusChip(status: r.status),
+                        if (_isMyTurn(ref)) const YourTurnTag(),
                         if (r.isSample)
                           Chip(
                             visualDensity: VisualDensity.compact,
@@ -242,10 +256,7 @@ class TripRequestsButton extends ConsumerWidget {
         .watch(tripRequestsProvider(tripId))
         .value;
     final int? live = all
-        ?.where(
-          (ItemRequest r) =>
-              r.status.isOpen || r.status == RequestStatus.quoteAccepted,
-        )
+        ?.where((ItemRequest r) => r.status.isOpen || r.hasRunningOrder)
         .length;
     final String label = all == null || live == null
         ? l10n.requestTripRequestsAll

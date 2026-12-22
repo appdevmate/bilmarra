@@ -133,7 +133,8 @@ class _ChatState extends ConsumerState<_Chat> {
 
   RequestRole get _role => widget.request.roleOf(widget.uid)!;
 
-  bool get _agreed => widget.request.status == RequestStatus.quoteAccepted;
+  /// Number sharing and receipts need an order that has not ended.
+  bool get _agreed => widget.request.hasRunningOrder;
 
   String _otherName(AppLocalizations l10n) {
     final PersonSummary other = widget.request.otherPerson(_role);

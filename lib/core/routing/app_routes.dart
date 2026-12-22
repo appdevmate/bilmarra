@@ -29,6 +29,14 @@ abstract final class AppRoutes {
   // Chat (Phase 6).
   static String requestChat(String requestId) =>
       '$orders/requests/$requestId/chat';
+
+  // Orders (Phase 7). The order page is the request page.
+  static String orderHandover(String orderId) =>
+      '$orders/requests/$orderId/handover';
+  static String orderMeeting(String orderId) =>
+      '$orders/requests/$orderId/meeting';
+  static String orderProblem(String orderId) =>
+      '$orders/requests/$orderId/problem';
   static const String blockedPeople = '/profile/blocked';
 
   // Sign-in and account (Phase 2).
@@ -86,8 +94,10 @@ abstract final class AppRoutes {
   static final RegExp _requestPath = RegExp(
     r'^/orders/requests/[A-Za-z0-9_-]{1,128}$',
   );
-  static final RegExp _requestChatPath = RegExp(
-    r'^/orders/requests/[A-Za-z0-9_-]{1,128}/chat$',
+
+  /// Chat (Phase 6) and the order steps (Phase 7) of a request.
+  static final RegExp _requestStepPath = RegExp(
+    r'^/orders/requests/[A-Za-z0-9_-]{1,128}/(chat|handover|meeting|problem)$',
   );
 
   /// True when [path] needs a signed-in user with a profile. Matches route
@@ -100,7 +110,7 @@ abstract final class AppRoutes {
       _tripEditPath.hasMatch(path) ||
       _tripRequestPath.hasMatch(path) ||
       _requestPath.hasMatch(path) ||
-      _requestChatPath.hasMatch(path);
+      _requestStepPath.hasMatch(path);
 
   /// Places a signed-in user may return to after signing in. Anything else
   /// in a `from` parameter is ignored (no open redirects).
@@ -160,7 +170,7 @@ abstract final class AppRoutes {
         _tripEditPath.hasMatch(uri.path) ||
         _tripRequestPath.hasMatch(uri.path) ||
         _requestPath.hasMatch(uri.path) ||
-        _requestChatPath.hasMatch(uri.path) ||
+        _requestStepPath.hasMatch(uri.path) ||
         _travelerPath.hasMatch(uri.path);
     if (!known) return null;
     return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;

@@ -16,6 +16,10 @@ enum TripActionFailureCode {
   /// Someone's request is accepted: the trip is protected (SPEC 8).
   hasCommitments,
 
+  /// The trip has an order with a bought item (Phase 7): it cannot be
+  /// cancelled.
+  hasPurchasedOrders,
+
   /// The trip cannot be cancelled or marked as done now.
   notAllowedNow,
 

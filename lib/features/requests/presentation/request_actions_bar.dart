@@ -138,9 +138,7 @@ class _RequestActionsBarState extends ConsumerState<RequestActionsBar> {
     final ItemRequest r = widget.request;
     final bool ok = await _confirm(
       l10n.requestCancelTitle,
-      r.status == RequestStatus.quoteAccepted
-          ? l10n.requestCancelAgreedBody
-          : l10n.requestCancelBody,
+      l10n.requestCancelBody,
       l10n.requestCancelAction,
       no: l10n.requestKeep,
       destructive: true,

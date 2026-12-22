@@ -107,6 +107,12 @@ class _Body extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium,
           ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.orderCompletedCount(profile.completedOrders),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
           if (profile.bio != null &&
               profile.bio!.trim().isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),

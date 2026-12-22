@@ -1622,6 +1622,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذي الرحلة فيها طلبات مقبولة، فما تقدر تعدّلها.';
 
   @override
+  String get tripActionHasPurchasedOrders =>
+      'سبق واشتريت غرض لهالرحلة. خلّص طلباتك أول.';
+
+  @override
   String get tripActionNotAllowedNow => 'ما تقدر تسوي هذا على الرحلة الحين.';
 
   @override
@@ -1740,6 +1744,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'suspended': 'تم إيقاف أحد الحسابات.',
       'accountDeleted': 'أحد الحسابات انحذف.',
       'closed': 'هالطلب انسكّر.',
+      'orderExpired': 'انتهى الوقت.',
+      'adminDecision': 'فريقنا قرر إلغاءه.',
       'other': 'هالطلب مسكّر.',
     });
     return '$_temp0';
@@ -1997,10 +2003,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get requestAgreedNext =>
-      'الخطوة الجاية: اتفقوا متى وكيف الدفع في المحادثة.';
-
-  @override
   String get requestFeeInfoNote =>
       'الأجور للعلم فقط. بالمرّة ما تتعامل مع الدفع.';
 
@@ -2097,10 +2099,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get requestCancelBody => 'المسافر بيشوف إنك ألغيته.';
-
-  @override
-  String get requestCancelAgreedBody =>
-      'تم الاتفاق على الأجرة. الطرف الثاني بيشوف إنك ألغيته، والمكان في الرحلة بيرجع متاح.';
 
   @override
   String get requestCancelledMessage => 'انلغى الطلب.';
@@ -2380,7 +2378,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chatBlockBody =>
-      'ما راح تقدرون تراسلون بعض، ولا ترسلون لبعض طلبات جديدة. طلباتك المفتوحة والمتفق عليها مع هذا الشخص بتنغلق. ما راح نخبره إنك حظرته.';
+      'ما راح تقدرون تراسلون بعض، ولا ترسلون لبعض طلبات جديدة. طلباتك المفتوحة مع هذا الشخص بتنغلق. الطلبات اللي ما انشرت للحين بتنلغي، واللي انشرى غرضها بتتعلّق. ما راح نخبره إنك حظرته.';
 
   @override
   String get chatBlockConfirm => 'حظر';
@@ -2394,9 +2392,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'chatClosed': 'هذي المحادثة مسكّرة.',
       'contactInfo': 'ممنوع أرقام الهاتف والإيميلات والروابط في المحادثة. لمشاركة رقمك استخدم «شارك رقمي».',
       'photoInvalid': 'ما قدرنا نستخدم الصورة. اختر صورة ثانية.',
-      'notAgreed': 'تقدر تشارك رقمك بعد الاتفاق على الأجرة.',
+      'notAgreed': 'تقدر تشارك رقمك والطلب مفتوح بعد الاتفاق.',
       'phoneRequired': 'أضف رقم هاتف لحسابك أول.',
-      'receiptNotAllowed': 'صور الإيصال يرسلها المسافر بعد الاتفاق على الأجرة.',
+      'codeInText': 'لا تكتب رمز التسليم في المحادثة. ورّه بس إذا الغرض عندك.',
+      'receiptNotAllowed': 'صور الإيصال يرسلها المسافر والطلب مفتوح.',
       'photoBusy': 'انتظر لين تنرسل الصورة الثانية.',
       'alreadyReported': 'سبق وبلّغت عن هذي المحادثة.',
       'invalidInput': 'ما يمكن إرسال هذي الرسالة. راجعها.',
@@ -2436,4 +2435,450 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get blockedUnblocked => 'تم إلغاء الحظر.';
+
+  @override
+  String orderStatusLabel(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'quoteAccepted': 'تم الاتفاق على الأجرة',
+      'travelerAccepted': 'المسافر أكّد',
+      'shopping': 'يتسوّق الحين',
+      'itemPurchased': 'انشرى الغرض',
+      'readyForHandover': 'جاهز للتسليم',
+      'delivered': 'تم التسليم',
+      'customerConfirmed': 'تم الاستلام',
+      'completed': 'مكتمل',
+      'disputed': 'معلّق',
+      'cancelled': 'ملغي',
+      'expired': 'انتهى',
+      'other': 'طلب',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderNext(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'customerQuoteAccepted': 'بانتظار تأكيد المسافر.',
+      'travelerQuoteAccepted': 'أكّد إنك بتجيب هالغرض.',
+      'customerTravelerAccepted':
+          'المسافر بيجيب غرضك. اتفقوا متى وكيف الدفع قبل الشراء.',
+      'travelerTravelerAccepted':
+          'اتفقوا متى وكيف الدفع قبل ما تشتري. تقدر تبدأ قبل الرحلة بساعة.',
+      'customerShopping': 'المسافر يتسوّق الحين.',
+      'travelerShopping': 'اضغط «اشتريته» إذا صار الغرض عندك.',
+      'customerItemPurchased': 'غرضك انشرى. اتفقوا على مكان اللقاء.',
+      'travelerItemPurchased': 'اتفقوا على مكان اللقاء. اضغط «وصلت» إذا وصلت.',
+      'customerReadyForHandover':
+          'المسافر في مكان اللقاء. شيّك على الغرض، وبعدها وره الرمز.',
+      'travelerReadyForHandover': 'سلّم الغرض، واطلب الرمز، واكتبه.',
+      'customerDelivered': 'انسلّم الغرض بالرمز حقك. اضغط «استلمته» للتأكيد.',
+      'travelerDelivered': 'تم تسليم الغرض. بانتظار تأكيد صاحب الطلب.',
+      'customerCustomerConfirmed': 'الغرض عندك. الطلب بيكتمل بروحه.',
+      'travelerCustomerConfirmed': 'الغرض عند صاحب الطلب. الطلب بيكتمل بروحه.',
+      'customerDisputed': 'ما يتحرك شي لين تنحل المشكلة.',
+      'travelerDisputed': 'ما يتحرك شي لين تنحل المشكلة.',
+      'customerCompleted': 'هالطلب اكتمل. شكرًا!',
+      'travelerCompleted': 'هالطلب اكتمل. شكرًا!',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderDeadline(String key, String time) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'travelerQuoteAccepted': 'أكّد قبل $time',
+      'customerQuoteAccepted': 'المسافر يأكّد قبل $time',
+      'beforePurchase': 'الشراء قبل $time، وإلا ينتهي الطلب',
+      'afterPurchase': 'التسليم قبل $time، وإلا يتعلّق الطلب',
+      'handedOver': 'تقدر تبلّغ عن مشكلة لين $time',
+      'other': 'لين $time',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderLate(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'afterPurchase': 'انتهى الوقت. الطلب بيتعلّق قريب.',
+      'handedOver': 'انتهى وقت التبليغ عن مشكلة. الطلب بيكتمل قريب.',
+      'other': 'انتهى الوقت. الطلب بينتهي قريب.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get orderYourTurn => 'دورك';
+
+  @override
+  String get orderNotAvailable => 'هالطلب مو متاح.';
+
+  @override
+  String get orderBack => 'رجوع للطلب';
+
+  @override
+  String get orderStepClosed => 'هالخطوة مو متاحة الحين.';
+
+  @override
+  String get orderProgressTitle => 'وين وصل الطلب';
+
+  @override
+  String get orderAcceptAction => 'بجيبه';
+
+  @override
+  String get orderShopAction => 'أتسوّق الحين';
+
+  @override
+  String get orderBuyAction => 'اشتريته';
+
+  @override
+  String get orderBuyTitle => 'اشتريت الغرض؟';
+
+  @override
+  String get orderBuyBody =>
+      'بعد هالخطوة ما يقدر أحد يلغي الطلب. إذا صار شي استخدم «بلّغ عن مشكلة».';
+
+  @override
+  String get orderArriveAction => 'وصلت';
+
+  @override
+  String get orderShowCodeAction => 'ورّ الرمز';
+
+  @override
+  String get orderTypeCodeAction => 'اكتب الرمز';
+
+  @override
+  String get orderReceiptAction => 'أرسل صورة الإيصال';
+
+  @override
+  String get orderGotItAction => 'استلمته';
+
+  @override
+  String get orderGotItTitle => 'الغرض عندك؟';
+
+  @override
+  String get orderGotItBody => 'اضغط «استلمته» بس إذا الغرض عندك وشيّكت عليه.';
+
+  @override
+  String get orderMore => 'خيارات أكثر';
+
+  @override
+  String get orderCancelAction => 'إلغاء الطلب';
+
+  @override
+  String get orderCancelTitle => 'تلغي هالطلب؟';
+
+  @override
+  String get orderCancelBody =>
+      'الطرف الثاني بيشوف إنك ألغيته، والمكان في الرحلة بيرجع متاح.';
+
+  @override
+  String get orderCancelReasonTitle => 'ليش؟';
+
+  @override
+  String get orderCancelled => 'انلغى الطلب.';
+
+  @override
+  String get orderProblemReport => 'بلّغ عن مشكلة';
+
+  @override
+  String get orderProblemSee => 'شوف المشكلة';
+
+  @override
+  String get orderProblemTitle => 'مشكلة في الطلب';
+
+  @override
+  String get orderProblemWhat => 'شنو المشكلة؟';
+
+  @override
+  String get orderProblemBody =>
+      'الطلب بيتعلّق. الطرف الثاني بيشوف السبب، مو ملاحظتك. بالمرّة ما تتعامل مع الدفع وما تقدر تتأكد منه.';
+
+  @override
+  String get orderProblemNote => 'ملاحظة لفريقنا (اختياري)';
+
+  @override
+  String get orderProblemReasonNeeded => 'اختر السبب.';
+
+  @override
+  String get orderProblemSent => 'وصل البلاغ. الطلب معلّق.';
+
+  @override
+  String get orderProblemByYou => 'أنت بلّغت عن مشكلة.';
+
+  @override
+  String get orderProblemByCustomer => 'صاحب الطلب بلّغ عن مشكلة.';
+
+  @override
+  String get orderProblemByTraveler => 'المسافر بلّغ عن مشكلة.';
+
+  @override
+  String get orderProblemBySystem => 'الطلب انحط معلّق.';
+
+  @override
+  String get orderProblemWait => 'إذا ما حلّيتوها بينكم، فريقنا يقرر.';
+
+  @override
+  String get orderProblemWithdraw => 'المشكلة انحلت';
+
+  @override
+  String get orderProblemWithdrawTitle => 'تسحب البلاغ؟';
+
+  @override
+  String get orderProblemWithdrawBody => 'الطلب بيكمل من وين ما وقف.';
+
+  @override
+  String get orderProblemWithdrawn => 'الطلب مكمّل.';
+
+  @override
+  String get orderProblemAddSide => 'قول وجهة نظرك';
+
+  @override
+  String get orderProblemAddSideBody =>
+      'ترسلها مرة وحدة. ملاحظتك يقراها فريقنا بس.';
+
+  @override
+  String get orderProblemSideAdded => 'أضفت وجهة نظرك.';
+
+  @override
+  String get orderProblemOtherAdded => 'الطرف الثاني أضاف وجهة نظره.';
+
+  @override
+  String get orderSend => 'إرسال';
+
+  @override
+  String get orderCodeTitle => 'رمز التسليم';
+
+  @override
+  String get orderCodeWarning =>
+      'شيّك على الغرض أول. عط الرمز بس بعد ما يصير الغرض عندك.';
+
+  @override
+  String get orderCodeExpired => 'هالرمز انتهى.';
+
+  @override
+  String get orderCodeNew => 'رمز جديد';
+
+  @override
+  String get orderCodeNewHint => 'الرمز الجديد يوقف القديم.';
+
+  @override
+  String get orderCodeCannot => 'ما ينفع الرمز؟ إذا الغرض عندك اضغط «استلمته».';
+
+  @override
+  String get orderCodeTypeHint =>
+      'سلّم الغرض لصاحب الطلب، وبعدها اطلب منه الرمز (6 أرقام).';
+
+  @override
+  String get orderCodeField => 'الرمز (6 أرقام)';
+
+  @override
+  String get orderCodeCheck => 'تأكد من الرمز';
+
+  @override
+  String get orderCodeShort => 'اكتب الـ6 أرقام كلها.';
+
+  @override
+  String get orderCodeNoneLeft =>
+      'الرمز غلط. اطلب من صاحب الطلب يضغط «رمز جديد».';
+
+  @override
+  String get orderCodeNotLive =>
+      'هالرمز ما يشتغل الحين. اطلب من صاحب الطلب يضغط «رمز جديد».';
+
+  @override
+  String get orderCodeStopped =>
+      'ما عاد ينفع الرمز. اطلب من صاحب الطلب يضغط «استلمته».';
+
+  @override
+  String get orderDelivered => 'تم التسليم.';
+
+  @override
+  String get orderMeetingTitle => 'مكان اللقاء';
+
+  @override
+  String get orderMeetingNone => 'ما في مكان لقاء للحين.';
+
+  @override
+  String get orderMeetingSuggest => 'اقترح مكان لقاء';
+
+  @override
+  String get orderMeetingChange => 'تغيير';
+
+  @override
+  String get orderMeetingAgree => 'موافق';
+
+  @override
+  String get orderMeetingAgreed => 'اتفقتوا على المكان.';
+
+  @override
+  String get orderMeetingWaiting => 'بانتظار موافقة الطرف الثاني.';
+
+  @override
+  String get orderMeetingAsk => 'الطرف الثاني اقترح هالمكان.';
+
+  @override
+  String get orderMeetingSafety => 'التقوا في مكان عام فيه ناس.';
+
+  @override
+  String get orderMeetingPlace => 'مكان عام';
+
+  @override
+  String get orderMeetingAddress => 'عنواني';
+
+  @override
+  String get orderMeetingAddressField => 'العنوان';
+
+  @override
+  String get orderMeetingAddressHint =>
+      'يشوفه بس المسافر في هالطلب، وينحذف بعد التسليم.';
+
+  @override
+  String get orderMeetingAddressLater => 'تقدر تكتب عنوانك بعد ما ينشرى الغرض.';
+
+  @override
+  String get orderMeetingSearch => 'ابحث عن مكان';
+
+  @override
+  String get orderMeetingNoPlace => 'ما لقينا مكان.';
+
+  @override
+  String get orderMeetingChoose => 'اختر مكان.';
+
+  @override
+  String get orderMeetingWhen => 'متى (اختياري)';
+
+  @override
+  String get orderMeetingClearTime => 'شيل الوقت';
+
+  @override
+  String get orderMeetingPast => 'اختر وقت بعد الحين.';
+
+  @override
+  String get orderMeetingNote => 'ملاحظة (اختياري)';
+
+  @override
+  String get orderMeetingNoteHint => 'مثال: البوابة الرئيسية، جنب الكافيه';
+
+  @override
+  String get orderMeetingSent => 'انرسل مكان اللقاء.';
+
+  @override
+  String orderClosedStep(String status) {
+    return 'هالخطوة خلصت. حالة الطلب: $status';
+  }
+
+  @override
+  String orderCodeLeft(String time) {
+    return 'ينفع لمدة $time';
+  }
+
+  @override
+  String orderCodeSemantics(String digits) {
+    return 'الرمز: $digits';
+  }
+
+  @override
+  String orderCodeWrong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'الرمز غلط. باقي $count محاولة.',
+      few: 'الرمز غلط. باقي $count محاولات.',
+      two: 'الرمز غلط. باقي محاولتين.',
+      one: 'الرمز غلط. باقي محاولة وحدة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderMeetingNoteLine(String note) {
+    return 'ملاحظة: $note';
+  }
+
+  @override
+  String orderAddressLength(int min, int max) {
+    return 'اكتب من $min إلى $max حرف.';
+  }
+
+  @override
+  String orderCompletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count طلب مكتمل',
+      few: '$count طلبات مكتملة',
+      two: 'طلبين مكتملين',
+      one: 'طلب مكتمل واحد',
+      zero: 'ما في طلبات مكتملة للحين',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderCancelReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'changedPlans': 'تغيّرت خططي',
+      'itemNotFound': 'ما لقينا الغرض',
+      'priceChanged': 'تغيّر السعر',
+      'noReply': 'الطرف الثاني ما يرد',
+      'other': 'سبب ثاني',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderDisputeReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notReceived': 'ما استلمت الغرض',
+      'wrongItem': 'الغرض غلط',
+      'damaged': 'الغرض خربان',
+      'noShow': 'الطرف الثاني ما جا',
+      'payment': 'مشكلة في الدفع بيننا',
+      'other': 'شي ثاني',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderDisputeReasonShown(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notReceived': 'السبب: ما انستلم الغرض',
+      'wrongItem': 'السبب: غرض غلط',
+      'damaged': 'السبب: الغرض خربان',
+      'noShow': 'السبب: أحد الطرفين ما جا',
+      'payment': 'السبب: مشكلة في الدفع بينكم',
+      'other': 'السبب: شي ثاني',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderFailure(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'changed': 'الطلب تغيّر الحين. شيّك مرة ثانية.',
+      'notAllowed': 'هالخطوة مو ممكنة الحين.',
+      'late': 'انتهى وقت هالخطوة.',
+      'tripClosed': 'الرحلة انلغت.',
+      'tripNotStarted': 'تقدر تسويها قبل الرحلة بساعة.',
+      'meetingClosed': 'ما تقدر تغيّر مكان اللقاء الحين.',
+      'addressNotAllowed': 'صاحب الطلب يكتب العنوان بعد ما ينشرى الغرض.',
+      'notReady': 'المسافر ما وصل مكان اللقاء للحين.',
+      'codeLocked': 'ما في رموز أكثر لهالطلب. إذا الغرض عندك اضغط «استلمته».',
+      'codeInText': 'لا تكتب رمز التسليم هني. ورّه بس إذا الغرض عندك.',
+      'otherAnswered': 'الطرف الثاني أضاف وجهة نظره، والحين فريقنا يقرر.',
+      'alreadyAnswered': 'سبق وأضفت وجهة نظرك.',
+      'disputesLimit': 'سبق وبلّغت عن مشكلتين في هالطلب.',
+      'cannotWithdraw': 'ما تقدر تسحب البلاغ الحين. فريقنا يقرر.',
+      'contactInfo': 'بدون أرقام جوال أو إيميلات أو روابط.',
+      'invalidInput': 'بعض التفاصيل غلط. راجعها.',
+      'rateLimited': 'محاولات كثيرة. انتظر شوي وجرّب مرة ثانية.',
+      'notFound': 'هالطلب مو متاح.',
+      'suspended': 'حسابك موقوف.',
+      'signInRequired': 'سجّل دخولك مرة ثانية.',
+      'network': 'ما في اتصال. تأكد من الإنترنت وجرّب مرة ثانية.',
+      'other': 'صار خطأ. جرّب مرة ثانية.',
+    });
+    return '$_temp0';
+  }
 }

@@ -1614,6 +1614,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This trip has accepted requests, so it cannot be changed.';
 
   @override
+  String get tripActionHasPurchasedOrders =>
+      'You already bought an item for this trip. Finish your orders first.';
+
+  @override
   String get tripActionNotAllowedNow =>
       'This cannot be done for this trip right now.';
 
@@ -1736,6 +1740,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'suspended': 'An account was suspended.',
       'accountDeleted': 'An account was deleted.',
       'closed': 'This request was closed.',
+      'orderExpired': 'The time ran out.',
+      'adminDecision': 'Our team decided to cancel it.',
       'other': 'This request is closed.',
     });
     return '$_temp0';
@@ -1998,10 +2004,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get requestAgreedNext =>
-      'Next: agree how and when to pay in the chat.';
-
-  @override
   String get requestFeeInfoNote =>
       'Fees are information only. Bilmarra does not handle payments.';
 
@@ -2096,10 +2098,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get requestCancelBody => 'The traveler will see that you cancelled.';
-
-  @override
-  String get requestCancelAgreedBody =>
-      'The fee was agreed. The other person will see that you cancelled, and the place on the trip opens again.';
 
   @override
   String get requestCancelledMessage => 'Request cancelled.';
@@ -2384,7 +2382,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatBlockBody =>
-      'You will not be able to message each other, and you cannot send each other new requests. Your open and agreed requests with this person will close. They are not told that you blocked them.';
+      'You will not be able to message each other, and you cannot send each other new requests. Your open requests with this person will close. Orders that are not bought yet are cancelled. Orders with a bought item go on hold. They are not told that you blocked them.';
 
   @override
   String get chatBlockConfirm => 'Block';
@@ -2398,10 +2396,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'chatClosed': 'This chat is closed.',
       'contactInfo': 'No phone numbers, emails or links in chat. To share your number, use Share my number.',
       'photoInvalid': 'The photo could not be used. Choose another one.',
-      'notAgreed': 'You can share your number after the fee is agreed.',
+      'notAgreed': 'You can share your number while an order is open.',
       'phoneRequired': 'Add a phone number to your account first.',
+      'codeInText': 'Do not write your delivery code in the chat. Show it only when you have the item.',
       'receiptNotAllowed':
-          'Receipt photos can be sent by the traveler after the fee is agreed.',
+          'Receipt photos can be sent by the traveler while the order is open.',
       'photoBusy': 'Please wait until the other photo is sent.',
       'alreadyReported': 'You already reported this chat.',
       'invalidInput': 'This message cannot be sent. Please check it.',
@@ -2442,4 +2441,457 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedUnblocked => 'Unblocked.';
+
+  @override
+  String orderStatusLabel(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'quoteAccepted': 'Fee agreed',
+      'travelerAccepted': 'Traveler confirmed',
+      'shopping': 'Shopping',
+      'itemPurchased': 'Item bought',
+      'readyForHandover': 'Ready to hand over',
+      'delivered': 'Delivered',
+      'customerConfirmed': 'Received',
+      'completed': 'Completed',
+      'disputed': 'On hold',
+      'cancelled': 'Cancelled',
+      'expired': 'Expired',
+      'other': 'Order',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderNext(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'customerQuoteAccepted': 'Waiting for the traveler to confirm.',
+      'travelerQuoteAccepted': 'Confirm that you will bring this item.',
+      'customerTravelerAccepted': 'The traveler will bring your item. Agree how and when you pay before it is bought.',
+      'travelerTravelerAccepted': 'Agree how and when you pay before you buy. You can start from 1 hour before the trip.',
+      'customerShopping': 'The traveler is shopping now.',
+      'travelerShopping': 'Tap “I bought it” when you have the item.',
+      'customerItemPurchased': 'Your item is bought. Agree on a meeting point.',
+      'travelerItemPurchased':
+          'Agree on a meeting point. Tap “I\'m here” when you arrive.',
+      'customerReadyForHandover': 'The traveler is at the meeting point. Check the item, then show your code.',
+      'travelerReadyForHandover':
+          'Give the item, ask for the code, then type it.',
+      'customerDelivered':
+          'The item was handed over with your code. Tap “I got it” to confirm.',
+      'travelerDelivered':
+          'The item is handed over. Waiting for the customer to confirm.',
+      'customerCustomerConfirmed':
+          'You have the item. The order completes by itself.',
+      'travelerCustomerConfirmed':
+          'The customer has the item. The order completes by itself.',
+      'customerDisputed': 'Nothing moves until the problem is solved.',
+      'travelerDisputed': 'Nothing moves until the problem is solved.',
+      'customerCompleted': 'This order is complete. Thank you!',
+      'travelerCompleted': 'This order is complete. Thank you!',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderDeadline(String key, String time) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'travelerQuoteAccepted': 'Confirm before $time',
+      'customerQuoteAccepted': 'The traveler confirms before $time',
+      'beforePurchase': 'Buy the item before $time, or the order expires',
+      'afterPurchase': 'Hand over before $time, or the order goes on hold',
+      'handedOver': 'You can report a problem until $time',
+      'other': 'Until $time',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderLate(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'afterPurchase': 'Time is over. This order goes on hold soon.',
+      'handedOver':
+          'The time to report a problem is over. The order completes soon.',
+      'other': 'Time is over. This order expires soon.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get orderYourTurn => 'Your turn';
+
+  @override
+  String get orderNotAvailable => 'This order is not available.';
+
+  @override
+  String get orderBack => 'Back to the order';
+
+  @override
+  String get orderStepClosed => 'This step is not open now.';
+
+  @override
+  String get orderProgressTitle => 'Progress';
+
+  @override
+  String get orderAcceptAction => 'I\'ll bring it';
+
+  @override
+  String get orderShopAction => 'I\'m shopping';
+
+  @override
+  String get orderBuyAction => 'I bought it';
+
+  @override
+  String get orderBuyTitle => 'Did you buy the item?';
+
+  @override
+  String get orderBuyBody =>
+      'After this, nobody can cancel the order. If something goes wrong, use “Report a problem”.';
+
+  @override
+  String get orderArriveAction => 'I\'m here';
+
+  @override
+  String get orderShowCodeAction => 'Show my code';
+
+  @override
+  String get orderTypeCodeAction => 'Type the code';
+
+  @override
+  String get orderReceiptAction => 'Send the receipt photo';
+
+  @override
+  String get orderGotItAction => 'I got it';
+
+  @override
+  String get orderGotItTitle => 'Do you have the item?';
+
+  @override
+  String get orderGotItBody =>
+      'Tap “I got it” only after you have the item and checked it.';
+
+  @override
+  String get orderMore => 'More options';
+
+  @override
+  String get orderCancelAction => 'Cancel the order';
+
+  @override
+  String get orderCancelTitle => 'Cancel this order?';
+
+  @override
+  String get orderCancelBody =>
+      'The other person sees that you cancelled. The place on the trip opens again.';
+
+  @override
+  String get orderCancelReasonTitle => 'Why?';
+
+  @override
+  String get orderCancelled => 'Order cancelled.';
+
+  @override
+  String get orderProblemReport => 'Report a problem';
+
+  @override
+  String get orderProblemSee => 'See the problem';
+
+  @override
+  String get orderProblemTitle => 'Problem with the order';
+
+  @override
+  String get orderProblemWhat => 'What is the problem?';
+
+  @override
+  String get orderProblemBody =>
+      'The order goes on hold. The other person sees the reason, not your note. Bilmarra does not handle payments and cannot check them.';
+
+  @override
+  String get orderProblemNote => 'Note for our team (optional)';
+
+  @override
+  String get orderProblemReasonNeeded => 'Choose a reason.';
+
+  @override
+  String get orderProblemSent => 'Problem reported. The order is on hold.';
+
+  @override
+  String get orderProblemByYou => 'You reported a problem.';
+
+  @override
+  String get orderProblemByCustomer => 'The customer reported a problem.';
+
+  @override
+  String get orderProblemByTraveler => 'The traveler reported a problem.';
+
+  @override
+  String get orderProblemBySystem => 'The order was put on hold.';
+
+  @override
+  String get orderProblemWait => 'Our team decides if you two cannot solve it.';
+
+  @override
+  String get orderProblemWithdraw => 'The problem is solved';
+
+  @override
+  String get orderProblemWithdrawTitle => 'Take the problem back?';
+
+  @override
+  String get orderProblemWithdrawBody =>
+      'The order continues from where it was.';
+
+  @override
+  String get orderProblemWithdrawn => 'The order continues.';
+
+  @override
+  String get orderProblemAddSide => 'Add your side';
+
+  @override
+  String get orderProblemAddSideBody =>
+      'You can send this once. Only our team reads your note.';
+
+  @override
+  String get orderProblemSideAdded => 'You added your side.';
+
+  @override
+  String get orderProblemOtherAdded => 'The other person added their side.';
+
+  @override
+  String get orderSend => 'Send';
+
+  @override
+  String get orderCodeTitle => 'Delivery code';
+
+  @override
+  String get orderCodeWarning =>
+      'Check the item first. Give this code only after you have the item.';
+
+  @override
+  String get orderCodeExpired => 'This code has run out.';
+
+  @override
+  String get orderCodeNew => 'New code';
+
+  @override
+  String get orderCodeNewHint => 'A new code stops the old one.';
+
+  @override
+  String get orderCodeCannot =>
+      'Can\'t use the code? If you have the item, tap “I got it”.';
+
+  @override
+  String get orderCodeTypeHint =>
+      'Give the item to the customer, then ask for the 6-digit code.';
+
+  @override
+  String get orderCodeField => '6-digit code';
+
+  @override
+  String get orderCodeCheck => 'Check the code';
+
+  @override
+  String get orderCodeShort => 'Type all 6 digits.';
+
+  @override
+  String get orderCodeNoneLeft =>
+      'Wrong code. Ask the customer to tap “New code”.';
+
+  @override
+  String get orderCodeNotLive =>
+      'This code does not work now. Ask the customer to tap “New code”.';
+
+  @override
+  String get orderCodeStopped =>
+      'The code can no longer be used. Ask the customer to tap “I got it”.';
+
+  @override
+  String get orderDelivered => 'Delivered.';
+
+  @override
+  String get orderMeetingTitle => 'Meeting point';
+
+  @override
+  String get orderMeetingNone => 'No meeting point yet.';
+
+  @override
+  String get orderMeetingSuggest => 'Suggest a meeting point';
+
+  @override
+  String get orderMeetingChange => 'Change';
+
+  @override
+  String get orderMeetingAgree => 'Agree';
+
+  @override
+  String get orderMeetingAgreed => 'You both agreed.';
+
+  @override
+  String get orderMeetingWaiting => 'Waiting for the other person to agree.';
+
+  @override
+  String get orderMeetingAsk => 'The other person suggested this place.';
+
+  @override
+  String get orderMeetingSafety => 'Meet in a public place with people around.';
+
+  @override
+  String get orderMeetingPlace => 'A public place';
+
+  @override
+  String get orderMeetingAddress => 'My address';
+
+  @override
+  String get orderMeetingAddressField => 'Address';
+
+  @override
+  String get orderMeetingAddressHint =>
+      'Only the traveler of this order sees it. It is deleted after delivery.';
+
+  @override
+  String get orderMeetingAddressLater =>
+      'You can type your address after the item is bought.';
+
+  @override
+  String get orderMeetingSearch => 'Search for a place';
+
+  @override
+  String get orderMeetingNoPlace => 'No place found.';
+
+  @override
+  String get orderMeetingChoose => 'Choose a place.';
+
+  @override
+  String get orderMeetingWhen => 'When (optional)';
+
+  @override
+  String get orderMeetingClearTime => 'Remove the time';
+
+  @override
+  String get orderMeetingPast => 'Choose a later time.';
+
+  @override
+  String get orderMeetingNote => 'Note (optional)';
+
+  @override
+  String get orderMeetingNoteHint => 'For example: main gate, next to the cafe';
+
+  @override
+  String get orderMeetingSent => 'Meeting point sent.';
+
+  @override
+  String orderClosedStep(String status) {
+    return 'This step is closed. Order status: $status';
+  }
+
+  @override
+  String orderCodeLeft(String time) {
+    return 'Works for $time';
+  }
+
+  @override
+  String orderCodeSemantics(String digits) {
+    return 'Your code: $digits';
+  }
+
+  @override
+  String orderCodeWrong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wrong code. $count tries left.',
+      one: 'Wrong code. 1 try left.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderMeetingNoteLine(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String orderAddressLength(int min, int max) {
+    return 'Write $min to $max characters.';
+  }
+
+  @override
+  String orderCompletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count completed orders',
+      one: '1 completed order',
+      zero: 'No completed orders yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderCancelReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'changedPlans': 'My plans changed',
+      'itemNotFound': 'The item was not found',
+      'priceChanged': 'The price changed',
+      'noReply': 'The other person does not reply',
+      'other': 'Another reason',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderDisputeReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notReceived': 'I did not get the item',
+      'wrongItem': 'Wrong item',
+      'damaged': 'The item is damaged',
+      'noShow': 'The other person did not come',
+      'payment': 'A payment problem between us',
+      'other': 'Something else',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderDisputeReasonShown(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notReceived': 'Reason: item not received',
+      'wrongItem': 'Reason: wrong item',
+      'damaged': 'Reason: item damaged',
+      'noShow': 'Reason: one person did not come',
+      'payment': 'Reason: a payment problem between you two',
+      'other': 'Reason: something else',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String orderFailure(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'changed': 'This order just changed. Please look again.',
+      'notAllowed': 'This step is not possible now.',
+      'late': 'The time for this step is over.',
+      'tripClosed': 'The trip was cancelled.',
+      'tripNotStarted': 'You can do this from 1 hour before the trip starts.',
+      'meetingClosed': 'The meeting point can\'t be changed now.',
+      'addressNotAllowed':
+          'The customer can type an address after the item is bought.',
+      'notReady': 'The traveler is not at the meeting point yet.',
+      'codeLocked':
+          'No more codes for this order. If you have the item, tap “I got it”.',
+      'codeInText': 'Do not write your delivery code here. Show it only when you have the item.',
+      'otherAnswered':
+          'The other person added their side, so our team decides now.',
+      'alreadyAnswered': 'You already added your side.',
+      'disputesLimit': 'You already reported 2 problems on this order.',
+      'cannotWithdraw': 'You can\'t take this back now. Our team decides.',
+      'contactInfo': 'No phone numbers, emails or links here.',
+      'invalidInput': 'Some details are not valid. Please check them.',
+      'rateLimited': 'Too many tries. Please wait a while and try again.',
+      'notFound': 'This order is not available.',
+      'suspended': 'Your account is suspended.',
+      'signInRequired': 'Please sign in again.',
+      'network': 'No connection. Check your internet and try again.',
+      'other': 'Something went wrong. Please try again.',
+    });
+    return '$_temp0';
+  }
 }

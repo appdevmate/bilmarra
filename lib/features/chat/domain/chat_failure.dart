@@ -7,6 +7,9 @@ enum ChatFailureCode {
   /// Text holds a phone number, email, link or social handle (D2).
   contactInfo,
 
+  /// The customer wrote their live delivery code (Phase 7).
+  codeInText,
+
   /// The photo could not be used.
   photoInvalid,
 
@@ -55,6 +58,7 @@ ChatFailure mapChatCallableError(String code, String? message) {
     ('unauthenticated', _) => ChatFailureCode.signInRequired,
     ('failed-precondition', _) => ChatFailureCode.chatClosed,
     ('invalid-argument', 'contact-info') => ChatFailureCode.contactInfo,
+    ('invalid-argument', 'code-in-text') => ChatFailureCode.codeInText,
     ('invalid-argument', 'invalid-photo') => ChatFailureCode.photoInvalid,
     ('invalid-argument', _) => ChatFailureCode.invalidInput,
     ('already-exists', _) => ChatFailureCode.alreadyReported,

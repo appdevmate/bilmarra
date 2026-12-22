@@ -120,6 +120,8 @@ extension TripActionFailureMessage on TripActionFailure {
     TripActionFailureCode.rateLimited => l10n.tripActionRateLimited,
     TripActionFailureCode.notEditable => l10n.tripActionNotEditable,
     TripActionFailureCode.hasCommitments => l10n.tripActionHasCommitments,
+    TripActionFailureCode.hasPurchasedOrders =>
+      l10n.tripActionHasPurchasedOrders,
     TripActionFailureCode.notAllowedNow => l10n.tripActionNotAllowedNow,
     TripActionFailureCode.contactInfo => l10n.tripActionContactInfo,
     TripActionFailureCode.placeNotFound => l10n.tripActionPlaceNotFound,

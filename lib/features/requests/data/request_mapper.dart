@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../shared/utils/localized_text.dart';
+import '../../orders/domain/order_status.dart';
 import '../../trips/domain/trip_enums.dart';
 import '../domain/item_request.dart';
 
@@ -104,6 +105,7 @@ ItemRequest? requestFromFirestore(String id, Map<String, dynamic> data) {
     // Server time is missing for a moment after a local write.
     updatedAt: updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
     agreedAt: _time(data['agreedAt']),
+    orderStatus: OrderStatus.fromWire(data['orderStatus']),
     isSample: data['isSample'] == true,
   );
 }

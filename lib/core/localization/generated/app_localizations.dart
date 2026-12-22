@@ -2891,6 +2891,12 @@ abstract class AppLocalizations {
   /// **'This trip has accepted requests, so it cannot be changed.'**
   String get tripActionHasCommitments;
 
+  /// No description provided for @tripActionHasPurchasedOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'You already bought an item for this trip. Finish your orders first.'**
+  String get tripActionHasPurchasedOrders;
+
   /// No description provided for @tripActionNotAllowedNow.
   ///
   /// In en, this message translates to:
@@ -3068,7 +3074,7 @@ abstract class AppLocalizations {
   /// No description provided for @requestCloseReason.
   ///
   /// In en, this message translates to:
-  /// **'{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} closed{This request was closed.} other{This request is closed.}}'**
+  /// **'{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} closed{This request was closed.} orderExpired{The time ran out.} adminDecision{Our team decided to cancel it.} other{This request is closed.}}'**
   String requestCloseReason(String reason);
 
   /// No description provided for @declineReasonLabel.
@@ -3467,12 +3473,6 @@ abstract class AppLocalizations {
   /// **'Fee agreed: {amount}'**
   String requestAgreedTitle(String amount);
 
-  /// No description provided for @requestAgreedNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next: agree how and when to pay in the chat.'**
-  String get requestAgreedNext;
-
   /// No description provided for @requestFeeInfoNote.
   ///
   /// In en, this message translates to:
@@ -3616,12 +3616,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The traveler will see that you cancelled.'**
   String get requestCancelBody;
-
-  /// No description provided for @requestCancelAgreedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The fee was agreed. The other person will see that you cancelled, and the place on the trip opens again.'**
-  String get requestCancelAgreedBody;
 
   /// No description provided for @requestCancelledMessage.
   ///
@@ -4058,7 +4052,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatBlockBody.
   ///
   /// In en, this message translates to:
-  /// **'You will not be able to message each other, and you cannot send each other new requests. Your open and agreed requests with this person will close. They are not told that you blocked them.'**
+  /// **'You will not be able to message each other, and you cannot send each other new requests. Your open requests with this person will close. Orders that are not bought yet are cancelled. Orders with a bought item go on hold. They are not told that you blocked them.'**
   String get chatBlockBody;
 
   /// No description provided for @chatBlockConfirm.
@@ -4076,7 +4070,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatFailure.
   ///
   /// In en, this message translates to:
-  /// **'{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number after the fee is agreed.} phoneRequired{Add a phone number to your account first.} receiptNotAllowed{Receipt photos can be sent by the traveler after the fee is agreed.} photoBusy{Please wait until the other photo is sent.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
+  /// **'{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number while an order is open.} phoneRequired{Add a phone number to your account first.} codeInText{Do not write your delivery code in the chat. Show it only when you have the item.} receiptNotAllowed{Receipt photos can be sent by the traveler while the order is open.} photoBusy{Please wait until the other photo is sent.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
   String chatFailure(String code);
 
   /// No description provided for @blockedTitle.
@@ -4126,6 +4120,588 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unblocked.'**
   String get blockedUnblocked;
+
+  /// No description provided for @orderStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{status, select, quoteAccepted{Fee agreed} travelerAccepted{Traveler confirmed} shopping{Shopping} itemPurchased{Item bought} readyForHandover{Ready to hand over} delivered{Delivered} customerConfirmed{Received} completed{Completed} disputed{On hold} cancelled{Cancelled} expired{Expired} other{Order}}'**
+  String orderStatusLabel(String status);
+
+  /// No description provided for @orderNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{key, select, customerQuoteAccepted{Waiting for the traveler to confirm.} travelerQuoteAccepted{Confirm that you will bring this item.} customerTravelerAccepted{The traveler will bring your item. Agree how and when you pay before it is bought.} travelerTravelerAccepted{Agree how and when you pay before you buy. You can start from 1 hour before the trip.} customerShopping{The traveler is shopping now.} travelerShopping{Tap “I bought it” when you have the item.} customerItemPurchased{Your item is bought. Agree on a meeting point.} travelerItemPurchased{Agree on a meeting point. Tap “I\'m here” when you arrive.} customerReadyForHandover{The traveler is at the meeting point. Check the item, then show your code.} travelerReadyForHandover{Give the item, ask for the code, then type it.} customerDelivered{The item was handed over with your code. Tap “I got it” to confirm.} travelerDelivered{The item is handed over. Waiting for the customer to confirm.} customerCustomerConfirmed{You have the item. The order completes by itself.} travelerCustomerConfirmed{The customer has the item. The order completes by itself.} customerDisputed{Nothing moves until the problem is solved.} travelerDisputed{Nothing moves until the problem is solved.} customerCompleted{This order is complete. Thank you!} travelerCompleted{This order is complete. Thank you!} other{}}'**
+  String orderNext(String key);
+
+  /// No description provided for @orderDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'{key, select, travelerQuoteAccepted{Confirm before {time}} customerQuoteAccepted{The traveler confirms before {time}} beforePurchase{Buy the item before {time}, or the order expires} afterPurchase{Hand over before {time}, or the order goes on hold} handedOver{You can report a problem until {time}} other{Until {time}}}'**
+  String orderDeadline(String key, String time);
+
+  /// No description provided for @orderLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{key, select, afterPurchase{Time is over. This order goes on hold soon.} handedOver{The time to report a problem is over. The order completes soon.} other{Time is over. This order expires soon.}}'**
+  String orderLate(String key);
+
+  /// No description provided for @orderYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn'**
+  String get orderYourTurn;
+
+  /// No description provided for @orderNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This order is not available.'**
+  String get orderNotAvailable;
+
+  /// No description provided for @orderBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the order'**
+  String get orderBack;
+
+  /// No description provided for @orderStepClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This step is not open now.'**
+  String get orderStepClosed;
+
+  /// No description provided for @orderProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get orderProgressTitle;
+
+  /// No description provided for @orderAcceptAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll bring it'**
+  String get orderAcceptAction;
+
+  /// No description provided for @orderShopAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m shopping'**
+  String get orderShopAction;
+
+  /// No description provided for @orderBuyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I bought it'**
+  String get orderBuyAction;
+
+  /// No description provided for @orderBuyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you buy the item?'**
+  String get orderBuyTitle;
+
+  /// No description provided for @orderBuyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'After this, nobody can cancel the order. If something goes wrong, use “Report a problem”.'**
+  String get orderBuyBody;
+
+  /// No description provided for @orderArriveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m here'**
+  String get orderArriveAction;
+
+  /// No description provided for @orderShowCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my code'**
+  String get orderShowCodeAction;
+
+  /// No description provided for @orderTypeCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the code'**
+  String get orderTypeCodeAction;
+
+  /// No description provided for @orderReceiptAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the receipt photo'**
+  String get orderReceiptAction;
+
+  /// No description provided for @orderGotItAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I got it'**
+  String get orderGotItAction;
+
+  /// No description provided for @orderGotItTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you have the item?'**
+  String get orderGotItTitle;
+
+  /// No description provided for @orderGotItBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap “I got it” only after you have the item and checked it.'**
+  String get orderGotItBody;
+
+  /// No description provided for @orderMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get orderMore;
+
+  /// No description provided for @orderCancelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the order'**
+  String get orderCancelAction;
+
+  /// No description provided for @orderCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this order?'**
+  String get orderCancelTitle;
+
+  /// No description provided for @orderCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person sees that you cancelled. The place on the trip opens again.'**
+  String get orderCancelBody;
+
+  /// No description provided for @orderCancelReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why?'**
+  String get orderCancelReasonTitle;
+
+  /// No description provided for @orderCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled.'**
+  String get orderCancelled;
+
+  /// No description provided for @orderProblemReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get orderProblemReport;
+
+  /// No description provided for @orderProblemSee.
+  ///
+  /// In en, this message translates to:
+  /// **'See the problem'**
+  String get orderProblemSee;
+
+  /// No description provided for @orderProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem with the order'**
+  String get orderProblemTitle;
+
+  /// No description provided for @orderProblemWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the problem?'**
+  String get orderProblemWhat;
+
+  /// No description provided for @orderProblemBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The order goes on hold. The other person sees the reason, not your note. Bilmarra does not handle payments and cannot check them.'**
+  String get orderProblemBody;
+
+  /// No description provided for @orderProblemNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for our team (optional)'**
+  String get orderProblemNote;
+
+  /// No description provided for @orderProblemReasonNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reason.'**
+  String get orderProblemReasonNeeded;
+
+  /// No description provided for @orderProblemSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem reported. The order is on hold.'**
+  String get orderProblemSent;
+
+  /// No description provided for @orderProblemByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported a problem.'**
+  String get orderProblemByYou;
+
+  /// No description provided for @orderProblemByCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer reported a problem.'**
+  String get orderProblemByCustomer;
+
+  /// No description provided for @orderProblemByTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'The traveler reported a problem.'**
+  String get orderProblemByTraveler;
+
+  /// No description provided for @orderProblemBySystem.
+  ///
+  /// In en, this message translates to:
+  /// **'The order was put on hold.'**
+  String get orderProblemBySystem;
+
+  /// No description provided for @orderProblemWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team decides if you two cannot solve it.'**
+  String get orderProblemWait;
+
+  /// No description provided for @orderProblemWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'The problem is solved'**
+  String get orderProblemWithdraw;
+
+  /// No description provided for @orderProblemWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the problem back?'**
+  String get orderProblemWithdrawTitle;
+
+  /// No description provided for @orderProblemWithdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The order continues from where it was.'**
+  String get orderProblemWithdrawBody;
+
+  /// No description provided for @orderProblemWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'The order continues.'**
+  String get orderProblemWithdrawn;
+
+  /// No description provided for @orderProblemAddSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your side'**
+  String get orderProblemAddSide;
+
+  /// No description provided for @orderProblemAddSideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can send this once. Only our team reads your note.'**
+  String get orderProblemAddSideBody;
+
+  /// No description provided for @orderProblemSideAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'You added your side.'**
+  String get orderProblemSideAdded;
+
+  /// No description provided for @orderProblemOtherAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person added their side.'**
+  String get orderProblemOtherAdded;
+
+  /// No description provided for @orderSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get orderSend;
+
+  /// No description provided for @orderCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery code'**
+  String get orderCodeTitle;
+
+  /// No description provided for @orderCodeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the item first. Give this code only after you have the item.'**
+  String get orderCodeWarning;
+
+  /// No description provided for @orderCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This code has run out.'**
+  String get orderCodeExpired;
+
+  /// No description provided for @orderCodeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get orderCodeNew;
+
+  /// No description provided for @orderCodeNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A new code stops the old one.'**
+  String get orderCodeNewHint;
+
+  /// No description provided for @orderCodeCannot.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t use the code? If you have the item, tap “I got it”.'**
+  String get orderCodeCannot;
+
+  /// No description provided for @orderCodeTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the item to the customer, then ask for the 6-digit code.'**
+  String get orderCodeTypeHint;
+
+  /// No description provided for @orderCodeField.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get orderCodeField;
+
+  /// No description provided for @orderCodeCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the code'**
+  String get orderCodeCheck;
+
+  /// No description provided for @orderCodeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Type all 6 digits.'**
+  String get orderCodeShort;
+
+  /// No description provided for @orderCodeNoneLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong code. Ask the customer to tap “New code”.'**
+  String get orderCodeNoneLeft;
+
+  /// No description provided for @orderCodeNotLive.
+  ///
+  /// In en, this message translates to:
+  /// **'This code does not work now. Ask the customer to tap “New code”.'**
+  String get orderCodeNotLive;
+
+  /// No description provided for @orderCodeStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The code can no longer be used. Ask the customer to tap “I got it”.'**
+  String get orderCodeStopped;
+
+  /// No description provided for @orderDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered.'**
+  String get orderDelivered;
+
+  /// No description provided for @orderMeetingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting point'**
+  String get orderMeetingTitle;
+
+  /// No description provided for @orderMeetingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No meeting point yet.'**
+  String get orderMeetingNone;
+
+  /// No description provided for @orderMeetingSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a meeting point'**
+  String get orderMeetingSuggest;
+
+  /// No description provided for @orderMeetingChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get orderMeetingChange;
+
+  /// No description provided for @orderMeetingAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get orderMeetingAgree;
+
+  /// No description provided for @orderMeetingAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'You both agreed.'**
+  String get orderMeetingAgreed;
+
+  /// No description provided for @orderMeetingWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the other person to agree.'**
+  String get orderMeetingWaiting;
+
+  /// No description provided for @orderMeetingAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person suggested this place.'**
+  String get orderMeetingAsk;
+
+  /// No description provided for @orderMeetingSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet in a public place with people around.'**
+  String get orderMeetingSafety;
+
+  /// No description provided for @orderMeetingPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'A public place'**
+  String get orderMeetingPlace;
+
+  /// No description provided for @orderMeetingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'My address'**
+  String get orderMeetingAddress;
+
+  /// No description provided for @orderMeetingAddressField.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get orderMeetingAddressField;
+
+  /// No description provided for @orderMeetingAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the traveler of this order sees it. It is deleted after delivery.'**
+  String get orderMeetingAddressHint;
+
+  /// No description provided for @orderMeetingAddressLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can type your address after the item is bought.'**
+  String get orderMeetingAddressLater;
+
+  /// No description provided for @orderMeetingSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a place'**
+  String get orderMeetingSearch;
+
+  /// No description provided for @orderMeetingNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'No place found.'**
+  String get orderMeetingNoPlace;
+
+  /// No description provided for @orderMeetingChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a place.'**
+  String get orderMeetingChoose;
+
+  /// No description provided for @orderMeetingWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When (optional)'**
+  String get orderMeetingWhen;
+
+  /// No description provided for @orderMeetingClearTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the time'**
+  String get orderMeetingClearTime;
+
+  /// No description provided for @orderMeetingPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a later time.'**
+  String get orderMeetingPast;
+
+  /// No description provided for @orderMeetingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get orderMeetingNote;
+
+  /// No description provided for @orderMeetingNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: main gate, next to the cafe'**
+  String get orderMeetingNoteHint;
+
+  /// No description provided for @orderMeetingSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting point sent.'**
+  String get orderMeetingSent;
+
+  /// No description provided for @orderClosedStep.
+  ///
+  /// In en, this message translates to:
+  /// **'This step is closed. Order status: {status}'**
+  String orderClosedStep(String status);
+
+  /// No description provided for @orderCodeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Works for {time}'**
+  String orderCodeLeft(String time);
+
+  /// No description provided for @orderCodeSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code: {digits}'**
+  String orderCodeSemantics(String digits);
+
+  /// No description provided for @orderCodeWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Wrong code. 1 try left.} other{Wrong code. {count} tries left.}}'**
+  String orderCodeWrong(int count);
+
+  /// No description provided for @orderMeetingNoteLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String orderMeetingNoteLine(String note);
+
+  /// No description provided for @orderAddressLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Write {min} to {max} characters.'**
+  String orderAddressLength(int min, int max);
+
+  /// No description provided for @orderCompletedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No completed orders yet} =1{1 completed order} other{{count} completed orders}}'**
+  String orderCompletedCount(int count);
+
+  /// No description provided for @orderCancelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, changedPlans{My plans changed} itemNotFound{The item was not found} priceChanged{The price changed} noReply{The other person does not reply} other{Another reason}}'**
+  String orderCancelReason(String reason);
+
+  /// No description provided for @orderDisputeReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, notReceived{I did not get the item} wrongItem{Wrong item} damaged{The item is damaged} noShow{The other person did not come} payment{A payment problem between us} other{Something else}}'**
+  String orderDisputeReason(String reason);
+
+  /// No description provided for @orderDisputeReasonShown.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, notReceived{Reason: item not received} wrongItem{Reason: wrong item} damaged{Reason: item damaged} noShow{Reason: one person did not come} payment{Reason: a payment problem between you two} other{Reason: something else}}'**
+  String orderDisputeReasonShown(String reason);
+
+  /// No description provided for @orderFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'{code, select, changed{This order just changed. Please look again.} notAllowed{This step is not possible now.} late{The time for this step is over.} tripClosed{The trip was cancelled.} tripNotStarted{You can do this from 1 hour before the trip starts.} meetingClosed{The meeting point can\'t be changed now.} addressNotAllowed{The customer can type an address after the item is bought.} notReady{The traveler is not at the meeting point yet.} codeLocked{No more codes for this order. If you have the item, tap “I got it”.} codeInText{Do not write your delivery code here. Show it only when you have the item.} otherAnswered{The other person added their side, so our team decides now.} alreadyAnswered{You already added your side.} disputesLimit{You already reported 2 problems on this order.} cannotWithdraw{You can\'t take this back now. Our team decides.} contactInfo{No phone numbers, emails or links here.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This order is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
+  String orderFailure(String code);
 }
 
 class _AppLocalizationsDelegate

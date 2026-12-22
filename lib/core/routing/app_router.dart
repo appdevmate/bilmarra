@@ -16,6 +16,9 @@ import '../../features/onboarding/application/onboarding_controller.dart';
 import '../../features/onboarding/presentation/language_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
+import '../../features/orders/presentation/handover_screen.dart';
+import '../../features/orders/presentation/meeting_point_screen.dart';
+import '../../features/orders/presentation/order_problem_screen.dart';
 import '../../features/profile/application/profile_providers.dart';
 import '../../features/requests/presentation/request_details_screen.dart';
 import '../../features/requests/presentation/request_form_screen.dart';
@@ -238,6 +241,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                         parentNavigatorKey: rootKey,
                         builder: (_, GoRouterState state) => ChatScreen(
                           requestId: state.pathParameters['requestId']!,
+                        ),
+                      ),
+                      // Steps of the order (Phase 7); the two parties only.
+                      GoRoute(
+                        path: 'handover',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, GoRouterState state) => HandoverScreen(
+                          orderId: state.pathParameters['requestId']!,
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'meeting',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, GoRouterState state) => MeetingPointScreen(
+                          orderId: state.pathParameters['requestId']!,
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'problem',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, GoRouterState state) => OrderProblemScreen(
+                          orderId: state.pathParameters['requestId']!,
                         ),
                       ),
                     ],

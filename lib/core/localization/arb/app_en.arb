@@ -854,6 +854,7 @@
   "tripActionRateLimited": "Too many tries. Please wait a while and try again.",
   "tripActionNotEditable": "This trip can no longer be changed.",
   "tripActionHasCommitments": "This trip has accepted requests, so it cannot be changed.",
+  "tripActionHasPurchasedOrders": "You already bought an item for this trip. Finish your orders first.",
   "tripActionNotAllowedNow": "This cannot be done for this trip right now.",
   "tripActionContactInfo": "Notes cannot include phone numbers, emails, links or social media names.",
   "tripActionPlaceNotFound": "This place is no longer in the list. Choose another place.",
@@ -897,7 +898,7 @@
       }
     }
   },
-  "requestCloseReason": "{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} closed{This request was closed.} other{This request is closed.}}",
+  "requestCloseReason": "{reason, select, declined{The traveler declined this request.} tripFull{The trip became full.} byCustomer{The customer cancelled this request.} byTraveler{The traveler cancelled this request.} tripCancelled{The trip was cancelled.} tripClosed{The trip ended.} offerExpired{The last offer expired with no answer.} suspended{An account was suspended.} accountDeleted{An account was deleted.} closed{This request was closed.} orderExpired{The time ran out.} adminDecision{Our team decided to cancel it.} other{This request is closed.}}",
   "@requestCloseReason": {
     "placeholders": {
       "reason": {
@@ -1099,7 +1100,6 @@
       }
     }
   },
-  "requestAgreedNext": "Next: agree how and when to pay in the chat.",
   "requestFeeInfoNote": "Fees are information only. Bilmarra does not handle payments.",
   "requestWaitingOther": "Waiting for the other person to answer your offer.",
   "requestOfferYou": "You offered {amount}",
@@ -1180,7 +1180,6 @@
   "requestDeclinedMessage": "Request declined.",
   "requestCancelTitle": "Cancel this request?",
   "requestCancelBody": "The traveler will see that you cancelled.",
-  "requestCancelAgreedBody": "The fee was agreed. The other person will see that you cancelled, and the place on the trip opens again.",
   "requestCancelledMessage": "Request cancelled.",
   "requestKeep": "Keep it",
   "requestAgain": "Request again",
@@ -1332,10 +1331,10 @@
       }
     }
   },
-  "chatBlockBody": "You will not be able to message each other, and you cannot send each other new requests. Your open and agreed requests with this person will close. They are not told that you blocked them.",
+  "chatBlockBody": "You will not be able to message each other, and you cannot send each other new requests. Your open requests with this person will close. Orders that are not bought yet are cancelled. Orders with a bought item go on hold. They are not told that you blocked them.",
   "chatBlockConfirm": "Block",
   "chatBlocked": "Blocked. This chat is closed.",
-  "chatFailure": "{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number after the fee is agreed.} phoneRequired{Add a phone number to your account first.} receiptNotAllowed{Receipt photos can be sent by the traveler after the fee is agreed.} photoBusy{Please wait until the other photo is sent.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}",
+  "chatFailure": "{code, select, chatClosed{This chat is closed.} contactInfo{No phone numbers, emails or links in chat. To share your number, use Share my number.} photoInvalid{The photo could not be used. Choose another one.} notAgreed{You can share your number while an order is open.} phoneRequired{Add a phone number to your account first.} codeInText{Do not write your delivery code in the chat. Show it only when you have the item.} receiptNotAllowed{Receipt photos can be sent by the traveler while the order is open.} photoBusy{Please wait until the other photo is sent.} alreadyReported{You already reported this chat.} invalidInput{This message cannot be sent. Please check it.} rateLimited{Too many messages. Please wait a moment.} notFound{This chat is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}",
   "@chatFailure": {
     "placeholders": {
       "code": {
@@ -1357,5 +1356,213 @@
     }
   },
   "blockedUnblockBody": "You can send each other new requests again. Closed chats stay closed.",
-  "blockedUnblocked": "Unblocked."
+  "blockedUnblocked": "Unblocked.",
+  "orderStatusLabel": "{status, select, quoteAccepted{Fee agreed} travelerAccepted{Traveler confirmed} shopping{Shopping} itemPurchased{Item bought} readyForHandover{Ready to hand over} delivered{Delivered} customerConfirmed{Received} completed{Completed} disputed{On hold} cancelled{Cancelled} expired{Expired} other{Order}}",
+  "@orderStatusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "orderNext": "{key, select, customerQuoteAccepted{Waiting for the traveler to confirm.} travelerQuoteAccepted{Confirm that you will bring this item.} customerTravelerAccepted{The traveler will bring your item. Agree how and when you pay before it is bought.} travelerTravelerAccepted{Agree how and when you pay before you buy. You can start from 1 hour before the trip.} customerShopping{The traveler is shopping now.} travelerShopping{Tap “I bought it” when you have the item.} customerItemPurchased{Your item is bought. Agree on a meeting point.} travelerItemPurchased{Agree on a meeting point. Tap “I'm here” when you arrive.} customerReadyForHandover{The traveler is at the meeting point. Check the item, then show your code.} travelerReadyForHandover{Give the item, ask for the code, then type it.} customerDelivered{The item was handed over with your code. Tap “I got it” to confirm.} travelerDelivered{The item is handed over. Waiting for the customer to confirm.} customerCustomerConfirmed{You have the item. The order completes by itself.} travelerCustomerConfirmed{The customer has the item. The order completes by itself.} customerDisputed{Nothing moves until the problem is solved.} travelerDisputed{Nothing moves until the problem is solved.} customerCompleted{This order is complete. Thank you!} travelerCompleted{This order is complete. Thank you!} other{}}",
+  "@orderNext": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "orderDeadline": "{key, select, travelerQuoteAccepted{Confirm before {time}} customerQuoteAccepted{The traveler confirms before {time}} beforePurchase{Buy the item before {time}, or the order expires} afterPurchase{Hand over before {time}, or the order goes on hold} handedOver{You can report a problem until {time}} other{Until {time}}}",
+  "@orderDeadline": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderLate": "{key, select, afterPurchase{Time is over. This order goes on hold soon.} handedOver{The time to report a problem is over. The order completes soon.} other{Time is over. This order expires soon.}}",
+  "@orderLate": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "orderYourTurn": "Your turn",
+  "orderNotAvailable": "This order is not available.",
+  "orderBack": "Back to the order",
+  "orderStepClosed": "This step is not open now.",
+  "orderProgressTitle": "Progress",
+  "orderAcceptAction": "I'll bring it",
+  "orderShopAction": "I'm shopping",
+  "orderBuyAction": "I bought it",
+  "orderBuyTitle": "Did you buy the item?",
+  "orderBuyBody": "After this, nobody can cancel the order. If something goes wrong, use “Report a problem”.",
+  "orderArriveAction": "I'm here",
+  "orderShowCodeAction": "Show my code",
+  "orderTypeCodeAction": "Type the code",
+  "orderReceiptAction": "Send the receipt photo",
+  "orderGotItAction": "I got it",
+  "orderGotItTitle": "Do you have the item?",
+  "orderGotItBody": "Tap “I got it” only after you have the item and checked it.",
+  "orderMore": "More options",
+  "orderCancelAction": "Cancel the order",
+  "orderCancelTitle": "Cancel this order?",
+  "orderCancelBody": "The other person sees that you cancelled. The place on the trip opens again.",
+  "orderCancelReasonTitle": "Why?",
+  "orderCancelled": "Order cancelled.",
+  "orderProblemReport": "Report a problem",
+  "orderProblemSee": "See the problem",
+  "orderProblemTitle": "Problem with the order",
+  "orderProblemWhat": "What is the problem?",
+  "orderProblemBody": "The order goes on hold. The other person sees the reason, not your note. Bilmarra does not handle payments and cannot check them.",
+  "orderProblemNote": "Note for our team (optional)",
+  "orderProblemReasonNeeded": "Choose a reason.",
+  "orderProblemSent": "Problem reported. The order is on hold.",
+  "orderProblemByYou": "You reported a problem.",
+  "orderProblemByCustomer": "The customer reported a problem.",
+  "orderProblemByTraveler": "The traveler reported a problem.",
+  "orderProblemBySystem": "The order was put on hold.",
+  "orderProblemWait": "Our team decides if you two cannot solve it.",
+  "orderProblemWithdraw": "The problem is solved",
+  "orderProblemWithdrawTitle": "Take the problem back?",
+  "orderProblemWithdrawBody": "The order continues from where it was.",
+  "orderProblemWithdrawn": "The order continues.",
+  "orderProblemAddSide": "Add your side",
+  "orderProblemAddSideBody": "You can send this once. Only our team reads your note.",
+  "orderProblemSideAdded": "You added your side.",
+  "orderProblemOtherAdded": "The other person added their side.",
+  "orderSend": "Send",
+  "orderCodeTitle": "Delivery code",
+  "orderCodeWarning": "Check the item first. Give this code only after you have the item.",
+  "orderCodeExpired": "This code has run out.",
+  "orderCodeNew": "New code",
+  "orderCodeNewHint": "A new code stops the old one.",
+  "orderCodeCannot": "Can't use the code? If you have the item, tap “I got it”.",
+  "orderCodeTypeHint": "Give the item to the customer, then ask for the 6-digit code.",
+  "orderCodeField": "6-digit code",
+  "orderCodeCheck": "Check the code",
+  "orderCodeShort": "Type all 6 digits.",
+  "orderCodeNoneLeft": "Wrong code. Ask the customer to tap “New code”.",
+  "orderCodeNotLive": "This code does not work now. Ask the customer to tap “New code”.",
+  "orderCodeStopped": "The code can no longer be used. Ask the customer to tap “I got it”.",
+  "orderDelivered": "Delivered.",
+  "orderMeetingTitle": "Meeting point",
+  "orderMeetingNone": "No meeting point yet.",
+  "orderMeetingSuggest": "Suggest a meeting point",
+  "orderMeetingChange": "Change",
+  "orderMeetingAgree": "Agree",
+  "orderMeetingAgreed": "You both agreed.",
+  "orderMeetingWaiting": "Waiting for the other person to agree.",
+  "orderMeetingAsk": "The other person suggested this place.",
+  "orderMeetingSafety": "Meet in a public place with people around.",
+  "orderMeetingPlace": "A public place",
+  "orderMeetingAddress": "My address",
+  "orderMeetingAddressField": "Address",
+  "orderMeetingAddressHint": "Only the traveler of this order sees it. It is deleted after delivery.",
+  "orderMeetingAddressLater": "You can type your address after the item is bought.",
+  "orderMeetingSearch": "Search for a place",
+  "orderMeetingNoPlace": "No place found.",
+  "orderMeetingChoose": "Choose a place.",
+  "orderMeetingWhen": "When (optional)",
+  "orderMeetingClearTime": "Remove the time",
+  "orderMeetingPast": "Choose a later time.",
+  "orderMeetingNote": "Note (optional)",
+  "orderMeetingNoteHint": "For example: main gate, next to the cafe",
+  "orderMeetingSent": "Meeting point sent.",
+  "orderClosedStep": "This step is closed. Order status: {status}",
+  "@orderClosedStep": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCodeLeft": "Works for {time}",
+  "@orderCodeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCodeSemantics": "Your code: {digits}",
+  "@orderCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCodeWrong": "{count, plural, =1{Wrong code. 1 try left.} other{Wrong code. {count} tries left.}}",
+  "@orderCodeWrong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderMeetingNoteLine": "Note: {note}",
+  "@orderMeetingNoteLine": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "orderAddressLength": "Write {min} to {max} characters.",
+  "@orderAddressLength": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "orderCompletedCount": "{count, plural, =0{No completed orders yet} =1{1 completed order} other{{count} completed orders}}",
+  "@orderCompletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderCancelReason": "{reason, select, changedPlans{My plans changed} itemNotFound{The item was not found} priceChanged{The price changed} noReply{The other person does not reply} other{Another reason}}",
+  "@orderCancelReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "orderDisputeReason": "{reason, select, notReceived{I did not get the item} wrongItem{Wrong item} damaged{The item is damaged} noShow{The other person did not come} payment{A payment problem between us} other{Something else}}",
+  "@orderDisputeReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "orderDisputeReasonShown": "{reason, select, notReceived{Reason: item not received} wrongItem{Reason: wrong item} damaged{Reason: item damaged} noShow{Reason: one person did not come} payment{Reason: a payment problem between you two} other{Reason: something else}}",
+  "@orderDisputeReasonShown": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "orderFailure": "{code, select, changed{This order just changed. Please look again.} notAllowed{This step is not possible now.} late{The time for this step is over.} tripClosed{The trip was cancelled.} tripNotStarted{You can do this from 1 hour before the trip starts.} meetingClosed{The meeting point can't be changed now.} addressNotAllowed{The customer can type an address after the item is bought.} notReady{The traveler is not at the meeting point yet.} codeLocked{No more codes for this order. If you have the item, tap “I got it”.} codeInText{Do not write your delivery code here. Show it only when you have the item.} otherAnswered{The other person added their side, so our team decides now.} alreadyAnswered{You already added your side.} disputesLimit{You already reported 2 problems on this order.} cannotWithdraw{You can't take this back now. Our team decides.} contactInfo{No phone numbers, emails or links here.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This order is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}",
+  "@orderFailure": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

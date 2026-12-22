@@ -11,6 +11,8 @@ import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../chat/presentation/chat_widgets.dart';
+import '../../orders/presentation/order_actions_bar.dart';
+import '../../orders/presentation/order_panel.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../trips/presentation/trip_labels.dart';
 import '../application/requests_providers.dart';
@@ -133,6 +135,10 @@ class _DetailsState extends ConsumerState<_Details> {
         r.status.isOpen &&
         (r.openOfferExpiresAt == null || !r.openOfferExpiresAt!.isAfter(now));
 
+    // From the agreed fee on, this page is the order page (Phase 7).
+    final bool isOrder =
+        r.status == RequestStatus.quoteAccepted || r.orderStatus != null;
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.requestDetailsTitle)),
       body: ListView(
@@ -152,11 +158,14 @@ class _DetailsState extends ConsumerState<_Details> {
             ),
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: RequestStatusChip(status: r.status),
-          ),
-          const SizedBox(height: 12),
+          // The order card below says the status of an order.
+          if (!isOrder) ...<Widget>[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: RequestStatusChip(status: r.status),
+            ),
+            const SizedBox(height: 12),
+          ],
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: ChatButton(
@@ -165,15 +174,13 @@ class _DetailsState extends ConsumerState<_Details> {
             ),
           ),
           const SizedBox(height: 12),
-          if (r.status == RequestStatus.quoteAccepted && r.agreedFeeQar != null)
-            _Banner(
-              icon: Icons.handshake_outlined,
-              title: l10n.requestAgreedTitle(
-                Formatters.qar(context, r.agreedFeeQar!),
-              ),
-              body: '${l10n.requestAgreedNext}\n${l10n.requestSafetyNote}',
-              color: theme.colorScheme.primaryContainer,
-              onColor: theme.colorScheme.onPrimaryContainer,
+          if (isOrder)
+            OrderPanel(
+              orderId: r.id,
+              role: role,
+              closeText: r.status.isFinal
+                  ? closeReasonText(l10n, r.closeReason)
+                  : null,
             )
           else if (r.status.isFinal)
             _Banner(
@@ -330,7 +337,9 @@ class _DetailsState extends ConsumerState<_Details> {
           const SizedBox(height: 96),
         ],
       ),
-      bottomNavigationBar: options.any
+      bottomNavigationBar: isOrder
+          ? OrderActionsBar(orderId: r.id, role: role)
+          : options.any
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),

@@ -1,4 +1,5 @@
 import '../../../shared/utils/localized_text.dart';
+import '../../orders/domain/order_status.dart';
 import '../../trips/domain/trip_enums.dart';
 
 /// Request statuses (SPEC 13 steps 1-4 plus Rejected, Cancelled, Expired).
@@ -154,6 +155,7 @@ class ItemRequest {
     this.agreedFeeQar,
     this.createdAt,
     this.agreedAt,
+    this.orderStatus,
     this.isSample = false,
   });
 
@@ -186,7 +188,16 @@ class ItemRequest {
   final DateTime? createdAt;
   final DateTime updatedAt;
   final DateTime? agreedAt;
+
+  /// Copy of the order's status for lists (Phase 7). Null before the fee
+  /// is agreed. The order page reads the order itself.
+  final OrderStatus? orderStatus;
   final bool isSample;
+
+  /// The fee is agreed and the order has not ended. (The status of a
+  /// completed order's request still says "fee agreed".)
+  bool get hasRunningOrder =>
+      status == RequestStatus.quoteAccepted && !(orderStatus?.isFinal ?? false);
 
   /// The signed-in user's side, or null for a stranger.
   RequestRole? roleOf(String? uid) => uid == null
@@ -245,9 +256,8 @@ class RequestOptions {
       canAccept: theirOffer,
       canCounter: theirOffer && r.offerCount < RequestRules.maxOffers,
       canDecline: open && role == RequestRole.traveler,
-      canCancel:
-          (open && role == RequestRole.customer) ||
-          r.status == RequestStatus.quoteAccepted,
+      // An agreed request is an order: it has its own rules (OrderOptions).
+      canCancel: open && role == RequestRole.customer,
       waitingForOther: offerLive && r.openOfferBy == role,
     );
   }
