@@ -2484,8 +2484,8 @@ class AppLocalizationsEn extends AppLocalizations {
           'You have the item. The order completes by itself.',
       'travelerCustomerConfirmed':
           'The customer has the item. The order completes by itself.',
-      'customerDisputed': 'Nothing moves until the problem is solved.',
-      'travelerDisputed': 'Nothing moves until the problem is solved.',
+      'customerDisputed': 'This order is on hold. Tap “See the problem”.',
+      'travelerDisputed': 'This order is on hold. Tap “See the problem”.',
       'customerCompleted': 'This order is complete. Thank you!',
       'travelerCompleted': 'This order is complete. Thank you!',
       'other': '',
@@ -2498,8 +2498,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(key, {
       'travelerQuoteAccepted': 'Confirm before $time',
       'customerQuoteAccepted': 'The traveler confirms before $time',
-      'beforePurchase': 'Buy the item before $time, or the order expires',
-      'afterPurchase': 'Hand over before $time, or the order goes on hold',
+      'beforePurchase':
+          'The item must be bought before $time, or the order expires',
+      'afterPurchase':
+          'The handover must be done before $time, or the order goes on hold',
       'handedOver': 'You can report a problem until $time',
       'other': 'Until $time',
     });
@@ -2524,10 +2526,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderNotAvailable => 'This order is not available.';
 
   @override
-  String get orderBack => 'Back to the order';
+  String get orderTitle => 'Order';
 
   @override
-  String get orderStepClosed => 'This step is not open now.';
+  String orderStepState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'done': 'Done',
+      'current': 'Now',
+      'upcoming': 'Later',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get orderMeetingPickTime => 'Choose a time';
+
+  @override
+  String get orderBack => 'Back to the order';
 
   @override
   String get orderProgressTitle => 'Progress';
@@ -2568,7 +2584,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderGotItBody =>
-      'Tap “I got it” only after you have the item and checked it.';
+      'Tap “I got it” only after you have the item and checked it. You can\'t undo this.';
 
   @override
   String get orderMore => 'More options';
@@ -2647,7 +2663,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderProblemAddSideBody =>
-      'You can send this once. Only our team reads your note.';
+      'You can send this once. After that, the problem can\'t be taken back and our team decides. Only our team reads your note.';
 
   @override
   String get orderProblemSideAdded => 'You added your side.';
@@ -2701,7 +2717,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderCodeStopped =>
-      'The code can no longer be used. Ask the customer to tap “I got it”.';
+      'The code can no longer be used. Ask the customer to tap “I got it”. If they don\'t, report a problem.';
 
   @override
   String get orderDelivered => 'Delivered.';

@@ -140,7 +140,9 @@ class _DetailsState extends ConsumerState<_Details> {
         r.status == RequestStatus.quoteAccepted || r.orderStatus != null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.requestDetailsTitle)),
+      appBar: AppBar(
+        title: Text(isOrder ? l10n.orderTitle : l10n.requestDetailsTitle),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:bilmarra/features/orders/data/orders_repository.dart';
 import 'package:bilmarra/features/orders/domain/order.dart';
 import 'package:bilmarra/features/orders/domain/order_failure.dart';
 import 'package:bilmarra/features/requests/domain/item_request.dart';
+import 'package:bilmarra/features/trips/domain/place.dart';
 import 'package:bilmarra/features/trips/domain/trip_enums.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_orders.dart';
 import '../helpers/fake_requests.dart';
+import '../helpers/sample_trip_repository.dart';
 import '../helpers/test_app.dart';
 
 /// Phase 7: the order page for each person, the delivery code, the meeting
@@ -29,6 +30,8 @@ void main() {
     String? closeReason,
     FakeOrders? fake,
     Size size = const Size(1170, 2532),
+    SampleTripRepository? trips,
+    bool settle = true,
   }) async {
     final Order? o = order ?? fake?.byId('r1');
     final FakeOrders orders = fake ?? FakeOrders(orders: <Order>[?order]);
@@ -40,6 +43,7 @@ void main() {
       withPhone: true,
       localeCode: localeCode,
       orders: orders,
+      repository: trips,
       size: size,
       requests: FakeRequestsRepository(
         requests: <ItemRequest>[
@@ -52,13 +56,21 @@ void main() {
             closeReason: closeReason,
             agreed: 15,
             orderStatus: o?.status,
+            departure: o?.tripDepartureAt,
           ),
         ],
       ),
     );
     await passSplash(tester);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go(location);
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      // A loader is on the screen: it never settles.
+      for (int i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
     return orders;
   }
 
@@ -68,6 +80,13 @@ void main() {
     await tester.tap(f.last);
     await tester.pumpAndSettle();
   }
+
+  /// Scrolls to the last button of the meeting page.
+  Future<void> toSend(WidgetTester tester) => tester.scrollUntilVisible(
+    find.widgetWithText(FilledButton, 'Suggest a meeting point'),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
 
   Future<void> menu(WidgetTester tester, String item) async {
     await tester.tap(find.byTooltip('More options'));
@@ -222,20 +241,46 @@ void main() {
       expect(find.text('000 111'), findsOneWidget);
     });
 
-    testWidgets('the screen closes itself when the code was typed', (
+    testWidgets('the code was typed: back to the order with "Delivered."', (
       tester,
     ) async {
       final FakeOrders orders = await open(
         tester,
         order: testOrder(status: OrderStatus.readyForHandover),
-        location: '$page/handover',
       );
+      await tap(tester, find.text('Show my code'));
+      // Even when a question is open on top.
+      await tap(tester, find.widgetWithText(FilledButton, 'I got it'));
+      expect(find.text('Do you have the item?'), findsOneWidget);
       orders.put(testOrder(status: OrderStatus.delivered));
       await tester.pumpAndSettle();
+      expect(find.text('Do you have the item?'), findsNothing);
       expect(find.text('482 913'), findsNothing);
-      expect(find.textContaining('Order status: Delivered'), findsOneWidget);
-      await tap(tester, find.text('Back to the order'));
+      expect(find.text('Delivered.'), findsOneWidget);
+      expect(find.text('Order'), findsOneWidget);
       expect(find.text('I got it'), findsOneWidget);
+      expect(orders.calls, <String>['createCode']);
+    });
+
+    testWidgets('a hold stops the code: a new one is asked for after it', (
+      tester,
+    ) async {
+      final FakeOrders orders = await open(
+        tester,
+        order: testOrder(status: OrderStatus.readyForHandover),
+      );
+      await tap(tester, find.text('Show my code'));
+      expect(find.text('482 913'), findsOneWidget);
+      orders.put(testOrder(status: OrderStatus.disputed));
+      await tester.pumpAndSettle();
+      expect(find.text('482 913'), findsNothing);
+      orders
+        ..code = '000111'
+        ..put(testOrder(status: OrderStatus.readyForHandover));
+      await tester.pumpAndSettle();
+      expect(find.text('482 913'), findsNothing);
+      expect(find.text('000 111'), findsOneWidget);
+      expect(orders.calls, <String>['createCode', 'createCode']);
     });
 
     testWidgets('no more codes: "I got it" stays', (tester) async {
@@ -254,7 +299,8 @@ void main() {
 
     testWidgets('cancels before purchase, with a reason', (tester) async {
       final FakeOrders orders = await open(tester, order: testOrder());
-      await menu(tester, 'Cancel the order');
+      // The only action: a plain button.
+      await tap(tester, find.text('Cancel the order'));
       final Finder yes = find.widgetWithText(FilledButton, 'Cancel the order');
       expect(tester.widget<FilledButton>(yes).onPressed, isNull);
       await tap(tester, find.text('My plans changed'));
@@ -268,36 +314,386 @@ void main() {
         tester,
         order: testOrder(status: OrderStatus.delivered),
       );
-      orders.failNext = const OrderFailure(OrderFailureCode.changed);
       await tap(tester, find.text('I got it'));
+      // Meanwhile the traveler reports a problem.
+      orders.put(testOrder(status: OrderStatus.disputed));
       await tap(tester, find.widgetWithText(FilledButton, 'I got it'));
       expect(
         find.text('This order just changed. Please look again.'),
         findsOneWidget,
       );
-      expect(orders.byId('r1')!.status, OrderStatus.delivered);
+      expect(orders.byId('r1')!.status, OrderStatus.disputed);
+      expect(find.text('On hold'), findsWidgets);
     });
   });
 
-  testWidgets('a loader shows while an action works, and no second tap', (
-    tester,
-  ) async {
-    final FakeOrders orders = await open(
-      tester,
-      me: traveler,
-      order: testOrder(me: traveler, status: OrderStatus.quoteAccepted),
+  group('a loader while waiting, one call, and it goes away', () {
+    const String gotIt = 'I got it';
+    const OrderDispute mine = OrderDispute(
+      id: 'd',
+      openedBy: RequestRole.customer,
+      reason: DisputeReason.damaged,
+      fromStatus: OrderStatus.itemPurchased,
     );
-    orders.gate = Completer<void>();
-    await tester.tap(find.text("I'll bring it"));
-    await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text("I'll bring it"), findsNothing);
-    await tester.tap(find.byType(FilledButton).last, warnIfMissed: false);
-    await tester.pump();
-    expect(orders.calls, hasLength(1));
-    orders.gate!.complete();
-    await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    final Order ready = testOrder(status: OrderStatus.readyForHandover);
+    final Order held = testOrder(status: OrderStatus.disputed, dispute: mine);
+    final Order bought = testOrder(status: OrderStatus.itemPurchased);
+    Order mineAs(OrderStatus s, {OrderDispute? dispute}) =>
+        testOrder(me: traveler, status: s, dispute: dispute);
+
+    // Name, order, page, taps before the last one, the last tap, the call.
+    final List<
+      (
+        String,
+        Order,
+        String,
+        Future<void> Function(WidgetTester)?,
+        String,
+        String,
+      )
+    >
+    table =
+        <
+          (
+            String,
+            Order,
+            String,
+            Future<void> Function(WidgetTester)?,
+            String,
+            String,
+          )
+        >[
+          (
+            'confirm',
+            mineAs(OrderStatus.quoteAccepted),
+            page,
+            null,
+            "I'll bring it",
+            'advance',
+          ),
+          (
+            'shopping',
+            mineAs(OrderStatus.travelerAccepted),
+            page,
+            null,
+            "I'm shopping",
+            'advance',
+          ),
+          (
+            'bought',
+            mineAs(OrderStatus.shopping),
+            page,
+            (WidgetTester t) => tap(t, find.text('I bought it')),
+            'I bought it',
+            'advance',
+          ),
+          (
+            'bought, second button',
+            mineAs(OrderStatus.travelerAccepted),
+            page,
+            (WidgetTester t) => tap(t, find.text('I bought it')),
+            'I bought it',
+            'advance',
+          ),
+          (
+            'here',
+            mineAs(OrderStatus.itemPurchased),
+            page,
+            null,
+            "I'm here",
+            'advance',
+          ),
+          (
+            'cancel',
+            testOrder(),
+            page,
+            (WidgetTester t) async {
+              await tap(t, find.text('Cancel the order'));
+              await tap(t, find.text('My plans changed'));
+            },
+            'Cancel the order',
+            'cancel',
+          ),
+          (
+            'got it',
+            testOrder(status: OrderStatus.delivered),
+            page,
+            (WidgetTester t) => tap(t, find.text(gotIt)),
+            gotIt,
+            'confirmReceipt',
+          ),
+          (
+            'agree',
+            testOrder(meetingPoint: testMeeting()),
+            page,
+            null,
+            'Agree',
+            'agreeMeeting',
+          ),
+          (
+            'send a meeting point',
+            testOrder(meetingPoint: testMeeting(placeId: 'p1')),
+            '$page/meeting',
+            toSend,
+            'Suggest a meeting point',
+            'setMeeting',
+          ),
+          ('new code', ready, '$page/handover', null, 'New code', 'createCode'),
+          (
+            'got it on the code screen',
+            ready,
+            '$page/handover',
+            (WidgetTester t) => tap(t, find.text(gotIt)),
+            gotIt,
+            'confirmReceipt',
+          ),
+          (
+            'check the code',
+            mineAs(OrderStatus.readyForHandover),
+            '$page/handover',
+            (WidgetTester t) => t.enterText(find.byType(TextField), '482913'),
+            'Check the code',
+            'submitCode',
+          ),
+          (
+            'report',
+            bought,
+            '$page/problem',
+            (WidgetTester t) => tap(t, find.text('Wrong item')),
+            'Report a problem',
+            'openDispute',
+          ),
+          (
+            'add a side',
+            mineAs(OrderStatus.disputed, dispute: mine),
+            '$page/problem',
+            (WidgetTester t) => tap(t, find.text('Something else')),
+            'Send',
+            'addStatement',
+          ),
+          (
+            'take it back',
+            held,
+            '$page/problem',
+            (WidgetTester t) => tap(t, find.text('The problem is solved')),
+            'The problem is solved',
+            'withdrawDispute',
+          ),
+          (
+            'got it on the problem screen',
+            held,
+            '$page/problem',
+            (WidgetTester t) => tap(t, find.text(gotIt)),
+            gotIt,
+            'confirmReceipt',
+          ),
+        ];
+    for (final (
+          String name,
+          Order order,
+          String location,
+          Future<void> Function(WidgetTester)? before,
+          String button,
+          String call,
+        )
+        in table) {
+      for (final bool fails in <bool>[false, true]) {
+        testWidgets('$name${fails ? ', and it fails' : ''}', (tester) async {
+          final FakeOrders orders = await open(
+            tester,
+            order: order,
+            me: order.travelerId == 'test-user'
+                ? traveler
+                : RequestRole.customer,
+            location: location,
+          );
+          await before?.call(tester);
+          final Finder last = find.text(button).last;
+          await tester.ensureVisible(last);
+          await tester.pumpAndSettle();
+          orders.calls.clear();
+          orders.gate = Completer<void>();
+          if (fails) {
+            orders.failNext = const OrderFailure(OrderFailureCode.network);
+          }
+          await tester.tap(last);
+          await tester.pump();
+          // A question closes first.
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.byType(CircularProgressIndicator), findsOneWidget);
+          // Every button that sends something is off now.
+          for (final Type t in <Type>[FilledButton, OutlinedButton]) {
+            for (final Element e in find.byType(t).hitTestable().evaluate()) {
+              await tester.tap(find.byWidget(e.widget), warnIfMissed: false);
+              await tester.pump();
+            }
+          }
+          expect(orders.calls, hasLength(1));
+          expect(orders.calls.single, startsWith(call));
+          orders.gate!.complete();
+          await tester.pumpAndSettle();
+          expect(find.byType(CircularProgressIndicator), findsNothing);
+          expect(
+            find.textContaining('No connection'),
+            fails ? findsOneWidget : findsNothing,
+          );
+        });
+      }
+    }
+
+    testWidgets('the first code', (tester) async {
+      final FakeOrders orders = FakeOrders(orders: <Order>[ready])
+        ..gate = Completer<void>();
+      await open(
+        tester,
+        fake: orders,
+        location: '$page/handover',
+        settle: false,
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      orders.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('482 913'), findsOneWidget);
+      expect(orders.calls, <String>['createCode']);
+    });
+
+    testWidgets('the loader is on the button that was tapped', (tester) async {
+      final FakeOrders orders = await open(
+        tester,
+        me: traveler,
+        order: mineAs(OrderStatus.travelerAccepted),
+      );
+      await tap(tester, find.text('I bought it'));
+      orders.gate = Completer<void>();
+      await tester.tap(find.text('I bought it').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.descendant(
+          of: find.byType(OutlinedButton),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text("I'm shopping"), findsOneWidget);
+      orders.gate!.complete();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('loading and error on every page', () {
+    final Order bought = testOrder(status: OrderStatus.itemPurchased);
+    final Order ready = testOrder(status: OrderStatus.readyForHandover);
+    for (final (String name, String location, Order order, String shown)
+        in <(String, String, Order, String)>[
+          ('order page', page, bought, 'Item bought'),
+          ('code', '$page/handover', ready, '482 913'),
+          ('meeting point', '$page/meeting', bought, 'Search for a place'),
+          ('problem', '$page/problem', bought, 'What is the problem?'),
+        ]) {
+      testWidgets('$name: loader, then the page', (tester) async {
+        final FakeOrders orders = FakeOrders(orders: <Order>[order])
+          ..streamGate = Completer<void>();
+        await open(tester, fake: orders, location: location, settle: false);
+        expect(find.byType(CircularProgressIndicator), findsWidgets);
+        expect(find.text(shown), findsNothing);
+        orders.streamGate!.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(shown), findsWidgets);
+      });
+
+      testWidgets('$name: no connection, then retry works', (tester) async {
+        // The order page asks twice (its card and its buttons share one).
+        final FakeOrders orders = FakeOrders(orders: <Order>[order])
+          ..streamErrors = 1;
+        await open(tester, fake: orders, location: location);
+        expect(find.text(shown), findsNothing);
+        await tap(tester, find.text('Try again'));
+        expect(find.text(shown), findsWidgets);
+      });
+    }
+
+    testWidgets('only the progress list fails: the order still shows', (
+      tester,
+    ) async {
+      final FakeOrders orders = FakeOrders(orders: <Order>[bought])
+        ..eventErrors = 1;
+      await open(tester, fake: orders);
+      expect(find.text('Item bought'), findsOneWidget);
+      await tap(tester, find.text('Try again'));
+      expect(find.text('Try again'), findsNothing);
+      expect(find.text('Item bought'), findsNWidgets(2));
+    });
+
+    testWidgets('places: loading, error, retry, nothing found', (tester) async {
+      final _SlowPlaces trips = _SlowPlaces();
+      await open(
+        tester,
+        order: bought,
+        location: '$page/meeting',
+        trips: trips,
+        settle: false,
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      trips.wait.completeError(StateError('offline'));
+      await tester.pumpAndSettle();
+      trips.wait = Completer<void>()..complete();
+      await tap(tester, find.text('Try again'));
+      expect(find.text('Villaggio Mall'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Search for a place'),
+        'zzzz',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No place found.'), findsOneWidget);
+    });
+  });
+
+  group('time', () {
+    tearDown(() => kTestClockOffset = Duration.zero);
+
+    testWidgets('shopping is off until 1 hour before the trip, then opens', (
+      tester,
+    ) async {
+      final Order early = testOrder(
+        me: traveler,
+        departure: FakeOrders.now.add(const Duration(hours: 2)),
+      );
+      await open(tester, me: traveler, order: early);
+      FilledButton shop() => tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, "I'm shopping"),
+      );
+      expect(shop().onPressed, isNull);
+      expect(find.text('I bought it'), findsNothing);
+      expect(find.text('Your turn'), findsNothing);
+      expect(find.textContaining('1 hour before the trip'), findsOneWidget);
+      kTestClockOffset = const Duration(hours: 1, seconds: 1);
+      await tester.pump(const Duration(hours: 1, seconds: 1));
+      await tester.pumpAndSettle();
+      expect(shop().onPressed, isNotNull);
+      expect(find.text('Your turn'), findsOneWidget);
+    });
+
+    testWidgets('the page shows by itself that the time is over', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        me: traveler,
+        order: testOrder(me: traveler, status: OrderStatus.quoteAccepted),
+      );
+      kTestClockOffset = const Duration(hours: 8, seconds: 1);
+      await tester.pump(const Duration(hours: 8, seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Time is over'), findsOneWidget);
+      expect(find.text("I'll bring it"), findsNothing);
+      // The only thing left is a plain button, not a hidden menu.
+      expect(find.byTooltip('More options'), findsNothing);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Cancel the order'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('meeting point', () {
@@ -363,6 +759,52 @@ void main() {
       expect(find.text('Meeting point sent.'), findsOneWidget);
     });
 
+    testWidgets('a time that has passed is refused', (tester) async {
+      final FakeOrders orders = await open(
+        tester,
+        order: testOrder(
+          meetingPoint: testMeeting(
+            placeId: 'p1',
+            meetAt: FakeOrders.now.subtract(const Duration(minutes: 1)),
+          ),
+        ),
+        location: '$page/meeting',
+      );
+      final Finder send = find.widgetWithText(
+        FilledButton,
+        'Suggest a meeting point',
+      );
+      await toSend(tester);
+      await tap(tester, send);
+      expect(find.text('Choose a later time.'), findsOneWidget);
+      expect(orders.calls, isEmpty);
+      await tap(tester, find.byTooltip('Remove the time'));
+      expect(find.text('Choose a time'), findsOneWidget);
+      await tap(tester, send);
+      expect(orders.lastMeeting!.meetAt, isNull);
+    });
+
+    testWidgets('changing an agreed place asks the other person again', (
+      tester,
+    ) async {
+      final FakeOrders orders = await open(
+        tester,
+        order: testOrder(meetingPoint: testMeeting(agreed: true)),
+      );
+      await tap(tester, find.text('Change'));
+      await tap(tester, find.text('Villaggio Mall'));
+      await toSend(tester);
+      await tap(
+        tester,
+        find.widgetWithText(FilledButton, 'Suggest a meeting point'),
+      );
+      expect(orders.byId('r1')!.meetingPoint!.version, 4);
+      expect(
+        find.text('Waiting for the other person to agree.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('the customer types an address after purchase', (tester) async {
       final FakeOrders orders = await open(
         tester,
@@ -372,7 +814,10 @@ void main() {
         ),
         location: '$page/meeting',
       );
-      expect(find.text('My address'), findsOneWidget);
+      // A public place is the first choice.
+      expect(find.widgetWithText(TextField, 'Address'), findsNothing);
+      await tap(tester, find.text('My address'));
+      expect(find.textContaining('Meet in a public place'), findsNothing);
       await tester.enterText(
         find.widgetWithText(TextField, 'Address'),
         'Zone 55, Street 10, Villa 3',
@@ -414,6 +859,7 @@ void main() {
       expect(orders.calls, <String>[
         'openDispute:item_purchased:wrong_item:Tea, not coffee',
       ]);
+      expect(find.text('Problem reported. The order is on hold.'), findsOne);
       expect(find.text('On hold'), findsWidgets);
 
       await tap(tester, find.text('See the problem'));
@@ -421,8 +867,68 @@ void main() {
       expect(find.text('Reason: wrong item'), findsOneWidget);
       await tap(tester, find.text('The problem is solved'));
       await tap(tester, find.text('The problem is solved'));
-      expect(orders.calls.last, 'withdrawDispute');
+      expect(orders.calls.last, 'withdrawDispute:d2');
+      expect(find.text('The order continues.'), findsOneWidget);
+      expect(find.text('What is the problem?'), findsNothing);
       expect(orders.byId('r1')!.status, OrderStatus.itemPurchased);
+    });
+
+    testWidgets('the traveler reports: only their reasons', (tester) async {
+      final FakeOrders orders = await open(
+        tester,
+        me: traveler,
+        order: testOrder(me: traveler, status: OrderStatus.itemPurchased),
+        location: '$page/problem',
+      );
+      expect(find.text('I did not get the item'), findsNothing);
+      await tap(tester, find.text('The other person did not come'));
+      await tap(tester, find.widgetWithText(FilledButton, 'Report a problem'));
+      expect(orders.byId('r1')!.dispute!.openedBy, traveler);
+      expect(find.text('Problem reported. The order is on hold.'), findsOne);
+    });
+
+    testWidgets('the live order changes before the answer: still the message, '
+        'never an empty form', (tester) async {
+      const OrderDispute mine = OrderDispute(
+        id: 'd',
+        openedBy: RequestRole.customer,
+        fromStatus: OrderStatus.itemPurchased,
+      );
+      final FakeOrders orders = await open(
+        tester,
+        order: testOrder(status: OrderStatus.disputed, dispute: mine),
+      );
+      await tap(tester, find.text('See the problem'));
+      await tap(tester, find.text('The problem is solved'));
+      orders.gate = Completer<void>();
+      await tester.tap(find.text('The problem is solved').last);
+      await tester.pump();
+      orders.put(testOrder(status: OrderStatus.itemPurchased));
+      await tester.pumpAndSettle();
+      expect(find.text('The order continues.'), findsOneWidget);
+      expect(find.text('What is the problem?'), findsNothing);
+      expect(find.text('Item bought'), findsWidgets);
+      orders.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the other person reports while I write: I see it', (
+      tester,
+    ) async {
+      final FakeOrders orders = await open(
+        tester,
+        order: testOrder(status: OrderStatus.itemPurchased),
+        location: '$page/problem',
+      );
+      orders.put(
+        testOrder(
+          status: OrderStatus.disputed,
+          dispute: const OrderDispute(id: 'd', openedBy: traveler),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('The traveler reported a problem.'), findsOneWidget);
     });
 
     testWidgets('the other person adds their side once', (tester) async {
@@ -433,6 +939,7 @@ void main() {
           me: traveler,
           status: OrderStatus.disputed,
           dispute: const OrderDispute(
+            id: 'd',
             openedBy: RequestRole.customer,
             reason: DisputeReason.damaged,
             fromStatus: OrderStatus.itemPurchased,
@@ -456,6 +963,7 @@ void main() {
         order: testOrder(
           status: OrderStatus.disputed,
           dispute: const OrderDispute(
+            id: 'd',
             openedBy: null,
             fromStatus: OrderStatus.itemPurchased,
           ),
@@ -541,23 +1049,76 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    for (final OrderStatus s in OrderStatus.values) {
-      testWidgets('order page: ${s.name}', (tester) async {
+    for (final (OrderStatus s, RequestRole who) in <(OrderStatus, RequestRole)>[
+      for (final OrderStatus s in OrderStatus.values)
+        for (final RequestRole who in RequestRole.values) (s, who),
+    ]) {
+      testWidgets('order page: ${s.name}, ${who.name}', (tester) async {
         await check(
           tester,
           testOrder(
-            me: traveler,
+            me: who,
             status: s,
             meetingPoint: testMeeting(by: RequestRole.customer),
             dispute: s == OrderStatus.disputed
-                ? const OrderDispute(openedBy: RequestRole.customer)
+                ? const OrderDispute(id: 'd', openedBy: RequestRole.customer)
                 : null,
           ),
           page,
-          me: traveler,
+          me: who,
         );
       });
     }
+
+    for (final (String name, Order order, List<String> taps)
+        in <(String, Order, List<String>)>[
+          ('cancel', testOrder(), <String>['إلغاء الطلب', 'تغيّرت خططي']),
+          (
+            'bought',
+            testOrder(me: traveler, status: OrderStatus.shopping),
+            <String>['اشتريته'],
+          ),
+          (
+            'got it',
+            testOrder(status: OrderStatus.delivered),
+            <String>['استلمته'],
+          ),
+        ]) {
+      testWidgets('question: $name', (tester) async {
+        await check(
+          tester,
+          order,
+          page,
+          me: order.travelerId == 'test-user' ? traveler : RequestRole.customer,
+        );
+        for (final String t in taps) {
+          await tap(tester, find.text(t));
+        }
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('no more codes', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(
+        tester,
+        fake: FakeOrders(
+          orders: <Order>[testOrder(status: OrderStatus.readyForHandover)],
+        )..failNext = const OrderFailure(OrderFailureCode.codeLocked),
+        location: '$page/handover',
+        localeCode: 'ar',
+        size: const Size(1080, 1920),
+      );
+      expect(find.textContaining('ما في رموز أكثر'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Orders list', (tester) async {
+      await check(tester, testOrder(status: OrderStatus.delivered), '/orders');
+      expect(find.text('دورك'), findsOneWidget);
+    });
 
     testWidgets('code screen keeps the digits left to right', (tester) async {
       await check(
@@ -593,7 +1154,7 @@ void main() {
       );
     });
 
-    testWidgets('problem form and open problem', (tester) async {
+    testWidgets('problem form', (tester) async {
       await check(
         tester,
         testOrder(status: OrderStatus.itemPurchased),
@@ -607,6 +1168,7 @@ void main() {
         testOrder(
           status: OrderStatus.disputed,
           dispute: const OrderDispute(
+            id: 'd',
             openedBy: null,
             fromStatus: OrderStatus.itemPurchased,
           ),
@@ -639,4 +1201,17 @@ void main() {
       isNot(contains('482913')),
     );
   });
+}
+
+/// Places that come when the test says so.
+class _SlowPlaces extends SampleTripRepository {
+  _SlowPlaces() : super(clock: () => FakeOrders.now);
+
+  Completer<void> wait = Completer<void>();
+
+  @override
+  Future<List<Place>> fetchPlaces() async {
+    await wait.future;
+    return super.fetchPlaces();
+  }
 }

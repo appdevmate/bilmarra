@@ -8,33 +8,9 @@ import '../domain/order.dart';
 import '../domain/order_failure.dart';
 import 'order_mapper.dart';
 
-/// The answer to a typed delivery code.
-enum CodeResult {
-  delivered,
-  wrong,
-
-  /// No live code: it ran out, was replaced, or none was made yet.
-  expired,
-
-  /// Too many wrong tries on this order.
-  locked;
-
-  static CodeResult? fromWire(Object? v) => values.asNameMap()[v];
-}
-
-/// What the user suggests as a meeting point: [placeId] or [address].
-class MeetingDraft {
-  const MeetingDraft({this.placeId, this.address, this.note, this.meetAt});
-
-  final String? placeId;
-  final String? address;
-  final String? note;
-  final DateTime? meetAt;
-}
-
 /// Orders (Phase 7, ADR 0010): live reads and the callables that move them.
-/// The app never writes `orders` (golden rule). Each command sends the
-/// status the user saw, so an old screen can never move an order by
+/// The app never writes `orders` (golden rule). A move sends the
+/// status (or the problem) the user saw, so an old screen can never move an order by
 /// mistake. Commands throw [OrderFailure].
 abstract interface class OrdersRepository {
   /// One order, live. Null when missing or the user is not a party.
@@ -73,7 +49,9 @@ abstract interface class OrdersRepository {
     String? note,
   );
 
-  Future<void> withdrawDispute(String orderId);
+  /// [disputeId]: the problem the user saw, so an old screen can never take
+  /// back a newer one.
+  Future<void> withdrawDispute(String orderId, String disputeId);
 
   Future<void> addStatement(String orderId, DisputeReason reason, String? note);
 }
@@ -225,8 +203,10 @@ class FirebaseOrdersRepository implements OrdersRepository {
   });
 
   @override
-  Future<void> withdrawDispute(String orderId) =>
-      _call('withdrawDispute', <String, Object?>{'orderId': orderId});
+  Future<void> withdrawDispute(String orderId, String disputeId) => _call(
+    'withdrawDispute',
+    <String, Object?>{'orderId': orderId, 'disputeId': disputeId},
+  );
 
   @override
   Future<void> addStatement(

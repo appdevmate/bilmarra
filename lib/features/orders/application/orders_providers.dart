@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/clock_provider.dart';
 import '../../../core/firebase/firebase_providers.dart';
 import '../../profile/application/profile_providers.dart';
+import '../../requests/domain/item_request.dart' show RequestRole;
 import '../../trips/application/trip_actions.dart';
 import '../data/orders_repository.dart';
 import '../domain/order.dart';
@@ -33,6 +36,34 @@ final orderEventsProvider = StreamProvider.autoDispose
       }
       return ref.watch(ordersRepositoryProvider).watchEvents(orderId);
     });
+
+/// Completes when the time has come, so a page that stays open updates its
+/// buttons and texts by itself (a deadline, or the start of shopping).
+final momentProvider = FutureProvider.autoDispose.family<void, DateTime>((
+  ref,
+  DateTime at,
+) {
+  final Duration left = at.difference(ref.watch(clockProvider)());
+  if (left.isNegative) return null;
+  final Completer<void> done = Completer<void>();
+  final Timer timer = Timer(left + const Duration(seconds: 1), done.complete);
+  ref.onDispose(timer.cancel);
+  return done.future;
+});
+
+/// What the user may do on [o] now. The widget builds again when the
+/// deadline passes or shopping opens.
+OrderOptions watchOrderOptions(WidgetRef ref, Order o, RequestRole role) {
+  final DateTime? departure = o.tripDepartureAt;
+  for (final DateTime? at in <DateTime?>[
+    o.deadlineAt,
+    if (o.status == OrderStatus.travelerAccepted && departure != null)
+      shoppingOpensAt(departure),
+  ]) {
+    if (at != null) ref.watch(momentProvider(at));
+  }
+  return OrderOptions(o, role, ref.watch(clockProvider)());
+}
 
 /// Every order change goes through here (Phase 7). The order page updates
 /// by itself (live reads); trip views are refreshed when a place on the
@@ -72,7 +103,8 @@ class OrderActions {
   Future<void> openDispute(Order o, DisputeReason reason, String? note) =>
       _repo.openDispute(o.id, o.status, reason, note);
 
-  Future<void> withdrawDispute(Order o) => _repo.withdrawDispute(o.id);
+  Future<void> withdrawDispute(Order o) =>
+      _repo.withdrawDispute(o.id, o.dispute!.id);
 
   Future<void> addStatement(Order o, DisputeReason reason, String? note) =>
       _repo.addStatement(o.id, reason, note);
@@ -82,13 +114,17 @@ final orderActionsProvider = Provider<OrderActions>(OrderActions.new);
 
 /// The customer's live delivery code.
 class DeliveryCode {
-  const DeliveryCode(this.code, this.expiresAt);
+  const DeliveryCode(this.code, this.expiresAt, this.orderVersion);
 
   final String code;
 
   /// On this phone's clock (its time when the code came + 10 minutes), so a
   /// wrong phone clock does not break the countdown.
   final DateTime expiresAt;
+
+  /// The order version the code belongs to. A hold stops the code, and the
+  /// version is a new one after it.
+  final int orderVersion;
 }
 
 /// Holds the code in memory only (never stored or logged). Leaving the
@@ -106,7 +142,7 @@ class DeliveryCodeController extends Notifier<DeliveryCode?> {
   }
 
   /// Asks for a new code; the old one stops working. Throws OrderFailure.
-  Future<void> request() async {
+  Future<void> request(int orderVersion) async {
     final String? uid = ref.read(currentUidProvider);
     final String code = await ref
         .read(ordersRepositoryProvider)
@@ -117,10 +153,9 @@ class DeliveryCodeController extends Notifier<DeliveryCode?> {
       ref
           .read(clockProvider)()
           .add(const Duration(minutes: OrderRules.codeMinutes)),
+      orderVersion,
     );
   }
-
-  void clear() => state = null;
 }
 
 final deliveryCodeProvider =

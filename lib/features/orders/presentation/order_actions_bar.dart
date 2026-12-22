@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/clock_provider.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../requests/domain/item_request.dart' show RequestRole;
@@ -30,9 +29,19 @@ class OrderActionsBar extends ConsumerStatefulWidget {
 class _OrderActionsBarState extends ConsumerState<OrderActionsBar> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function() action, [String? done]) async {
+  /// The loader is on the second button, because that one was tapped.
+  bool _second = false;
+
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? done,
+    bool second = false,
+  }) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _second = second;
+    });
     try {
       await action();
       if (mounted && done != null) showOrderMessage(context, done);
@@ -45,7 +54,7 @@ class _OrderActionsBarState extends ConsumerState<OrderActionsBar> {
 
   OrderActions get _actions => ref.read(orderActionsProvider);
 
-  Future<void> _buy(Order o) async {
+  Future<void> _buy(Order o, {bool second = false}) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool ok = await confirmOrderStep(
       context,
@@ -54,7 +63,10 @@ class _OrderActionsBarState extends ConsumerState<OrderActionsBar> {
       yes: l10n.orderBuyAction,
     );
     if (!ok || !mounted) return;
-    await _run(() => _actions.advance(o, OrderStatus.itemPurchased));
+    await _run(
+      () => _actions.advance(o, OrderStatus.itemPurchased),
+      second: second,
+    );
   }
 
   Future<void> _gotIt(Order o) async {
@@ -69,7 +81,7 @@ class _OrderActionsBarState extends ConsumerState<OrderActionsBar> {
       builder: (_) => const _CancelDialog(),
     );
     if (reason == null || !mounted) return;
-    await _run(() => _actions.cancel(o, reason), l10n.orderCancelled);
+    await _run(() => _actions.cancel(o, reason), done: l10n.orderCancelled);
   }
 
   void _openProblem(Order o) => context.push(AppRoutes.orderProblem(o.id));
@@ -85,18 +97,17 @@ class _OrderActionsBarState extends ConsumerState<OrderActionsBar> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Order? o = ref.watch(orderProvider(widget.orderId)).value;
     if (o == null) return const SizedBox.shrink();
-    final OrderOptions can = OrderOptions(
-      o,
-      widget.role,
-      ref.watch(clockProvider)(),
-    );
+    final OrderOptions can = watchOrderOptions(ref, o, widget.role);
     final bool hasProblem = o.dispute != null;
 
-    final (String, VoidCallback)? main = can.canAccept
+    final (String, VoidCallback?)? main = can.canAccept
         ? (
             l10n.orderAcceptAction,
             () => _run(() => _actions.advance(o, OrderStatus.travelerAccepted)),
           )
+        // Shown but not active: the card says when shopping opens.
+        : can.early && !can.late
+        ? (l10n.orderShopAction, null)
         : can.canShop
         ? (
             l10n.orderShopAction,
@@ -139,6 +150,10 @@ class _OrderActionsBarState extends ConsumerState<OrderActionsBar> {
             (_MenuItem.cancel, Icons.cancel_outlined, l10n.orderCancelAction),
         ];
     if (main == null && menu.isEmpty) return const SizedBox.shrink();
+    // One action only: a plain button is easier to find than a menu.
+    final (_MenuItem, IconData, String)? only = main == null && menu.length == 1
+        ? menu.single
+        : null;
 
     return SafeArea(
       child: Padding(
@@ -151,15 +166,22 @@ class _OrderActionsBarState extends ConsumerState<OrderActionsBar> {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: main == null && !_busy
+                  child: only != null
+                      ? BusyButton(
+                          label: only.$3,
+                          outlined: true,
+                          busy: _busy,
+                          onPressed: () => _onMenu(o, only.$1),
+                        )
+                      : main == null && !_busy
                       ? const SizedBox.shrink()
                       : BusyButton(
                           label: main?.$1 ?? '',
-                          busy: _busy,
-                          onPressed: main?.$2,
+                          busy: _busy && !_second,
+                          onPressed: _busy ? null : main?.$2,
                         ),
                 ),
-                if (menu.isNotEmpty)
+                if (menu.isNotEmpty && only == null)
                   PopupMenuButton<_MenuItem>(
                     tooltip: l10n.orderMore,
                     enabled: !_busy,
@@ -180,9 +202,11 @@ class _OrderActionsBarState extends ConsumerState<OrderActionsBar> {
             ),
             // Shopping is optional: the item can be marked bought at once.
             if (can.canShop && can.canBuy)
-              OutlinedButton(
-                onPressed: _busy ? null : () => _buy(o),
-                child: Text(l10n.orderBuyAction),
+              BusyButton(
+                label: l10n.orderBuyAction,
+                outlined: true,
+                busy: _busy && _second,
+                onPressed: _busy ? null : () => _buy(o, second: true),
               ),
           ],
         ),

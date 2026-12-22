@@ -39,6 +39,12 @@ class FakeOrders implements OrdersRepository {
   /// The next this many live reads fail (no connection), then they work.
   int streamErrors = 0;
 
+  /// The same for the history only.
+  int eventErrors = 0;
+
+  /// When set, live reads give their first value only after this.
+  Completer<void>? streamGate;
+
   /// The code the backend would accept, and the answers before it.
   String code = '482913';
   int triesLeft = 5;
@@ -48,8 +54,11 @@ class FakeOrders implements OrdersRepository {
   Order? byId(String id) => _orders[id];
 
   /// The backend (or the other person) changes the order.
-  void put(Order o) {
-    if (_orders[o.id]?.status != o.status) {
+  void put(Order next) {
+    Order o = next;
+    final Order? old = _orders[o.id];
+    if (old?.status != o.status) {
+      o = copyOrder(o, version: (old?.version ?? 0) + 1);
       (_events[o.id] ??= <OrderEvent>[]).add(OrderEvent(to: o.status, at: now));
     }
     _orders[o.id] = o;
@@ -71,7 +80,8 @@ class FakeOrders implements OrdersRepository {
       streamErrors--;
       return Stream<T>.error(StateError('offline'));
     }
-    return Stream<T>.multi((MultiStreamController<T> c) {
+    return Stream<T>.multi((MultiStreamController<T> c) async {
+      await streamGate?.future;
       c.add(read());
       final StreamSubscription<void> sub = _changes.stream.listen(
         (_) => c.add(read()),
@@ -84,12 +94,29 @@ class FakeOrders implements OrdersRepository {
   Stream<Order?> watchOrder(String orderId) => _live(() => _orders[orderId]);
 
   @override
-  Stream<List<OrderEvent>> watchEvents(String orderId) =>
-      _live(() => List<OrderEvent>.of(_events[orderId] ?? <OrderEvent>[]));
+  Stream<List<OrderEvent>> watchEvents(String orderId) {
+    if (eventErrors > 0) {
+      eventErrors--;
+      return Stream<List<OrderEvent>>.error(StateError('offline'));
+    }
+    return _live(() => List<OrderEvent>.of(_events[orderId] ?? <OrderEvent>[]));
+  }
+
+  /// The signed-in test user's side of the order.
+  RequestRole _me(Order o) =>
+      o.customerId == 'test-user' ? RequestRole.customer : RequestRole.traveler;
+
+  /// The status the app sent must be the live one, as in the backend.
+  void _same(String orderId, OrderStatus from) {
+    if (_orders[orderId]!.status != from) {
+      throw const OrderFailure(OrderFailureCode.changed);
+    }
+  }
 
   @override
   Future<void> advance(String orderId, OrderStatus from, OrderStatus to) async {
     await _step('advance:${from.wire}>${to.wire}');
+    _same(orderId, from);
     put(copyOrder(_orders[orderId]!, status: to));
   }
 
@@ -100,6 +127,7 @@ class FakeOrders implements OrdersRepository {
     OrderCancelReason reason,
   ) async {
     await _step('cancel:${from.wire}:${reason.wire}');
+    _same(orderId, from);
     put(copyOrder(_orders[orderId]!, status: OrderStatus.cancelled));
   }
 
@@ -107,6 +135,24 @@ class FakeOrders implements OrdersRepository {
   Future<void> setMeetingPoint(String orderId, MeetingDraft draft) async {
     lastMeeting = draft;
     await _step('setMeeting:${draft.placeId ?? 'address'}');
+    final Order o = _orders[orderId]!;
+    put(
+      copyOrder(
+        o,
+        meetingPoint: MeetingPoint(
+          version: (o.meetingPoint?.version ?? 0) + 1,
+          byRole: _me(o),
+          agreed: false,
+          placeId: draft.placeId,
+          placeName: draft.placeId == null
+              ? null
+              : LocalizedText(ar: draft.placeId!, en: draft.placeId!),
+          address: draft.address,
+          note: draft.note,
+          meetAt: draft.meetAt,
+        ),
+      ),
+    );
   }
 
   @override
@@ -152,6 +198,7 @@ class FakeOrders implements OrdersRepository {
   @override
   Future<void> confirmReceipt(String orderId, OrderStatus from) async {
     await _step('confirmReceipt:${from.wire}');
+    _same(orderId, from);
     put(
       copyOrder(
         _orders[orderId]!,
@@ -169,12 +216,15 @@ class FakeOrders implements OrdersRepository {
     String? note,
   ) async {
     await _step('openDispute:${from.wire}:${reason.wire}:$note');
+    _same(orderId, from);
+    final Order o = _orders[orderId]!;
     put(
       copyOrder(
-        _orders[orderId]!,
+        o,
         status: OrderStatus.disputed,
         dispute: OrderDispute(
-          openedBy: RequestRole.customer,
+          id: 'd${o.version + 1}',
+          openedBy: _me(o),
           reason: reason,
           fromStatus: from,
           openedAt: now,
@@ -184,9 +234,12 @@ class FakeOrders implements OrdersRepository {
   }
 
   @override
-  Future<void> withdrawDispute(String orderId) async {
-    await _step('withdrawDispute');
+  Future<void> withdrawDispute(String orderId, String disputeId) async {
+    await _step('withdrawDispute:$disputeId');
     final Order o = _orders[orderId]!;
+    if (o.dispute?.id != disputeId) {
+      throw const OrderFailure(OrderFailureCode.changed);
+    }
     put(copyOrder(o, status: o.dispute!.fromStatus, clearDispute: true));
   }
 
@@ -198,16 +251,18 @@ class FakeOrders implements OrdersRepository {
   ) async {
     await _step('addStatement:${reason.wire}:$note');
     final OrderDispute d = _orders[orderId]!.dispute!;
+    final RequestRole me = _me(_orders[orderId]!);
     put(
       copyOrder(
         _orders[orderId]!,
         dispute: OrderDispute(
+          id: d.id,
           openedBy: d.openedBy,
           reason: d.reason,
           fromStatus: d.fromStatus,
           openedAt: d.openedAt,
-          customerAnswered: true,
-          travelerAnswered: true,
+          customerAnswered: d.customerAnswered || me == RequestRole.customer,
+          travelerAnswered: d.travelerAnswered || me == RequestRole.traveler,
         ),
       ),
     );
@@ -217,6 +272,7 @@ class FakeOrders implements OrdersRepository {
 Order copyOrder(
   Order o, {
   OrderStatus? status,
+  int? version,
   MeetingPoint? meetingPoint,
   OrderDispute? dispute,
   bool clearDispute = false,
@@ -228,6 +284,8 @@ Order copyOrder(
   deliveryMethod: o.deliveryMethod,
   agreedFeeQar: o.agreedFeeQar,
   status: status ?? o.status,
+  version: version ?? o.version,
+  tripDepartureAt: o.tripDepartureAt,
   deadlineAt: o.deadlineAt,
   meetingPoint: meetingPoint ?? o.meetingPoint,
   dispute: clearDispute ? null : dispute ?? o.dispute,
@@ -242,6 +300,7 @@ Order testOrder({
   OrderStatus status = OrderStatus.travelerAccepted,
   DeliveryMethod delivery = DeliveryMethod.meetPublic,
   DateTime? deadline,
+  DateTime? departure,
   MeetingPoint? meetingPoint,
   OrderDispute? dispute,
   int customerDisputes = 0,
@@ -254,6 +313,8 @@ Order testOrder({
   deliveryMethod: delivery,
   agreedFeeQar: 15,
   status: status,
+  version: 1,
+  tripDepartureAt: departure,
   deadlineAt:
       deadline ??
       (status.isFinal || status == OrderStatus.disputed
@@ -269,7 +330,11 @@ MeetingPoint testMeeting({
   RequestRole by = RequestRole.traveler,
   bool agreed = false,
   String? address,
+  String? placeId,
+  DateTime? meetAt,
 }) => MeetingPoint(
+  placeId: placeId,
+  meetAt: meetAt,
   version: 3,
   byRole: by,
   agreed: agreed,

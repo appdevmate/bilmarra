@@ -52,6 +52,7 @@ app.*.map.json
 .env.*
 !.env.example
 functions/.env*
+functions/.secret.local
 **/google-services.json
 **/GoogleService-Info.plist
 firebase-debug.log

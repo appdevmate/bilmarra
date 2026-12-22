@@ -172,6 +172,10 @@ const deliver = async (id: string): Promise<void> => {
 const problem = (id: string, uid: string, from: OrderStatus, now = at(5)): Promise<unknown> =>
   openDisputeHandler(call(uid, { orderId: id, fromStatus: from, reason: "wrong_item", note: "It is tea" }), now);
 
+/** Takes back the problem that is open now. */
+const withdraw = async (uid: string, id: string, now: Date): Promise<unknown> =>
+  withdrawDisputeHandler(call(uid, { orderId: id, disputeId: String((await order(id)).dispute?.id ?? "none") }), now);
+
 /**
  * Writes an order straight into `status` (tests only), for the checks that
  * start at every status.
@@ -315,7 +319,7 @@ describe("every status x action x role follows the move table", () => {
     {
       name: "withdraw a problem",
       trigger: "withdrawDispute",
-      run: (uid, id) => withdrawDisputeHandler(call(uid, { orderId: id }), at(4)),
+      run: (uid, id) => withdraw(uid, id, at(4)),
     },
     {
       name: "resolve as completed",
@@ -328,7 +332,7 @@ describe("every status x action x role follows the move table", () => {
   const roles = { cust: "customer", trav: "traveler", boss: "admin", cust2: "stranger" } as const;
 
   it.each(ORDER_STATUSES)("from %s", async (status) => {
-    const { id } = await agree();
+    const { id, tripId } = await agree();
     let allowed = 0;
     for (const action of actions) {
       for (const [uid, role] of Object.entries(roles)) {
@@ -336,6 +340,12 @@ describe("every status x action x role follows the move table", () => {
         await db().doc("rate_limits/" + uid).delete();
         const before = await order(id);
         const count = (await events(id)).length;
+        const sides = async (): Promise<unknown> => {
+          const request = await requestOf(id);
+          delete request.updatedAt;
+          return [request, await secrets(id), (await conv(id)).state, await places(tripId)];
+        };
+        const sidesBefore = await sides();
         const outcome = await action.run(uid, id, status).then(() => "ok", () => "refused");
         const after = await order(id);
         const label = `${status} ${action.name} by ${role}`;
@@ -350,9 +360,19 @@ describe("every status x action x role follows the move table", () => {
           expect((await requestOf(id)).orderStatus).toBe(to);
           expect(await events(id)).toHaveLength(count + 1);
         } else {
-          // Refused, or a repeat that writes nothing.
+          // Refused, or one of the listed repeats, which writes nothing.
+          const handed = action.trigger === "submitDeliveryCode" && HANDED_OVER.includes(status);
+          const repeat =
+            role !== "stranger" &&
+            ((action.trigger === "advanceOrder" && role === "traveler" && action.to === status &&
+              ORDER_STATUSES.some((s) => s === status && findMove("advanceOrder", s, "traveler", action.to))) ||
+              (handed && role === "traveler") ||
+              (action.trigger === "confirmReceipt" && role === "customer" && status === "customer_confirmed") ||
+              (action.trigger === "openDispute" && role === "customer" && status === "disputed"));
+          expect([label, outcome]).toEqual([label, repeat ? "ok" : "refused"]);
           expect([label, after]).toEqual([label, before]);
           expect(await events(id)).toHaveLength(count);
+          expect([label, await sides()]).toEqual([label, sidesBefore]);
         }
       }
     }
@@ -370,7 +390,7 @@ describe("every status x action x role follows the move table", () => {
       [submitDeliveryCodeHandler, { code: "123456" }],
       [confirmReceiptHandler, { fromStatus: "delivered" }],
       [openDisputeHandler, { fromStatus: "delivered", reason: "other" }],
-      [withdrawDisputeHandler, {}],
+      [withdrawDisputeHandler, { disputeId: "d1" }],
       [addDisputeStatementHandler, { reason: "other" }],
     ];
     for (const [handler, data] of calls) {
@@ -382,6 +402,32 @@ describe("every status x action x role follows the move table", () => {
     }
     await db().doc("users/trav").update({ isSuspended: true });
     await expectCode(advance(id, "traveler_accepted", "shopping"), "permission-denied", "account-suspended");
+  });
+
+  it.each(ORDER_STATUSES)("a delivery code can be made only when ready: %s", async (status) => {
+    const { id } = await agree();
+    await force(id, status);
+    if (status === "ready_for_handover") await expect(code(id)).resolves.toMatch(/^[0-9]{6}$/);
+    else await expectCode(code(id), "failed-precondition", "not-ready");
+  });
+
+  it.each(["cancelled", "missing"])("M3, M4, M5 are refused when the trip is %s", async (state) => {
+    const { id, tripId } = await agree();
+    const steps: [OrderStatus, OrderStatus][] = [
+      ["quote_accepted", "traveler_accepted"],
+      ["traveler_accepted", "shopping"],
+      ["traveler_accepted", "item_purchased"],
+      ["shopping", "item_purchased"],
+    ];
+    const trip = db().doc(`trips/${tripId}`);
+    if (state === "cancelled") await trip.update({ status: "cancelled" });
+    else await trip.delete();
+    for (const [from, to] of steps) {
+      await force(id, from);
+      const before = await order(id);
+      await expectCode(advance(id, from, to), "failed-precondition", "trip-closed");
+      expect(await order(id)).toEqual(before);
+    }
   });
 
   it("order-changed when the app saw an old status; a repeat writes nothing", async () => {
@@ -516,6 +562,15 @@ describe("delivery code (D3)", () => {
       (await db().collection("audit_log").get()).docs.map((d) => d.data()),
     ];
     expect(JSON.stringify(all)).not.toContain(answer.code);
+    // Also not after a wrong try and the delivery.
+    await submit(id, wrong(answer.code));
+    await submit(id, answer.code);
+    const later = [
+      await order(id), await requestOf(id), await secrets(id), await events(id),
+      (await db().collection("audit_log").get()).docs.map((d) => d.data()),
+      (await db().collection(`conversations/${id}/messages`).get()).docs.map((d) => d.data()),
+    ];
+    expect(JSON.stringify(later)).not.toContain(answer.code);
   });
 
   it("wrong tries are counted; the 5th kills the code; a new code gives 5 new tries", async () => {
@@ -562,7 +617,7 @@ describe("delivery code (D3)", () => {
     await expectCode(code(id), "resource-exhausted", "code-locked");
     expect(await submit(id, wrong(real))).toEqual({ result: "wrong", triesLeft: 1 });
     await problem(id, "trav", "ready_for_handover");
-    await withdrawDisputeHandler(call("trav", { orderId: id }), at(5));
+    await withdraw("trav", id, at(5));
     expect(await secrets(id)).toMatchObject({ codeHash: null, codesMade: 10, wrongTotal: 19 });
     await expectCode(code(id), "resource-exhausted", "code-locked");
     await db().doc(`order_secrets/${id}`).update({ wrongTotal: 20 });
@@ -591,6 +646,7 @@ describe("delivery code (D3)", () => {
     const say = (uid: string, text: string, now = at(4)): Promise<unknown> =>
       sendMessageHandler(call(uid, { requestId: id, clientMessageId: randomUUID(), kind: "text", text }), now);
     await expectCode(say("cust", `it is ${real.slice(0, 3)} ${real.slice(3)}`), "invalid-argument", "code-in-text");
+    await expectCode(say("cust", `${real.slice(0, 3)},${real.slice(3)}`), "invalid-argument", "code-in-text");
     await expect(say("trav", `is it ${real}?`)).resolves.toBeDefined();
     const meet = (uid: string): Promise<unknown> =>
       setMeetingPointHandler(call(uid, { orderId: id, type: "place", placeId: "villaggio", note: `Gate ${real}` }), at(4));
@@ -646,6 +702,13 @@ describe("meeting point", () => {
     await expectCode(set("cust", id, { ...place, meetAt: at(1).getTime() }), "invalid-argument", "invalid-meetAt");
     await expectCode(set("cust", id, { ...place, address: "Zone 5" }), "invalid-argument", "invalid-address");
     await expectCode(set("cust", id, { type: "address", address: "x" }), "invalid-argument", "invalid-address");
+    const max = 40 * 24 * HOUR;
+    const when = (ms: number): Promise<unknown> => set("cust", id, { ...place, meetAt: at(3).getTime() + ms });
+    await expect(when(-5 * 60_000)).resolves.toBeDefined();
+    await expectCode(when(-5 * 60_000 - 1), "invalid-argument", "invalid-meetAt");
+    await expect(when(max)).resolves.toBeDefined();
+    await expectCode(when(max + 1), "invalid-argument", "invalid-meetAt");
+    await expect(set("cust", id, { ...place, note: "x".repeat(120) })).resolves.toBeDefined();
     await expectCode(set("cust", id, { type: "gps", placeId: "villaggio" }), "invalid-argument", "invalid-type");
   });
 
@@ -683,8 +746,8 @@ describe("problems (D4)", () => {
     expect((await record.get()).data()).toMatchObject({ openedBy: "cust", note: "It is tea", status: "open" });
     expect((await record.collection("private").doc("evidence").get()).get("messages")[0].text).toBe("Coffee please");
     expect((await conv(id)).state).toBe("open"); // they can still talk
-    await expectCode(withdrawDisputeHandler(call("trav", { orderId: id }), at(6)), "permission-denied", "opener-only");
-    await withdrawDisputeHandler(call("cust", { orderId: id }), at(200));
+    await expectCode(withdraw("trav", id, at(6)), "permission-denied", "opener-only");
+    await withdraw("cust", id, at(200));
     expect(await order(id)).toMatchObject({ status: "item_purchased", dispute: null });
     expect((await order(id)).deadlineAt.toDate()).toEqual(at(224)); // at least 24 h
     expect((await record.get()).data()).toMatchObject({ status: "resolved", resolution: "withdrawn" });
@@ -699,7 +762,7 @@ describe("problems (D4)", () => {
     await expectCode(side("trav"), "already-exists", "already-answered");
     await side("cust");
     await expectCode(side("cust"), "already-exists", "already-answered");
-    await expectCode(withdrawDisputeHandler(call("trav", { orderId: id }), at(6)), "failed-precondition", "other-answered");
+    await expectCode(withdraw("trav", id, at(6)), "failed-precondition", "other-answered");
     const statement = await db().doc(`disputes/${String((await order(id)).dispute.id)}/private/statement_customer`).get();
     expect(statement.data()).toMatchObject({ uid: "cust", reason: "no_show", note: "I was there" });
   });
@@ -709,7 +772,7 @@ describe("problems (D4)", () => {
     await buy(id);
     for (let i = 0; i < ORDER_LIMITS.disputesPerPerson; i++) {
       await problem(id, "cust", "item_purchased");
-      await withdrawDisputeHandler(call("cust", { orderId: id }), at(5));
+      await withdraw("cust", id, at(5));
     }
     await expectCode(problem(id, "cust", "item_purchased"), "resource-exhausted", "disputes-limit");
     await expect(problem(id, "trav", "item_purchased")).resolves.toEqual({ status: "disputed" });
@@ -797,6 +860,46 @@ describe("deadlines and the job (D1)", () => {
     expect((await order(id)).deadlineAt.toDate()).toEqual(at(42 + 72));
   });
 
+  it("late after purchase: here, code, receipt and a problem still work", async () => {
+    const late = at(103);
+    const run = async (from: OrderStatus, step: (id: string) => Promise<unknown>, to: OrderStatus): Promise<string> => {
+      const { id } = await agree();
+      await force(id, from);
+      if (from === "ready_for_handover") {
+        await db().doc(`order_secrets/${id}`).update({ expiresAt: Timestamp.fromDate(at(104)) });
+      }
+      await step(id);
+      expect((await order(id)).status).toBe(to);
+      await db().doc("rate_limits/cust").delete();
+      return id;
+    };
+    await run("item_purchased", (id) => advance(id, "item_purchased", "ready_for_handover", late), "ready_for_handover");
+    await run("ready_for_handover", (id) => submit(id, "482913", late), "delivered");
+    await run("item_purchased", (id) => problem(id, "cust", "item_purchased", late), "disputed");
+    const got = await run(
+      "item_purchased",
+      (id) => confirmReceiptHandler(call("cust", { orderId: id, fromStatus: "item_purchased" }), late),
+      "customer_confirmed",
+    );
+    // "I got it" without a code starts the 24 hours.
+    expect((await order(got)).deliveredAt.toDate()).toEqual(late);
+    expect((await order(got)).deadlineAt.toDate()).toEqual(at(127));
+    await run(
+      "delivered",
+      (id) => confirmReceiptHandler(call("cust", { orderId: id, fromStatus: "delivered" }), late),
+      "customer_confirmed",
+    );
+  });
+
+  it("two jobs at the same moment count a completed order once", async () => {
+    const { id } = await agree();
+    await force(id, "delivered");
+    await Promise.all([runOrderLifecycle(at(29)), runOrderLifecycle(at(29))]);
+    expect((await order(id)).status).toBe("completed");
+    expect(await completedOrders("cust")).toBe(1);
+    expect(await completedOrders("trav")).toBe(1);
+  });
+
   it("a broken order is skipped and the next ones still run (page size 1)", async () => {
     const { id: a, tripId } = await agree();
     const { id: b } = await agree({ customer: "cust2", tripId });
@@ -867,6 +970,13 @@ describe("block, suspension, account deletion and trip cancel at every status", 
         expect((await conv(id)).state).toBe("read_only");
         expect((await db().collection(`conversations/${id}/shared_phones`).get()).size).toBe(0);
       }
+      if (event === "trip" && !beforePurchase && !final) {
+        // "Stay" changes nothing: the two people finish the handover.
+        expect([label, after.version, after.meetingPoint]).toEqual([label, before.version, before.meetingPoint]);
+        expect((await conv(id)).state).toBe("open");
+      }
+      // The place comes back exactly when the order is cancelled now.
+      expect([label, placesBefore - (await places(tripId))]).toEqual([label, !final && expected === "cancelled" ? 1 : 0]);
       if (event === "block" || event === "suspension") {
         expect(JSON.stringify([after, await events(id), await requestOf(id)])).not.toMatch(/block|suspen/);
       }
@@ -899,14 +1009,57 @@ describe("block, suspension, account deletion and trip cancel at every status", 
     expect(log.docs[0].data()).toMatchObject({ reason: "blocked", actorUid: "trav" });
   });
 
-  it("a hold cannot be undone after a block, even after unblocking; the chat stays closed", async () => {
+  it("a blocked or suspended other person never stops \"I got it\" or a problem report", async () => {
+    const { id: a, tripId } = await agree();
+    await deliver(a);
+    await blockUserHandler(call("cust", { requestId: a }), at(5));
+    await confirmReceiptHandler(call("cust", { orderId: a, fromStatus: "delivered" }), at(5));
+    await problem(a, "cust", "customer_confirmed", at(6));
+    expect((await order(a)).status).toBe("disputed");
+    const { id: b } = await agree({ customer: "cust2", tripId });
+    await force(b, "delivered");
+    await db().doc("users/trav").update({ isSuspended: true });
+    await confirmReceiptHandler(call("cust2", { orderId: b, fromStatus: "delivered" }), at(5));
+    expect((await order(b)).status).toBe("customer_confirmed");
+  });
+
+  it("deleting the account twice keeps the first copy of the messages", async () => {
+    const { id } = await agree();
+    await sendMessageHandler(call("trav", { requestId: id, clientMessageId: randomUUID(), kind: "text", text: "Wrong item, sorry" }), NOW);
+    await deliver(id);
+    await deleteMyAccountHandler(call("trav"));
+    // A retry of a failed run (or the same token used again).
+    await adminAuth().createUser({ uid: "trav", email: "trav@example.com" });
+    await db().doc("users/trav").set({ ...profile, displayName: "trav" });
+    await deleteMyAccountHandler(call("trav"));
+    await problem(id, "cust", "delivered", at(6));
+    const evidence = await db().doc(`disputes/${String((await order(id)).dispute.id)}/private/evidence`).get();
+    expect(JSON.stringify(evidence.data())).toContain("Wrong item, sorry");
+  });
+
+  it("taking a problem back: a repeat answers the same, an old problem is order-changed", async () => {
+    const { id } = await agree();
+    await buy(id);
+    await problem(id, "cust", "item_purchased");
+    const disputeId = String((await order(id)).dispute.id);
+    const again = (uid: string): Promise<unknown> => withdrawDisputeHandler(call(uid, { orderId: id, disputeId }), at(6));
+    await expect(again("cust")).resolves.toEqual({ status: "item_purchased" });
+    const { version } = await order(id);
+    await expect(again("cust")).resolves.toEqual({ status: "item_purchased" });
+    await expectCode(again("trav"), "aborted", "order-changed");
+    await problem(id, "trav", "item_purchased", at(7));
+    await expectCode(withdrawDisputeHandler(call("trav", { orderId: id, disputeId }), at(7)), "aborted", "order-changed");
+    expect((await order(id)).version).toBe(Number(version) + 1);
+  });
+
+  it("no undo while blocked; after unblocking it can be undone, but the chat stays closed", async () => {
     const { id } = await agree();
     await buy(id);
     await problem(id, "trav", "item_purchased");
     const { blockId } = await blockUserHandler(call("cust", { requestId: id }), at(6));
-    await expectCode(withdrawDisputeHandler(call("trav", { orderId: id }), at(6)), "failed-precondition", "cannot-withdraw");
+    await expectCode(withdraw("trav", id, at(6)), "failed-precondition", "cannot-withdraw");
     await unblockUserHandler(call("cust", { blockId }), at(6));
-    await withdrawDisputeHandler(call("trav", { orderId: id }), at(6));
+    await withdraw("trav", id, at(6));
     expect((await order(id)).status).toBe("item_purchased");
     expect((await conv(id)).state).toBe("read_only");
     await expectCode(
@@ -938,7 +1091,7 @@ describe("block, suspension, account deletion and trip cancel at every status", 
     await problem(id, "trav", "delivered", at(6));
     const disputeId = String((await order(id)).dispute.id);
     expect((await db().doc(`disputes/${disputeId}/private/evidence`).get()).get("messages")).toHaveLength(1);
-    await expectCode(withdrawDisputeHandler(call("trav", { orderId: id }), at(7)), "failed-precondition", "cannot-withdraw");
+    await expectCode(withdraw("trav", id, at(7)), "failed-precondition", "cannot-withdraw");
     await resolveDisputeHandler(call("boss", { orderId: id, result: "completed" }, { admin: true }), at(8));
     expect(await completedOrders("trav")).toBe(1);
     expect((await db().doc("users/cust").get()).exists).toBe(false);
@@ -963,6 +1116,31 @@ describe("block, suspension, account deletion and trip cancel at every status", 
 // ------------------------------------------------------- limits and chat
 
 describe("limits and chat access", () => {
+  it("the daily limits are the ones the owner approved", () => {
+    const plan = {
+      advanceOrder: 100, cancelOrder: 10, setMeetingPoint: 30, agreeMeetingPoint: 30, createDeliveryCode: 20,
+      submitDeliveryCode: 40, confirmReceipt: 20, openDispute: 5, withdrawDispute: 5, addDisputeStatement: 10,
+    };
+    for (const [key, max] of Object.entries(plan)) {
+      expect([key, RATE_LIMITS[key as keyof typeof RATE_LIMITS]]).toEqual([key, { max, windowSeconds: 86400 }]);
+    }
+  });
+
+  it("a problem note holds 500 characters, not 501; an address 5 to 200", async () => {
+    const { id } = await agree({ deliveryMethod: "deliverToCustomer" });
+    await buy(id);
+    const report = (note: string): Promise<unknown> =>
+      openDisputeHandler(call("cust", { orderId: id, fromStatus: "item_purchased", reason: "other", note }), at(5));
+    const home = (length: number): Promise<unknown> =>
+      setMeetingPointHandler(call("cust", { orderId: id, type: "address", address: "x".repeat(length) }), at(5));
+    await expectCode(home(4), "invalid-argument", "invalid-address");
+    await expect(home(5)).resolves.toBeDefined();
+    await expect(home(200)).resolves.toBeDefined();
+    await expectCode(home(201), "invalid-argument", "invalid-address");
+    await expectCode(report("x".repeat(501)), "invalid-argument", "invalid-note");
+    await expect(report("x".repeat(500))).resolves.toEqual({ status: "disputed" });
+  });
+
   it("each callable has its own daily limit", async () => {
     const { id } = await agree();
     const calls: [keyof typeof RATE_LIMITS, string, Handler, Record<string, unknown>][] = [
@@ -974,7 +1152,7 @@ describe("limits and chat access", () => {
       ["submitDeliveryCode", "trav", submitDeliveryCodeHandler, { code: "123456" }],
       ["confirmReceipt", "cust", confirmReceiptHandler, { fromStatus: "delivered" }],
       ["openDispute", "cust", openDisputeHandler, { fromStatus: "delivered", reason: "other" }],
-      ["withdrawDispute", "cust", withdrawDisputeHandler, {}],
+      ["withdrawDispute", "cust", withdrawDisputeHandler, { disputeId: "d1" }],
       ["addDisputeStatement", "cust", addDisputeStatementHandler, { reason: "other" }],
     ];
     for (const [key, uid, handler, data] of calls) {

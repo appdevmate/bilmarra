@@ -32,6 +32,7 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions }
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { DEFAULT_POLICY_VERSIONS, REGION } from "../../src/config";
+import { runOrderLifecycle } from "../../src/orders";
 
 const host = "127.0.0.1";
 const projectId = "demo-bilmarra";
@@ -183,7 +184,7 @@ describe("orders end to end", () => {
       .update({ departureAt: new Date(Date.now() + 30 * 60_000) });
   });
 
-  it("agreed, bought, met, code typed, received", async () => {
+  it("agreed, bought, met, code typed, received, completed", async () => {
     const id = await agreed();
     expect(await order(id)).toMatchObject({ status: "traveler_accepted", agreedFeeQar: 10 });
     await advance(id, "traveler_accepted", "shopping");
@@ -236,6 +237,20 @@ describe("orders end to end", () => {
     ]);
     const request = await getDoc(doc(traveler.db, "trip_requests", id));
     expect(request.get("orderStatus")).toBe("customer_confirmed");
+
+    // 24 hours later the job completes it (the clock is moved here).
+    const counts = async (): Promise<number[]> =>
+      Promise.all(
+        [customer, traveler].map(async (p) =>
+          Number((await getAdminFirestore(adminApp).doc(`users/${p.uid}`).get()).get("completedOrders")),
+        ),
+      );
+    const before = await counts();
+    await getAdminFirestore(adminApp).doc(`orders/${id}`).update({ deadlineAt: new Date(Date.now() - 1000) });
+    await runOrderLifecycle();
+    expect(await order(id)).toMatchObject({ status: "completed" });
+    expect(await counts()).toEqual(before.map((n) => n + 1));
+    expect((await getDoc(doc(customer.db, "conversations", id))).get("state")).toBe("read_only");
   });
 
   it("without the code: the customer says \"I got it\"", async () => {
@@ -268,7 +283,7 @@ describe("orders end to end", () => {
     await expect(advance(id, "item_purchased", "ready_for_handover")).rejects.toMatchObject({
       message: expect.stringContaining("order-changed") as string,
     });
-    await call(customer, "withdrawDispute", { orderId: id });
+    await call(customer, "withdrawDispute", { orderId: id, disputeId: String((held?.dispute as DocumentData).id) });
     expect(await order(id)).toMatchObject({ status: "item_purchased", dispute: null });
   });
 

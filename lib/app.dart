@@ -51,11 +51,12 @@ class _BilmarraAppState extends ConsumerState<BilmarraApp> {
 
   /// Recent searches, the chosen home area and the unfinished trip are
   /// personal: cleared on sign-out and after account deletion (which signs
-  /// the user out).
+  /// the user out). The data Firestore saved goes too.
   void _clearPersonalData(String uid) {
     ref.read(recentSearchesProvider.notifier).clear();
     ref.read(homeAreaProvider.notifier).reset();
     ref.read(tripDraftStoreProvider).clear(uid);
+    unawaited(ref.read(signOutControllerProvider).onSessionEnded());
   }
 
   bool _checkingAccount = false;

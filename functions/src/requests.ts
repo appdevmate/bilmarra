@@ -53,7 +53,7 @@ import {
 import { blockRef, closeChat, conversationRef, newConversation } from "./conversations";
 import { adminAuth, bucket, db } from "./firebase";
 import { SystemEvent, isFinalOrder } from "./order_moves";
-import { applySystemEvent, createOrder, orderRef } from "./order_writes";
+import { SYSTEM_CLOSE_REASON, applySystemEvent, createOrder, orderRef } from "./order_writes";
 import { UPLOAD_PREFIXES, clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { isVisibleStatus, toDate } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
@@ -706,6 +706,7 @@ export async function acceptOfferHandler(
       orderId: requestId,
       request: ctx.data,
       agreedFeeQar: Number(offer.feeQar),
+      tripDepartureAt: toDate(trip.departureAt),
       tripReturnAt: toDate(trip.expectedReturnAt) ?? now,
       acceptedBy: ctx.role,
       actorUid: uid,
@@ -1024,13 +1025,6 @@ export async function syncUserRequests(
   return out;
 }
 
-/** Shown to both people. Block and suspension look the same (plan D3). */
-const EVENT_REASON: Record<SystemEvent, string> = {
-  trip: "trip_cancelled",
-  block: "closed",
-  suspension: "closed",
-  deletion: "account_deleted",
-};
 /** The real cause, for admins only (audit_log). */
 const EVENT_AUDIT: Record<SystemEvent, string | null> = {
   trip: null,
@@ -1065,7 +1059,7 @@ export async function systemCancel(
     return (await applySystemEvent(tx, ref.id, order, { event, now, actorUid, requestExtra: extra })) !== null;
   }
   closeOpenOffer(tx, ref, data, "closed");
-  tx.update(ref, { ...closedFields("cancelled", EVENT_REASON[event]), ...(extra ?? {}) });
+  tx.update(ref, { ...closedFields("cancelled", SYSTEM_CLOSE_REASON[event]), ...(extra ?? {}) });
   closeChat(tx, ref.id, data);
   audit(
     tx,

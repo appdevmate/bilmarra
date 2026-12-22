@@ -4130,13 +4130,13 @@ abstract class AppLocalizations {
   /// No description provided for @orderNext.
   ///
   /// In en, this message translates to:
-  /// **'{key, select, customerQuoteAccepted{Waiting for the traveler to confirm.} travelerQuoteAccepted{Confirm that you will bring this item.} customerTravelerAccepted{The traveler will bring your item. Agree how and when you pay before it is bought.} travelerTravelerAccepted{Agree how and when you pay before you buy. You can start from 1 hour before the trip.} customerShopping{The traveler is shopping now.} travelerShopping{Tap “I bought it” when you have the item.} customerItemPurchased{Your item is bought. Agree on a meeting point.} travelerItemPurchased{Agree on a meeting point. Tap “I\'m here” when you arrive.} customerReadyForHandover{The traveler is at the meeting point. Check the item, then show your code.} travelerReadyForHandover{Give the item, ask for the code, then type it.} customerDelivered{The item was handed over with your code. Tap “I got it” to confirm.} travelerDelivered{The item is handed over. Waiting for the customer to confirm.} customerCustomerConfirmed{You have the item. The order completes by itself.} travelerCustomerConfirmed{The customer has the item. The order completes by itself.} customerDisputed{Nothing moves until the problem is solved.} travelerDisputed{Nothing moves until the problem is solved.} customerCompleted{This order is complete. Thank you!} travelerCompleted{This order is complete. Thank you!} other{}}'**
+  /// **'{key, select, customerQuoteAccepted{Waiting for the traveler to confirm.} travelerQuoteAccepted{Confirm that you will bring this item.} customerTravelerAccepted{The traveler will bring your item. Agree how and when you pay before it is bought.} travelerTravelerAccepted{Agree how and when you pay before you buy. You can start from 1 hour before the trip.} customerShopping{The traveler is shopping now.} travelerShopping{Tap “I bought it” when you have the item.} customerItemPurchased{Your item is bought. Agree on a meeting point.} travelerItemPurchased{Agree on a meeting point. Tap “I\'m here” when you arrive.} customerReadyForHandover{The traveler is at the meeting point. Check the item, then show your code.} travelerReadyForHandover{Give the item, ask for the code, then type it.} customerDelivered{The item was handed over with your code. Tap “I got it” to confirm.} travelerDelivered{The item is handed over. Waiting for the customer to confirm.} customerCustomerConfirmed{You have the item. The order completes by itself.} travelerCustomerConfirmed{The customer has the item. The order completes by itself.} customerDisputed{This order is on hold. Tap “See the problem”.} travelerDisputed{This order is on hold. Tap “See the problem”.} customerCompleted{This order is complete. Thank you!} travelerCompleted{This order is complete. Thank you!} other{}}'**
   String orderNext(String key);
 
   /// No description provided for @orderDeadline.
   ///
   /// In en, this message translates to:
-  /// **'{key, select, travelerQuoteAccepted{Confirm before {time}} customerQuoteAccepted{The traveler confirms before {time}} beforePurchase{Buy the item before {time}, or the order expires} afterPurchase{Hand over before {time}, or the order goes on hold} handedOver{You can report a problem until {time}} other{Until {time}}}'**
+  /// **'{key, select, travelerQuoteAccepted{Confirm before {time}} customerQuoteAccepted{The traveler confirms before {time}} beforePurchase{The item must be bought before {time}, or the order expires} afterPurchase{The handover must be done before {time}, or the order goes on hold} handedOver{You can report a problem until {time}} other{Until {time}}}'**
   String orderDeadline(String key, String time);
 
   /// No description provided for @orderLate.
@@ -4157,17 +4157,29 @@ abstract class AppLocalizations {
   /// **'This order is not available.'**
   String get orderNotAvailable;
 
+  /// No description provided for @orderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get orderTitle;
+
+  /// No description provided for @orderStepState.
+  ///
+  /// In en, this message translates to:
+  /// **'{state, select, done{Done} current{Now} upcoming{Later} other{}}'**
+  String orderStepState(String state);
+
+  /// No description provided for @orderMeetingPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get orderMeetingPickTime;
+
   /// No description provided for @orderBack.
   ///
   /// In en, this message translates to:
   /// **'Back to the order'**
   String get orderBack;
-
-  /// No description provided for @orderStepClosed.
-  ///
-  /// In en, this message translates to:
-  /// **'This step is not open now.'**
-  String get orderStepClosed;
 
   /// No description provided for @orderProgressTitle.
   ///
@@ -4244,7 +4256,7 @@ abstract class AppLocalizations {
   /// No description provided for @orderGotItBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap “I got it” only after you have the item and checked it.'**
+  /// **'Tap “I got it” only after you have the item and checked it. You can\'t undo this.'**
   String get orderGotItBody;
 
   /// No description provided for @orderMore.
@@ -4394,7 +4406,7 @@ abstract class AppLocalizations {
   /// No description provided for @orderProblemAddSideBody.
   ///
   /// In en, this message translates to:
-  /// **'You can send this once. Only our team reads your note.'**
+  /// **'You can send this once. After that, the problem can\'t be taken back and our team decides. Only our team reads your note.'**
   String get orderProblemAddSideBody;
 
   /// No description provided for @orderProblemSideAdded.
@@ -4490,7 +4502,7 @@ abstract class AppLocalizations {
   /// No description provided for @orderCodeStopped.
   ///
   /// In en, this message translates to:
-  /// **'The code can no longer be used. Ask the customer to tap “I got it”.'**
+  /// **'The code can no longer be used. Ask the customer to tap “I got it”. If they don\'t, report a problem.'**
   String get orderCodeStopped;
 
   /// No description provided for @orderDelivered.

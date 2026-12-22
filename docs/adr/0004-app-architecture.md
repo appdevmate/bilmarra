@@ -17,6 +17,8 @@
 - Time comes from `clockProvider` so tests are stable.
 - Added feature folder `orders` (not in the SPEC section 3 tree): it holds the
   Orders tab now and order tracking in Phase 7. `requests` is added in Phase 5.
+  Update (Phase 5 and 7): the Orders tab list is in `requests`; `orders`
+  holds the order itself (steps, code, meeting point, problems).
 - International trips are filtered out in the application layer
   (`tripsProvider`) while the flag is off.
 - Feature flags in `AppConfig` (international trips and restricted categories off).

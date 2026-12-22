@@ -78,6 +78,7 @@ export function createOrder(
     orderId: string;
     request: DocumentData;
     agreedFeeQar: number;
+    tripDepartureAt: Date | null;
     tripReturnAt: Date;
     acceptedBy: PartyRole;
     actorUid: string;
@@ -101,6 +102,9 @@ export function createOrder(
     status,
     version: 1,
     deadlineAt: deadline ? Timestamp.fromDate(deadline) : null,
+    // For the app only ("you can start from ..."); the trip cannot change
+    // while it has an order.
+    tripDepartureAt: input.tripDepartureAt ? Timestamp.fromDate(input.tripDepartureAt) : null,
     tripReturnAt: Timestamp.fromDate(tripReturnAt),
     purchasedAt: null,
     deliveredAt: null,
@@ -311,12 +315,14 @@ export interface SystemEventInput {
   requestExtra?: DocumentData;
 }
 
-const SYSTEM_CLOSE_REASON: Record<SystemEvent, string> = {
+/** Shown to both people. Block and suspension look the same (plan D3). */
+export const SYSTEM_CLOSE_REASON: Record<SystemEvent, string> = {
   trip: "trip_cancelled",
   block: "closed",
   suspension: "closed",
   deletion: "account_deleted",
 };
+/** The real cause, for admins only (audit_log). */
 const SYSTEM_AUDIT_REASON: Record<SystemEvent, string> = {
   trip: "trip_cancelled",
   block: "blocked",
@@ -340,7 +346,13 @@ export async function applySystemEvent(
   const requestDoc = db().collection("trip_requests").doc(orderId);
   if (outcome.to === null) {
     if (outcome.close) {
-      const evidence = input.event === "deletion" ? await conversationEvidence(orderId) : null;
+      let evidence: EvidenceMessage[] | null = null;
+      if (input.event === "deletion") {
+        // Only once: when a failed deletion runs again, the messages are
+        // already scrubbed and must not replace the good copy.
+        const saved: unknown = (await tx.get(orderSecretsRef(orderId))).get("savedEvidence");
+        if (!Array.isArray(saved)) evidence = await conversationEvidence(orderId);
+      }
       tx.update(orderRef(orderId), { meetingPoint: null, updatedAt: FieldValue.serverTimestamp() });
       closeChat(tx, orderId, order);
       // Kept until the order ends, in case a problem is reported (M15).

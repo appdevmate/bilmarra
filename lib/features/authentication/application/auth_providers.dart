@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/firebase/local_cleanup.dart';
+import '../../../core/preferences/preferences_provider.dart';
 import '../data/auth_repository.dart';
 import '../data/firebase_auth_repository.dart';
 import '../domain/auth_user.dart';
@@ -37,18 +38,35 @@ class SignOutController {
 
   final Ref _ref;
 
+  /// The saved data is already gone for the session that is ending.
+  bool _cleaned = false;
+
+  Future<bool> _clean() => clearLocalData(
+    _ref.read(sharedPreferencesProvider),
+    _ref.read(localDataCleanerProvider),
+  );
+
   /// Clears the saved data first, while the old listeners still belong to
   /// the leaving user, then signs out. A cleaning problem never keeps
-  /// someone signed in.
+  /// someone signed in: it is tried again when the session has ended, and
+  /// at the next start.
   Future<void> signOut() async {
+    _cleaned = await _clean();
     try {
-      await _ref
-          .read(localDataCleanerProvider)()
-          .timeout(const Duration(seconds: 5));
-    } on Object catch (e) {
-      if (kDebugMode) debugPrint('Bilmarra: local data not cleared: $e');
+      await _ref.read(authRepositoryProvider).signOut();
+    } on Object {
+      _cleaned = false;
+      rethrow;
     }
-    await _ref.read(authRepositoryProvider).signOut();
+  }
+
+  /// Called whenever a session has ended, also when the server ended it.
+  Future<void> onSessionEnded() async {
+    if (_cleaned) {
+      _cleaned = false;
+      return;
+    }
+    await _clean();
   }
 }
 

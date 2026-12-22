@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/clock_provider.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -26,12 +25,18 @@ void showOrderMessage(BuildContext context, String text) =>
 /// Frame of the order step screens: loads the order live, checks that the
 /// user is one of the two people, and shows "this step is closed" with a
 /// way back as soon as the status no longer fits ([isOpen]).
-class OrderStepScreen extends ConsumerWidget {
+///
+/// When a change finishes the step ([doneMessage]), the screen goes back to
+/// the order with that message. It lives here, not in the form, because the
+/// live order can change before the backend answers the tap, and then the
+/// form is already gone.
+class OrderStepScreen extends ConsumerStatefulWidget {
   const OrderStepScreen({
     required this.orderId,
     required this.title,
     required this.isOpen,
     required this.builder,
+    this.doneMessage,
     super.key,
   });
 
@@ -41,15 +46,69 @@ class OrderStepScreen extends ConsumerWidget {
   final Widget Function(Order order, RequestRole role, OrderOptions options)
   builder;
 
+  /// The message when [after] finishes this step, or null to stay.
+  final String? Function(Order before, Order after, RequestRole role)?
+  doneMessage;
+
+  /// Back to the order with [message]. Safe to call twice.
+  static void finish(BuildContext context, String message) => context
+      .findAncestorStateOfType<_OrderStepScreenState>()!
+      ._finish(message);
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OrderStepScreen> createState() => _OrderStepScreenState();
+}
+
+class _OrderStepScreenState extends ConsumerState<OrderStepScreen> {
+  /// Set once the screen is on its way out: it keeps showing this order, so
+  /// nothing jumps while the page closes.
+  Order? _leaving;
+  Order? _shown;
+
+  void _finish(String message) {
+    if (_leaving != null || !mounted) return;
+    _leaving = _shown;
+    // An open question or picker belongs to the finished step.
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((Route<Object?> r) => r is! PopupRoute<Object?>);
+    showOrderMessage(context, message);
+    backToOrder(context, widget.orderId);
+  }
+
+  RequestRole? _roleIn(Order o) {
+    final String? uid = ref.read(currentUidProvider);
+    return uid == o.customerId
+        ? RequestRole.customer
+        : uid == o.travelerId
+        ? RequestRole.traveler
+        : null;
+  }
+
+  void _onChange(AsyncValue<Order?>? before, AsyncValue<Order?> after) {
+    final Order? a = before?.value;
+    final Order? b = after.value;
+    if (a == null || b == null) return;
+    final RequestRole? role = _roleIn(b);
+    if (role == null) return;
+    final String? message = widget.doneMessage?.call(a, b, role);
+    if (message != null) _finish(message);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String? uid = ref.watch(currentUidProvider);
-    final AsyncValue<Order?> order = ref.watch(orderProvider(orderId));
+    ref.watch(currentUidProvider);
+    ref.listen(orderProvider(widget.orderId), _onChange);
+    final AsyncValue<Order?> order = _leaving != null
+        ? AsyncData<Order?>(_leaving)
+        : ref.watch(orderProvider(widget.orderId));
     final Widget body = switch (order) {
-      AsyncData(value: final Order o)
-          when uid == o.customerId || uid == o.travelerId =>
-        _body(context, ref, o, uid!),
+      AsyncData(value: final Order o) when _roleIn(o) != null => _body(
+        o,
+        _roleIn(o)!,
+      ),
       AsyncData() => EmptyView(
         icon: Icons.lock_outline,
         title: l10n.orderNotAvailable,
@@ -60,27 +119,21 @@ class OrderStepScreen extends ConsumerWidget {
         ),
       ),
       AsyncError() => ErrorView(
-        onRetry: () => ref.invalidate(orderProvider(orderId)),
+        onRetry: () => ref.invalidate(orderProvider(widget.orderId)),
       ),
       _ => const LoadingView(),
     };
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(child: body),
     );
   }
 
-  Widget _body(BuildContext context, WidgetRef ref, Order o, String uid) {
+  Widget _body(Order o, RequestRole role) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final RequestRole role = uid == o.customerId
-        ? RequestRole.customer
-        : RequestRole.traveler;
-    final OrderOptions options = OrderOptions(
-      o,
-      role,
-      ref.watch(clockProvider)(),
-    );
-    if (isOpen(o, options)) return builder(o, role, options);
+    _shown = o;
+    final OrderOptions options = watchOrderOptions(ref, o, role);
+    if (widget.isOpen(o, options)) return widget.builder(o, role, options);
     return SingleChildScrollView(
       child: EmptyView(
         icon: o.status.icon,

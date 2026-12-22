@@ -7,7 +7,8 @@
  * asks the move table (order_moves.ts) and writes through order_writes.ts.
  *
  * Every callable that moves an order gets the status the app saw
- * (`fromStatus`). A repeat of a move that already happened answers with the
+ * (`fromStatus`; withdrawDispute gets the problem it saw, and
+ * submitDeliveryCode needs none: the code fits only one status). A repeat of a move that already happened answers with the
  * current status and writes nothing; any other difference is
  * `order-changed`. A missing order and someone else's look the same.
  */
@@ -520,14 +521,25 @@ export async function withdrawDisputeHandler(
   now: Date = new Date(),
 ): Promise<{ status: OrderStatus }> {
   const uid = requireUid(request);
-  const orderId = parseOrderId(input(request, ["orderId"]));
+  const data = input(request, ["orderId", "disputeId"]);
+  const orderId = parseOrderId(data);
+  if (typeof data.disputeId !== "string" || !ID_PATTERN.test(data.disputeId)) throw invalid("disputeId");
+  const disputeId = data.disputeId;
   await enforceRateLimit(uid, "withdrawDispute", now);
 
   return db().runTransaction(async (tx) => {
     const ctx = await readAsParty(tx, uid, orderId);
-    requireMove(ctx, "withdrawDispute", now);
     const dispute = ctx.order.dispute as DocumentData | null;
-    if (!dispute || dispute.byRole !== ctx.role) throw new HttpsError("permission-denied", "opener-only");
+    if (dispute?.id !== disputeId) {
+      // A repeat after a lost answer: already taken back by this person.
+      const old = (await tx.get(disputeRef(disputeId))).data();
+      if (old?.orderId === orderId && old.openedBy === uid && old.resolution === "withdrawn") {
+        return { status: ctx.status };
+      }
+      throw orderChanged();
+    }
+    requireMove(ctx, "withdrawDispute", now);
+    if (dispute.byRole !== ctx.role) throw new HttpsError("permission-denied", "opener-only");
     const statements = (dispute.statements ?? {}) as Record<string, unknown>;
     if (statements[ctx.role === "customer" ? "traveler" : "customer"] === true) throw refused("other-answered");
     const [blocked, other] = await Promise.all([
@@ -599,6 +611,7 @@ export async function resolveDisputeHandler(
   const data = input(request, ["orderId", "result"]);
   const orderId = parseOrderId(data);
   const result = parseOneOf(data.result, ["completed", "cancelled"] as const, "result");
+  await enforceRateLimit(uid, "resolveDispute", now);
 
   return db().runTransaction(async (tx) => {
     const order = (await tx.get(orderRef(orderId))).data();

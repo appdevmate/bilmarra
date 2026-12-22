@@ -2378,7 +2378,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chatBlockBody =>
-      'ما راح تقدرون تراسلون بعض، ولا ترسلون لبعض طلبات جديدة. طلباتك المفتوحة مع هذا الشخص بتنغلق. الطلبات اللي ما انشرت للحين بتنلغي، واللي انشرى غرضها بتتعلّق. ما راح نخبره إنك حظرته.';
+      'ما راح تقدرون تراسلون بعض، ولا ترسلون لبعض طلبات جديدة. طلباتك المفتوحة مع هذا الشخص بتنغلق. الطلبات اللي ما تم شراؤها للحين بتنلغي، واللي تم شراؤها بتصير معلّقة. ما راح نخبره إنك حظرته.';
 
   @override
   String get chatBlockConfirm => 'حظر';
@@ -2442,7 +2442,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'quoteAccepted': 'تم الاتفاق على الأجرة',
       'travelerAccepted': 'المسافر أكّد',
       'shopping': 'يتسوّق الحين',
-      'itemPurchased': 'انشرى الغرض',
+      'itemPurchased': 'تم شراء الغرض',
       'readyForHandover': 'جاهز للتسليم',
       'delivered': 'تم التسليم',
       'customerConfirmed': 'تم الاستلام',
@@ -2466,17 +2466,17 @@ class AppLocalizationsAr extends AppLocalizations {
           'اتفقوا متى وكيف الدفع قبل ما تشتري. تقدر تبدأ قبل الرحلة بساعة.',
       'customerShopping': 'المسافر يتسوّق الحين.',
       'travelerShopping': 'اضغط «اشتريته» إذا صار الغرض عندك.',
-      'customerItemPurchased': 'غرضك انشرى. اتفقوا على مكان اللقاء.',
+      'customerItemPurchased': 'تم شراء غرضك. اتفقوا على مكان اللقاء.',
       'travelerItemPurchased': 'اتفقوا على مكان اللقاء. اضغط «وصلت» إذا وصلت.',
       'customerReadyForHandover':
-          'المسافر في مكان اللقاء. شيّك على الغرض، وبعدها وره الرمز.',
+          'المسافر في مكان اللقاء. شيّك على الغرض، وبعدها ورّه الرمز.',
       'travelerReadyForHandover': 'سلّم الغرض، واطلب الرمز، واكتبه.',
       'customerDelivered': 'انسلّم الغرض بالرمز حقك. اضغط «استلمته» للتأكيد.',
       'travelerDelivered': 'تم تسليم الغرض. بانتظار تأكيد صاحب الطلب.',
       'customerCustomerConfirmed': 'الغرض عندك. الطلب بيكتمل بروحه.',
       'travelerCustomerConfirmed': 'الغرض عند صاحب الطلب. الطلب بيكتمل بروحه.',
-      'customerDisputed': 'ما يتحرك شي لين تنحل المشكلة.',
-      'travelerDisputed': 'ما يتحرك شي لين تنحل المشكلة.',
+      'customerDisputed': 'الطلب معلّق. اضغط «شوف المشكلة».',
+      'travelerDisputed': 'الطلب معلّق. اضغط «شوف المشكلة».',
       'customerCompleted': 'هالطلب اكتمل. شكرًا!',
       'travelerCompleted': 'هالطلب اكتمل. شكرًا!',
       'other': '',
@@ -2490,7 +2490,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'travelerQuoteAccepted': 'أكّد قبل $time',
       'customerQuoteAccepted': 'المسافر يأكّد قبل $time',
       'beforePurchase': 'الشراء قبل $time، وإلا ينتهي الطلب',
-      'afterPurchase': 'التسليم قبل $time، وإلا يتعلّق الطلب',
+      'afterPurchase': 'التسليم قبل $time، وإلا يصير الطلب معلّق',
       'handedOver': 'تقدر تبلّغ عن مشكلة لين $time',
       'other': 'لين $time',
     });
@@ -2500,7 +2500,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String orderLate(String key) {
     String _temp0 = intl.Intl.selectLogic(key, {
-      'afterPurchase': 'انتهى الوقت. الطلب بيتعلّق قريب.',
+      'afterPurchase': 'انتهى الوقت. الطلب بيصير معلّق قريب.',
       'handedOver': 'انتهى وقت التبليغ عن مشكلة. الطلب بيكتمل قريب.',
       'other': 'انتهى الوقت. الطلب بينتهي قريب.',
     });
@@ -2514,10 +2514,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderNotAvailable => 'هالطلب مو متاح.';
 
   @override
-  String get orderBack => 'رجوع للطلب';
+  String get orderTitle => 'الطلب';
 
   @override
-  String get orderStepClosed => 'هالخطوة مو متاحة الحين.';
+  String orderStepState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'done': 'تم',
+      'current': 'الحين',
+      'upcoming': 'بعدين',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get orderMeetingPickTime => 'اختر الوقت';
+
+  @override
+  String get orderBack => 'رجوع للطلب';
 
   @override
   String get orderProgressTitle => 'وين وصل الطلب';
@@ -2542,7 +2556,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderArriveAction => 'وصلت';
 
   @override
-  String get orderShowCodeAction => 'ورّ الرمز';
+  String get orderShowCodeAction => 'اعرض الرمز';
 
   @override
   String get orderTypeCodeAction => 'اكتب الرمز';
@@ -2557,7 +2571,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderGotItTitle => 'الغرض عندك؟';
 
   @override
-  String get orderGotItBody => 'اضغط «استلمته» بس إذا الغرض عندك وشيّكت عليه.';
+  String get orderGotItBody =>
+      'اضغط «استلمته» بس إذا الغرض عندك وشيّكت عليه. ما تقدر تتراجع بعدها.';
 
   @override
   String get orderMore => 'خيارات أكثر';
@@ -2592,7 +2607,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get orderProblemBody =>
-      'الطلب بيتعلّق. الطرف الثاني بيشوف السبب، مو ملاحظتك. بالمرّة ما تتعامل مع الدفع وما تقدر تتأكد منه.';
+      'الطلب بيصير معلّق. الطرف الثاني بيشوف السبب، مو ملاحظتك. بالمرّة ما تتعامل مع الدفع وما تقدر تتأكد منه.';
 
   @override
   String get orderProblemNote => 'ملاحظة لفريقنا (اختياري)';
@@ -2613,7 +2628,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderProblemByTraveler => 'المسافر بلّغ عن مشكلة.';
 
   @override
-  String get orderProblemBySystem => 'الطلب انحط معلّق.';
+  String get orderProblemBySystem => 'الطلب صار معلّق.';
 
   @override
   String get orderProblemWait => 'إذا ما حلّيتوها بينكم، فريقنا يقرر.';
@@ -2625,17 +2640,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderProblemWithdrawTitle => 'تسحب البلاغ؟';
 
   @override
-  String get orderProblemWithdrawBody => 'الطلب بيكمل من وين ما وقف.';
+  String get orderProblemWithdrawBody => 'الطلب بيكمل من المكان اللي وقف عنده.';
 
   @override
-  String get orderProblemWithdrawn => 'الطلب مكمّل.';
+  String get orderProblemWithdrawn => 'الطلب مستمر.';
 
   @override
-  String get orderProblemAddSide => 'قول وجهة نظرك';
+  String get orderProblemAddSide => 'أضف وجهة نظرك';
 
   @override
   String get orderProblemAddSideBody =>
-      'ترسلها مرة وحدة. ملاحظتك يقراها فريقنا بس.';
+      'ترسلها مرة وحدة. بعدها ما ينسحب البلاغ وفريقنا يقرر. ملاحظتك يقراها فريقنا بس.';
 
   @override
   String get orderProblemSideAdded => 'أضفت وجهة نظرك.';
@@ -2688,7 +2703,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get orderCodeStopped =>
-      'ما عاد ينفع الرمز. اطلب من صاحب الطلب يضغط «استلمته».';
+      'ما عاد ينفع الرمز. اطلب من صاحب الطلب يضغط «استلمته». وإذا ما ضغط، بلّغ عن مشكلة.';
 
   @override
   String get orderDelivered => 'تم التسليم.';
@@ -2734,7 +2749,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'يشوفه بس المسافر في هالطلب، وينحذف بعد التسليم.';
 
   @override
-  String get orderMeetingAddressLater => 'تقدر تكتب عنوانك بعد ما ينشرى الغرض.';
+  String get orderMeetingAddressLater => 'تقدر تكتب عنوانك بعد شراء الغرض.';
 
   @override
   String get orderMeetingSearch => 'ابحث عن مكان';
@@ -2862,10 +2877,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'tripClosed': 'الرحلة انلغت.',
       'tripNotStarted': 'تقدر تسويها قبل الرحلة بساعة.',
       'meetingClosed': 'ما تقدر تغيّر مكان اللقاء الحين.',
-      'addressNotAllowed': 'صاحب الطلب يكتب العنوان بعد ما ينشرى الغرض.',
+      'addressNotAllowed': 'صاحب الطلب يكتب العنوان بعد شراء الغرض.',
       'notReady': 'المسافر ما وصل مكان اللقاء للحين.',
       'codeLocked': 'ما في رموز أكثر لهالطلب. إذا الغرض عندك اضغط «استلمته».',
-      'codeInText': 'لا تكتب رمز التسليم هني. ورّه بس إذا الغرض عندك.',
+      'codeInText': 'لا تكتب رمز التسليم هنا. ورّه بس إذا الغرض عندك.',
       'otherAnswered': 'الطرف الثاني أضاف وجهة نظره، والحين فريقنا يقرر.',
       'alreadyAnswered': 'سبق وأضفت وجهة نظرك.',
       'disputesLimit': 'سبق وبلّغت عن مشكلتين في هالطلب.',

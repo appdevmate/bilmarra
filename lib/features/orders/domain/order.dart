@@ -10,6 +10,7 @@ export 'order_status.dart';
 abstract final class OrderRules {
   static const int codeLength = 6;
   static const int codeMinutes = 10;
+  static const int startBeforeDepartureHours = 1;
   static const int disputesPerPerson = 2;
   static const int disputeNoteMax = 500;
   static const int addressMin = 5;
@@ -52,6 +53,30 @@ enum DisputeReason {
   }
 }
 
+/// The answer to a typed delivery code.
+enum CodeResult {
+  delivered,
+  wrong,
+
+  /// No live code: it ran out, was replaced, or none was made yet.
+  expired,
+
+  /// Too many wrong tries on this order.
+  locked;
+
+  static CodeResult? fromWire(Object? v) => values.asNameMap()[v];
+}
+
+/// What the user suggests as a meeting point: [placeId] or [address].
+class MeetingDraft {
+  const MeetingDraft({this.placeId, this.address, this.note, this.meetAt});
+
+  final String? placeId;
+  final String? address;
+  final String? note;
+  final DateTime? meetAt;
+}
+
 /// Where the two people meet: a listed public place, or the address the
 /// customer typed. Never a live location.
 class MeetingPoint {
@@ -82,6 +107,7 @@ class MeetingPoint {
 /// The open problem of an order. The note is private to its writer.
 class OrderDispute {
   const OrderDispute({
+    required this.id,
     required this.openedBy,
     this.reason,
     this.fromStatus,
@@ -89,6 +115,8 @@ class OrderDispute {
     this.customerAnswered = false,
     this.travelerAnswered = false,
   });
+
+  final String id;
 
   /// Null: the system put the order on hold.
   final RequestRole? openedBy;
@@ -115,6 +143,8 @@ class Order {
     required this.deliveryMethod,
     required this.agreedFeeQar,
     required this.status,
+    this.version = 0,
+    this.tripDepartureAt,
     this.deadlineAt,
     this.closeReason,
     this.meetingPoint,
@@ -133,6 +163,10 @@ class Order {
   /// Information only: the app moves no money.
   final int agreedFeeQar;
   final OrderStatus status;
+
+  /// One more with every status change.
+  final int version;
+  final DateTime? tripDepartureAt;
 
   /// When the backend moves the order by itself (up to 15 minutes later).
   final DateTime? deadlineAt;
@@ -162,6 +196,7 @@ class OrderOptions {
     final bool traveler = role == RequestRole.traveler;
     final bool customer = !traveler;
     final bool late = o.deadlineAt != null && !o.deadlineAt!.isAfter(now);
+    final bool early = isTooEarlyToShop(s, o.tripDepartureAt, now);
     final bool held = s == OrderStatus.disputed;
     final OrderDispute? d = o.dispute;
     final bool meeting = s.isBeforePurchase || s.isAfterPurchase;
@@ -170,10 +205,12 @@ class OrderOptions {
         : RequestRole.traveler;
     return OrderOptions._(
       late: late,
+      early: traveler && early,
       canAccept: traveler && s == OrderStatus.quoteAccepted && !late,
-      canShop: traveler && s == OrderStatus.travelerAccepted && !late,
+      canShop: traveler && s == OrderStatus.travelerAccepted && !late && !early,
       canBuy:
           traveler &&
+          !early &&
           (s == OrderStatus.travelerAccepted || s == OrderStatus.shopping),
       canArrive: traveler && s == OrderStatus.itemPurchased,
       canTypeCode: traveler && s == OrderStatus.readyForHandover,
@@ -208,6 +245,7 @@ class OrderOptions {
 
   const OrderOptions._({
     required this.late,
+    required this.early,
     required this.canAccept,
     required this.canShop,
     required this.canBuy,
@@ -226,6 +264,9 @@ class OrderOptions {
 
   /// The deadline passed; the backend job has not run yet.
   final bool late;
+
+  /// The traveler confirmed, but shopping opens 1 hour before the trip.
+  final bool early;
   final bool canAccept;
   final bool canShop;
   final bool canBuy;
@@ -241,6 +282,18 @@ class OrderOptions {
   final bool canAgreeMeeting;
   final bool canTypeAddress;
 }
+
+/// When shopping opens for a trip that leaves at [departure].
+DateTime shoppingOpensAt(DateTime departure) => departure.subtract(
+  const Duration(hours: OrderRules.startBeforeDepartureHours),
+);
+
+/// True while the traveler can only wait: confirmed, and more than 1 hour
+/// before the trip. A hint for the buttons; the backend checks the trip.
+bool isTooEarlyToShop(OrderStatus status, DateTime? departure, DateTime now) =>
+    status == OrderStatus.travelerAccepted &&
+    departure != null &&
+    now.isBefore(shoppingOpensAt(departure));
 
 /// True when [role] is the person who acts next ("Your turn").
 bool isOrderTurn(OrderStatus status, RequestRole role) => switch (status) {

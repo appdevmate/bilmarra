@@ -10,7 +10,6 @@ import '../../../shared/utils/digits.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../requests/domain/item_request.dart' show RequestRole;
 import '../application/orders_providers.dart';
-import '../data/orders_repository.dart';
 import '../domain/order.dart';
 import '../domain/order_failure.dart';
 import 'order_labels.dart';
@@ -28,6 +27,11 @@ class HandoverScreen extends StatelessWidget {
     orderId: orderId,
     title: AppLocalizations.of(context).orderCodeTitle,
     isOpen: (Order o, OrderOptions can) => can.canShowCode || can.canTypeCode,
+    // The code was typed, or the customer tapped "I got it": both people
+    // go back to the order.
+    doneMessage: (_, Order after, _) => after.status.isHandedOver
+        ? AppLocalizations.of(context).orderDelivered
+        : null,
     builder: (Order o, RequestRole role, _) => role == RequestRole.customer
         ? _ShowCode(order: o)
         : _TypeCode(order: o),
@@ -71,7 +75,9 @@ class _ShowCodeState extends ConsumerState<_ShowCode> {
   }
 
   Duration _left(DeliveryCode? c) {
-    if (c == null) return Duration.zero;
+    if (c == null || c.orderVersion != widget.order.version) {
+      return Duration.zero;
+    }
     final Duration d = c.expiresAt.difference(ref.read(clockProvider)());
     return d.isNegative ? Duration.zero : d;
   }
@@ -83,7 +89,9 @@ class _ShowCodeState extends ConsumerState<_ShowCode> {
       _error = null;
     });
     try {
-      await ref.read(deliveryCodeProvider(widget.order.id).notifier).request();
+      await ref
+          .read(deliveryCodeProvider(widget.order.id).notifier)
+          .request(widget.order.version);
     } on Object catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -97,7 +105,7 @@ class _ShowCodeState extends ConsumerState<_ShowCode> {
     setState(() => _confirming = true);
     try {
       await ref.read(orderActionsProvider).confirmReceipt(widget.order);
-      if (mounted) backToOrder(context, widget.order.id);
+      if (mounted) OrderStepScreen.finish(context, l10n.orderDelivered);
     } on Object catch (e) {
       if (mounted) showOrderMessage(context, orderErrorText(l10n, e));
     } finally {
@@ -138,6 +146,7 @@ class _ShowCodeState extends ConsumerState<_ShowCode> {
           const SizedBox(height: 96, child: LoadingView())
         else if (live) ...<Widget>[
           Semantics(
+            liveRegion: true,
             label: l10n.orderCodeSemantics(code.code.split('').join(' ')),
             excludeSemantics: true,
             // Always left to right, and shrunk (not cut) with large text.
@@ -210,12 +219,14 @@ class _TypeCode extends ConsumerStatefulWidget {
 
 class _TypeCodeState extends ConsumerState<_TypeCode> {
   final TextEditingController _code = TextEditingController();
+  final FocusNode _focus = FocusNode();
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
     _code.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -236,8 +247,7 @@ class _TypeCodeState extends ConsumerState<_TypeCode> {
           .submitCode(widget.order, code);
       if (!mounted) return;
       if (answer.result == CodeResult.delivered) {
-        showOrderMessage(context, l10n.orderDelivered);
-        backToOrder(context, widget.order.id);
+        OrderStepScreen.finish(context, l10n.orderDelivered);
         return;
       }
       _code.clear();
@@ -254,7 +264,13 @@ class _TypeCodeState extends ConsumerState<_TypeCode> {
     } on Object catch (e) {
       if (mounted) setState(() => _error = orderErrorText(l10n, e));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        // The field was off while checking: ready for the next try.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _focus.requestFocus();
+        });
+      }
     }
   }
 
@@ -271,6 +287,7 @@ class _TypeCodeState extends ConsumerState<_TypeCode> {
         const SizedBox(height: 16),
         TextField(
           controller: _code,
+          focusNode: _focus,
           autofocus: true,
           enabled: !_busy,
           keyboardType: TextInputType.number,

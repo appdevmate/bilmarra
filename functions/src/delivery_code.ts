@@ -35,12 +35,12 @@ export function sameHash(a: string, b: string): boolean {
 }
 
 /**
- * True when `text` contains the live code (Arabic digits, spaces, dots and
- * dashes included). Use it ONLY on the customer's own text: for the
+ * True when `text` contains the live code (Arabic digits, and any
+ * characters between the digits, included). Use it ONLY on the customer's own text: for the
  * traveler, a refusal would tell them that a guess was right.
  */
 export function textHasCode(orderId: string, text: string, codeHash: string): boolean {
-  const runs = toWesternDigits(text).replace(/[\s.\-_]/g, "").match(/[0-9]{6,}/g) ?? [];
+  const runs = toWesternDigits(text).replace(/[^0-9]/g, "").match(/[0-9]{6,}/g) ?? [];
   for (const run of runs) {
     for (let i = 0; i + 6 <= run.length; i++) {
       if (sameHash(hashDeliveryCode(orderId, run.slice(i, i + 6)), codeHash)) return true;

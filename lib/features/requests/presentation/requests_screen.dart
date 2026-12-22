@@ -129,8 +129,12 @@ class RequestCard extends ConsumerWidget {
   /// This person acts next: on the order, or on the open offer.
   bool _isMyTurn(WidgetRef ref) {
     final OrderStatus? order = request.orderStatus;
-    if (order != null) return isOrderTurn(order, role);
-    return RequestOptions(request, role, ref.watch(clockProvider)()).canAccept;
+    final DateTime now = ref.watch(clockProvider)();
+    if (order != null) {
+      return isOrderTurn(order, role) &&
+          !isTooEarlyToShop(order, request.trip.departureAt, now);
+    }
+    return RequestOptions(request, role, now).canAccept;
   }
 
   @override

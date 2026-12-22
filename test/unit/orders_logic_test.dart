@@ -1,10 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:bilmarra/core/firebase/local_cleanup.dart';
+import 'package:bilmarra/core/preferences/preferences_provider.dart';
 import 'package:bilmarra/core/routing/app_routes.dart';
 import 'package:bilmarra/features/authentication/application/auth_providers.dart';
 import 'package:bilmarra/features/chat/domain/chat_failure.dart';
 import 'package:bilmarra/features/orders/data/order_mapper.dart';
-import 'package:bilmarra/features/orders/data/orders_repository.dart';
 import 'package:bilmarra/features/orders/domain/order.dart';
 import 'package:bilmarra/features/orders/domain/order_failure.dart';
 import 'package:bilmarra/features/requests/data/request_mapper.dart';
@@ -14,6 +16,7 @@ import 'package:bilmarra/features/trips/domain/trip_action_failure.dart';
 import 'package:bilmarra/features/trips/domain/trip_enums.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_orders.dart';
 import '../helpers/fake_requests.dart';
@@ -120,6 +123,7 @@ void main() {
       }) => testOrder(
         status: OrderStatus.disputed,
         dispute: OrderDispute(
+          id: 'd',
           openedBy: by,
           fromStatus: from,
           customerAnswered: customerSaid,
@@ -148,7 +152,7 @@ void main() {
     test('an order ended by account deletion still takes a side', () {
       final Order o = testOrder(
         status: OrderStatus.cancelled,
-        dispute: const OrderDispute(openedBy: null),
+        dispute: const OrderDispute(id: 'd', openedBy: null),
       );
       expect(can(o, customer), <String>{'side'});
     });
@@ -487,36 +491,91 @@ void main() {
   });
 
   group('sign-out clears the phone', () {
-    test('saved data first, then the sign-out', () async {
-      final List<String> steps = <String>[];
+    Future<(ProviderContainer, FakeAuthRepository, SharedPreferences)> setUp(
+      Future<void> Function(FakeAuthRepository auth) clear,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
       final FakeAuthRepository auth = FakeAuthRepository();
       final ProviderContainer c = ProviderContainer(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
           authRepositoryProvider.overrideWithValue(auth),
-          localDataCleanerProvider.overrideWithValue(() async {
-            steps.add('clear, signed out: ${auth.calls.contains('signOut')}');
-          }),
+          localDataCleanerProvider.overrideWithValue(() => clear(auth)),
         ],
       );
       addTearDown(c.dispose);
+      return (c, auth, prefs);
+    }
+
+    test('saved data first, then the sign-out, and only once', () async {
+      final List<String> steps = <String>[];
+      final (
+        ProviderContainer c,
+        FakeAuthRepository auth,
+        SharedPreferences prefs,
+      ) = await setUp((FakeAuthRepository a) async {
+        steps.add('clear, signed out: ${a.calls.contains('signOut')}');
+      });
       await c.read(signOutControllerProvider).signOut();
+      await c.read(signOutControllerProvider).onSessionEnded();
       expect(steps, <String>['clear, signed out: false']);
       expect(auth.calls, contains('signOut'));
+      expect(prefs.containsKey(PrefKeys.cleanupPending), isFalse);
+      // The next session that ends is cleaned again.
+      await c.read(signOutControllerProvider).onSessionEnded();
+      expect(steps, hasLength(2));
     });
 
-    test('a cleaning problem never blocks the sign-out', () async {
-      final FakeAuthRepository auth = FakeAuthRepository();
-      final ProviderContainer c = ProviderContainer(
-        overrides: [
-          authRepositoryProvider.overrideWithValue(auth),
-          localDataCleanerProvider.overrideWithValue(
-            () => throw StateError('disk'),
-          ),
-        ],
+    test('a cleaning problem never blocks the sign-out, and the next start '
+        'tries again before anything is read', () async {
+      final (
+        ProviderContainer c,
+        FakeAuthRepository auth,
+        SharedPreferences prefs,
+      ) = await setUp(
+        (_) => throw StateError('disk'),
       );
-      addTearDown(c.dispose);
       await c.read(signOutControllerProvider).signOut();
       expect(auth.calls, contains('signOut'));
+      expect(prefs.getBool(PrefKeys.cleanupPending), isTrue);
+
+      int cleared = 0;
+      Future<void> clear() async => cleared++;
+      await finishLocalCleanup(prefs, clear);
+      await finishLocalCleanup(prefs, clear);
+      expect(cleared, 1);
+      expect(prefs.containsKey(PrefKeys.cleanupPending), isFalse);
     });
+
+    test('a cleaning that hangs is stopped and stays marked', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final bool done = await clearLocalData(
+        prefs,
+        () => Completer<void>().future,
+        timeout: const Duration(milliseconds: 10),
+      );
+      expect(done, isFalse);
+      expect(prefs.getBool(PrefKeys.cleanupPending), isTrue);
+    });
+  });
+
+  test('shopping opens 1 hour before the trip', () {
+    final DateTime trip = now.add(const Duration(hours: 3));
+    final Order o = testOrder(departure: trip);
+    expect(can(o, traveler), <String>{'cancel', 'meeting'});
+    final DateTime opens = trip.subtract(const Duration(hours: 1));
+    expect(
+      OrderOptions(
+        o,
+        traveler,
+        opens.subtract(const Duration(seconds: 1)),
+      ).early,
+      isTrue,
+    );
+    expect(OrderOptions(o, traveler, opens).canShop, isTrue);
+    expect(OrderOptions(o, traveler, opens).canBuy, isTrue);
+    expect(OrderOptions(o, customer, now).early, isFalse);
   });
 }

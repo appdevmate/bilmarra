@@ -353,6 +353,7 @@ ItemRequest testRequest({
   String? placeId,
   OrderStatus? orderStatus,
   bool isSample = false,
+  DateTime? departure,
 }) {
   final DateTime now = DateTime(2026, 12, 14, 10);
   return ItemRequest(
@@ -387,6 +388,7 @@ ItemRequest testRequest({
       traveler: const PersonSummary(displayName: 'Mariam'),
       placeName: const LocalizedText(ar: 'فيلاجيو', en: 'Villaggio Mall'),
       category: TripCategory.malls,
+      departureAt: departure,
     ),
     customer: const PersonSummary(displayName: 'Sara'),
     updatedAt: now,

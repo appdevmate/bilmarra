@@ -6,6 +6,7 @@ import 'app.dart';
 import 'core/firebase/firebase_bootstrap.dart';
 import 'core/firebase/firebase_environment.dart';
 import 'core/firebase/firebase_providers.dart';
+import 'core/firebase/local_cleanup.dart';
 import 'core/preferences/preferences_provider.dart';
 import 'shared/utils/formatters.dart';
 
@@ -17,6 +18,7 @@ Future<void> main() async {
   final FirebaseServices firebase;
   try {
     firebase = await startFirebase(env);
+    await finishLocalCleanup(prefs, firebase.firestore.clearPersistence);
   } on FirebaseNotConfiguredException {
     // Release build without a real Firebase project: refuse to start.
     runApp(const StartupErrorApp());

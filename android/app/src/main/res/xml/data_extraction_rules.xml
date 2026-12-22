@@ -3,15 +3,18 @@
   Android 12+ backup rules (security review, Phase 4). The app keeps
   personal device data (the unfinished trip, recent searches, home area) in
   shared preferences: it never leaves the phone in a cloud backup or a
-  device-to-device transfer.
+  device-to-device transfer. The same goes for the data Firestore saves on
+  the phone (messages, addresses, shared numbers; Phase 7).
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="." />
         <exclude domain="file" path="datastore" />
+        <exclude domain="database" path="." />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="." />
         <exclude domain="file" path="datastore" />
+        <exclude domain="database" path="." />
     </device-transfer>
 </data-extraction-rules>

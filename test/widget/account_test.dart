@@ -209,13 +209,38 @@ void main() {
     },
   );
 
+  testWidgets('a session the server ended also clears the phone', (
+    WidgetTester tester,
+  ) async {
+    final ({FakeAuthRepository auth, FakeProfileRepository profiles}) fakes =
+        signedInFakes();
+    int cleared = 0;
+    await pumpBilmarraApp(
+      tester,
+      auth: fakes.auth,
+      profiles: fakes.profiles,
+      clearLocalData: () async => cleared++,
+    );
+    await passSplash(tester);
+    expect(cleared, 0);
+    fakes.auth.emit(null);
+    await tester.pumpAndSettle();
+    expect(cleared, 1);
+  });
+
   testWidgets('delete account: two confirmations, then signed out at home', (
     WidgetTester tester,
   ) async {
     final ({FakeAuthRepository auth, FakeProfileRepository profiles}) fakes =
         signedInFakes();
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    await pumpBilmarraApp(tester, auth: fakes.auth, profiles: fakes.profiles);
+    int cleared = 0;
+    await pumpBilmarraApp(
+      tester,
+      auth: fakes.auth,
+      profiles: fakes.profiles,
+      clearLocalData: () async => cleared++,
+    );
     await openProfile(tester);
     await tapText(tester, 'Traveler');
     await tapText(tester, 'Account and security');
@@ -233,6 +258,7 @@ void main() {
 
     expect(fakes.profiles.calls, contains('deleteMyAccount'));
     expect(fakes.auth.calls, contains('signOut'));
+    expect(cleared, 1);
     expect(fakes.profiles.profileOf(kTestUser.uid), isNull);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Your account was deleted.'), findsOneWidget);

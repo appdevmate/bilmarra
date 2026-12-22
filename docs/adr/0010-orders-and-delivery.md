@@ -51,14 +51,23 @@ purchase it holds. The other person sees only "closed" or "on hold".
 ### App
 `lib/features/orders/` has domain, data, application and presentation.
 `OrderOptions` mirrors the move table for the buttons; the backend decides.
-`orders` never imports `requests` screens. The step screens (handover,
-meeting, problem) show "this step is closed" with a way back when the
-status no longer fits, instead of closing by themselves: a page that
-vanishes while someone reads or types is confusing.
+`orders` never imports `requests` screens. When a change finishes a step
+(delivered, problem reported or solved), the step screen (handover,
+problem) goes back to the order with a message, for both people. For any
+other change that no longer fits, it shows "this step is closed" with a way
+back. `OrderStepScreen` listens to the live order for this, not the form:
+the order can change before the backend answers the tap.
+
+A delivery code on the phone belongs to one order version. A hold stops the
+code and gives a new version, so an old code is never shown as working.
 
 ### Sign-out clears the phone
 Firestore keeps read data on the phone. `SignOutController` stops the
-client and deletes that data, then signs out; the plugin starts a new
+client and deletes that data, then signs out. A flag on the phone (no
+personal data) stays until the deletion worked; if it failed, main() tries
+again at the next start, before anything is read. A session that the server
+ended is cleaned too. Android backups leave out the Firestore database.
+The plugin starts a new
 client at the next read (checked in the Android plugin source, version
 7.3.0; to be confirmed on a phone in the owner check). A cleaning problem
 never blocks the sign-out.

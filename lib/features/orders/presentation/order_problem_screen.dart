@@ -25,6 +25,16 @@ class OrderProblemScreen extends StatelessWidget {
     title: AppLocalizations.of(context).orderProblemTitle,
     isOpen: (Order o, OrderOptions can) =>
         o.dispute != null || can.canReportProblem,
+    doneMessage: (Order before, Order after, RequestRole role) {
+      final AppLocalizations l10n = AppLocalizations.of(context);
+      if (before.dispute == null) {
+        // Reported by the other person or the system: stay and show it.
+        return after.dispute?.openedBy == role ? l10n.orderProblemSent : null;
+      }
+      return after.dispute == null && !after.status.isFinal
+          ? l10n.orderProblemWithdrawn
+          : null;
+    },
     builder: (Order o, RequestRole role, OrderOptions can) => o.dispute == null
         ? ListView(
             padding: const EdgeInsets.all(16),
@@ -78,11 +88,11 @@ class _ProblemFormState extends ConsumerState<_ProblemForm> {
         await actions.addStatement(widget.order, reason!, _note.text);
       }
       if (!mounted) return;
-      showOrderMessage(
-        context,
-        report ? l10n.orderProblemSent : l10n.orderProblemSideAdded,
-      );
-      if (report) backToOrder(context, widget.order.id);
+      if (report) {
+        OrderStepScreen.finish(context, l10n.orderProblemSent);
+      } else {
+        showOrderMessage(context, l10n.orderProblemSideAdded);
+      }
     } on Object catch (e) {
       if (mounted) setState(() => _error = orderErrorText(l10n, e));
     } finally {
@@ -163,14 +173,21 @@ class _OpenProblem extends ConsumerStatefulWidget {
 class _OpenProblemState extends ConsumerState<_OpenProblem> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function() action, String done) async {
+  /// The loader is on "I got it", because that one was tapped.
+  bool _receipt = false;
+
+  Future<void> _run(
+    Future<void> Function() action, {
+    bool receipt = false,
+  }) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _receipt = receipt;
+    });
     try {
       await action();
-      if (!mounted) return;
-      showOrderMessage(context, done);
-      backToOrder(context, widget.order.id);
+      if (mounted) OrderStepScreen.finish(context, l10n.orderProblemWithdrawn);
     } on Object catch (e) {
       if (mounted) showOrderMessage(context, orderErrorText(l10n, e));
     } finally {
@@ -189,16 +206,14 @@ class _OpenProblemState extends ConsumerState<_OpenProblem> {
     if (!ok || !mounted) return;
     await _run(
       () => ref.read(orderActionsProvider).withdrawDispute(widget.order),
-      l10n.orderProblemWithdrawn,
     );
   }
 
   Future<void> _gotIt() async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
     if (!await confirmGotIt(context) || !mounted) return;
     await _run(
       () => ref.read(orderActionsProvider).confirmReceipt(widget.order),
-      l10n.orderProblemWithdrawn,
+      receipt: true,
     );
   }
 
@@ -236,23 +251,18 @@ class _OpenProblemState extends ConsumerState<_OpenProblem> {
           const SizedBox(height: 16),
           BusyButton(
             label: l10n.orderProblemWithdraw,
-            busy: _busy,
-            onPressed: _withdraw,
+            busy: _busy && !_receipt,
+            onPressed: _busy ? null : _withdraw,
           ),
         ],
         if (widget.can.canConfirmReceipt) ...<Widget>[
           const SizedBox(height: 16),
-          if (widget.can.canWithdraw)
-            OutlinedButton(
-              onPressed: _busy ? null : _gotIt,
-              child: Text(l10n.orderGotItAction),
-            )
-          else
-            BusyButton(
-              label: l10n.orderGotItAction,
-              busy: _busy,
-              onPressed: _gotIt,
-            ),
+          BusyButton(
+            label: l10n.orderGotItAction,
+            outlined: widget.can.canWithdraw,
+            busy: _busy && _receipt,
+            onPressed: _busy ? null : _gotIt,
+          ),
         ],
         if (widget.can.canAddStatement) ...<Widget>[
           const SizedBox(height: 24),

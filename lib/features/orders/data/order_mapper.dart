@@ -51,6 +51,7 @@ OrderDispute? _dispute(Object? v) {
   if (v is! Map) return null;
   final Object? s = v['statements'];
   return OrderDispute(
+    id: _str(v['id']) ?? '',
     openedBy: _role(v['byRole']),
     reason: DisputeReason.fromWire(v['reason']),
     fromStatus: OrderStatus.fromWire(v['fromStatus']),
@@ -82,6 +83,8 @@ Order? orderFromFirestore(String id, Map<String, dynamic> data) {
     deliveryMethod: DeliveryMethod.values.asNameMap()[data['deliveryMethod']],
     agreedFeeQar: _int(data['agreedFeeQar']),
     status: status,
+    version: _int(data['version']),
+    tripDepartureAt: _time(data['tripDepartureAt']),
     deadlineAt: _time(data['deadlineAt']),
     closeReason: _str(data['closeReason']),
     meetingPoint: _meeting(data['meetingPoint']),

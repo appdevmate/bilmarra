@@ -98,6 +98,7 @@ export const RATE_LIMITS = {
   openDispute: { max: 5, windowSeconds: 86400 },
   withdrawDispute: { max: 5, windowSeconds: 86400 },
   addDisputeStatement: { max: 10, windowSeconds: 86400 },
+  resolveDispute: { max: 200, windowSeconds: 86400 },
   // Phase 6 (D4): profile photos go through the server (re-encoded).
   setProfilePhoto: { max: 20, windowSeconds: 86400 },
 } as const;

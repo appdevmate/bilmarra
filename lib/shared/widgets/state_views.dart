@@ -178,6 +178,7 @@ class BusyButton extends StatelessWidget {
     required this.onPressed,
     this.busy = false,
     this.icon,
+    this.outlined = false,
     super.key,
   });
 
@@ -185,6 +186,9 @@ class BusyButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool busy;
   final IconData? icon;
+
+  /// The quieter look, for a second button.
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +203,9 @@ class BusyButton extends StatelessWidget {
         : Text(label);
     return SizedBox(
       width: double.infinity,
-      child: icon == null || busy
+      child: outlined
+          ? OutlinedButton(onPressed: busy ? null : onPressed, child: child)
+          : icon == null || busy
           ? FilledButton(onPressed: busy ? null : onPressed, child: child)
           : FilledButton.icon(
               onPressed: onPressed,

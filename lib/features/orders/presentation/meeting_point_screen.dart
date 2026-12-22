@@ -11,7 +11,6 @@ import '../../trips/application/trips_providers.dart';
 import '../../trips/domain/place.dart';
 import '../../trips/domain/trip_enums.dart';
 import '../application/orders_providers.dart';
-import '../data/orders_repository.dart';
 import '../domain/order.dart';
 import 'order_labels.dart';
 import 'order_widgets.dart';
@@ -69,7 +68,7 @@ class _MeetingFormState extends ConsumerState<_MeetingForm> {
     final MeetingPoint? m = widget.order.meetingPoint;
     _address = TextEditingController(text: m?.address);
     _note = TextEditingController(text: m?.note);
-    _typed = widget.canTypeAddress && (m == null || m.address != null);
+    _typed = widget.canTypeAddress && m?.address != null;
     _placeId = m?.placeId;
     _meetAt = m?.meetAt;
   }
@@ -156,8 +155,7 @@ class _MeetingFormState extends ConsumerState<_MeetingForm> {
             ),
           );
       if (!mounted) return;
-      showOrderMessage(context, l10n.orderMeetingSent);
-      backToOrder(context, widget.order.id);
+      OrderStepScreen.finish(context, l10n.orderMeetingSent);
     } on Object catch (e) {
       if (mounted) setState(() => _error = orderErrorText(l10n, e));
     } finally {
@@ -176,7 +174,8 @@ class _MeetingFormState extends ConsumerState<_MeetingForm> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: <Widget>[
-        Text(l10n.orderMeetingSafety, style: theme.textTheme.bodyLarge),
+        if (!_useAddress)
+          Text(l10n.orderMeetingSafety, style: theme.textTheme.bodyLarge),
         if (addressLater)
           Padding(
             padding: const EdgeInsetsDirectional.only(top: 8),
@@ -193,13 +192,13 @@ class _MeetingFormState extends ConsumerState<_MeetingForm> {
               children: <Widget>[
                 RadioListTile<bool>(
                   contentPadding: EdgeInsets.zero,
-                  value: true,
-                  title: Text(l10n.orderMeetingAddress),
+                  value: false,
+                  title: Text(l10n.orderMeetingPlace),
                 ),
                 RadioListTile<bool>(
                   contentPadding: EdgeInsets.zero,
-                  value: false,
-                  title: Text(l10n.orderMeetingPlace),
+                  value: true,
+                  title: Text(l10n.orderMeetingAddress),
                 ),
               ],
             ),
@@ -229,7 +228,7 @@ class _MeetingFormState extends ConsumerState<_MeetingForm> {
             leading: const Icon(Icons.schedule),
             title: Text(
               _meetAt == null
-                  ? l10n.orderMeetingWhen
+                  ? l10n.orderMeetingPickTime
                   : Formatters.dayTime(context, _meetAt!),
             ),
             onTap: _pickTime,

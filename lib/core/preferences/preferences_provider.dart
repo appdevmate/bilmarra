@@ -16,4 +16,7 @@ abstract final class PrefKeys {
   static const String localeCode = 'locale_code';
   static const String themeMode = 'theme_mode';
   static const String onboardingSeen = 'onboarding_seen';
+
+  /// Saved Firestore data must still be deleted (see clearLocalData).
+  static const String cleanupPending = 'cleanup_pending';
 }

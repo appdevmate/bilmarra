@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/clock_provider.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
@@ -41,18 +40,29 @@ class OrderPanel extends ConsumerWidget {
         closeText: closeText,
       ),
       AsyncData() => InlineError(l10n.orderNotAvailable),
-      AsyncError() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          InlineError(l10n.errorGeneric),
-          TextButton(
-            onPressed: () => ref.invalidate(orderProvider(orderId)),
-            child: Text(l10n.retry),
-          ),
-        ],
+      AsyncError() => _LoadError(
+        onRetry: () => ref.invalidate(orderProvider(orderId)),
       ),
       _ => const Padding(padding: EdgeInsets.all(24), child: LoadingView()),
     };
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        InlineError(l10n.errorGeneric),
+        TextButton(onPressed: onRetry, child: Text(l10n.retry)),
+      ],
+    );
   }
 }
 
@@ -67,11 +77,7 @@ class _Panel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Order o = order;
-    final OrderOptions options = OrderOptions(
-      o,
-      role,
-      ref.watch(clockProvider)(),
-    );
+    final OrderOptions options = watchOrderOptions(ref, o, role);
     final AsyncValue<List<OrderEvent>> events = ref.watch(
       orderEventsProvider(o.id),
     );
@@ -83,7 +89,7 @@ class _Panel extends ConsumerWidget {
         _StatusCard(
           order: o,
           role: role,
-          late: options.late,
+          options: options,
           closeText: closeText,
         ),
         if (receipt)
@@ -118,7 +124,9 @@ class _Panel extends ConsumerWidget {
                 _StepRow(step: s),
             ],
           ),
-          AsyncError() => InlineError(l10n.errorGeneric),
+          AsyncError() => _LoadError(
+            onRetry: () => ref.invalidate(orderEventsProvider(o.id)),
+          ),
           _ => const Padding(
             padding: EdgeInsets.all(12),
             child: LinearProgressIndicator(),
@@ -133,13 +141,13 @@ class _StatusCard extends StatelessWidget {
   const _StatusCard({
     required this.order,
     required this.role,
-    required this.late,
+    required this.options,
     this.closeText,
   });
 
   final Order order;
   final RequestRole role;
-  final bool late;
+  final OrderOptions options;
   final String? closeText;
 
   @override
@@ -159,9 +167,9 @@ class _StatusCard extends StatelessWidget {
       context,
       order,
       role,
-      late: late,
+      late: options.late,
     );
-    final bool turn = isOrderTurn(s, role) && !late;
+    final bool turn = isOrderTurn(s, role) && !options.late && !options.early;
     TextStyle? body([FontWeight? w]) =>
         theme.textTheme.bodyMedium?.copyWith(color: front, fontWeight: w);
     return Semantics(
@@ -299,7 +307,9 @@ class _MeetingCardState extends ConsumerState<_MeetingCard> {
                 style: theme.textTheme.bodySmall,
               ),
             ],
-            Text(l10n.orderMeetingSafety, style: theme.textTheme.bodySmall),
+            // Not at the customer's own address.
+            if (m?.address == null)
+              Text(l10n.orderMeetingSafety, style: theme.textTheme.bodySmall),
             if (widget.options.canAgreeMeeting)
               BusyButton(
                 label: l10n.orderMeetingAgree,
@@ -332,44 +342,47 @@ class _StepRow extends StatelessWidget {
     final bool upcoming = step.state == OrderStepState.upcoming;
     final bool current = step.state == OrderStepState.current;
     return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(bottom: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Icon(
-              upcoming
-                  ? Icons.radio_button_unchecked
-                  : current
-                  ? step.status.icon
-                  : step.status == OrderStatus.cancelled ||
-                        step.status == OrderStatus.expired
-                  ? step.status.icon
-                  : Icons.check_circle,
-              size: 20,
-              color: upcoming ? colors.outline : step.status.color(colors),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    step.status.label(l10n),
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: upcoming ? colors.onSurfaceVariant : null,
-                      fontWeight: current ? FontWeight.w700 : null,
-                    ),
-                  ),
-                  if (step.at != null)
-                    Text(
-                      Formatters.dayTime(context, step.at!),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                ],
+      child: Semantics(
+        value: l10n.orderStepState(step.state.name),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(
+                upcoming
+                    ? Icons.radio_button_unchecked
+                    : current
+                    ? step.status.icon
+                    : step.status == OrderStatus.cancelled ||
+                          step.status == OrderStatus.expired
+                    ? step.status.icon
+                    : Icons.check_circle,
+                size: 20,
+                color: upcoming ? colors.outline : step.status.color(colors),
               ),
-            ),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      step.status.label(l10n),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: upcoming ? colors.onSurfaceVariant : null,
+                        fontWeight: current ? FontWeight.w700 : null,
+                      ),
+                    ),
+                    if (step.at != null)
+                      Text(
+                        Formatters.dayTime(context, step.at!),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

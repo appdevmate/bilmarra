@@ -124,7 +124,10 @@ Extra effects:
 ## Repeats and races
 
 - Each callable sends the status it saw (`fromStatus`). If the order has
-  moved on, the answer is `order-changed` and the app reloads.
+  moved on, the answer is `order-changed` and the app reloads. Two
+  exceptions: `submitDeliveryCode` sends no status (a code fits only
+  ready_for_handover), and `withdrawDispute` sends the id of the problem it
+  saw, so an old screen never takes back a newer problem.
 - A repeat of a move that already happened by the same person returns the
   current status and writes nothing.
 - Cancel against purchase, code against job, two taps at once: each runs in
