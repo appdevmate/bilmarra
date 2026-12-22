@@ -645,6 +645,35 @@ void main() {
     });
   });
 
+  for (final (String locale, int count, String text) in <(String, int, String)>[
+    ('en', 0, 'No completed orders yet'),
+    ('en', 1, '1 completed order'),
+    ('en', 3, '3 completed orders'),
+    ('ar', 0, 'ما في طلبات مكتملة للحين'),
+    ('ar', 3, '3 طلبات مكتملة'),
+  ]) {
+    testWidgets('traveler profile: $count completed orders, $locale', (
+      WidgetTester tester,
+    ) async {
+      final ({FakeAuthRepository auth, FakeProfileRepository profiles}) f =
+          signedInFakes();
+      f.profiles.addPublic(
+        uid: SampleTravelers.khalid.id,
+        displayName: 'Khalid',
+        completedOrders: count,
+      );
+      await pumpBilmarraApp(
+        tester,
+        localeCode: locale,
+        auth: f.auth,
+        profiles: f.profiles,
+      );
+      await passSplash(tester);
+      await go(tester, '/travelers/${SampleTravelers.khalid.id}');
+      expect(find.text(text), findsOneWidget);
+    });
+  }
+
   testWidgets('sign-out clears recent searches', (WidgetTester tester) async {
     await pumpBilmarraApp(
       tester,

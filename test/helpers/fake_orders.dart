@@ -246,11 +246,13 @@ class FakeOrders implements OrdersRepository {
   @override
   Future<void> addStatement(
     String orderId,
+    String disputeId,
     DisputeReason reason,
     String? note,
   ) async {
     await _step('addStatement:${reason.wire}:$note');
     final OrderDispute d = _orders[orderId]!.dispute!;
+    if (d.id != disputeId) throw const OrderFailure(OrderFailureCode.changed);
     final RequestRole me = _me(_orders[orderId]!);
     put(
       copyOrder(

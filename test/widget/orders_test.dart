@@ -262,6 +262,23 @@ void main() {
       expect(orders.calls, <String>['createCode']);
     });
 
+    testWidgets('delivered while the page closes: only one page goes', (
+      tester,
+    ) async {
+      final FakeOrders orders = await open(
+        tester,
+        order: testOrder(status: OrderStatus.readyForHandover),
+      );
+      await tap(tester, find.text('Show my code'));
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      orders.put(testOrder(status: OrderStatus.delivered));
+      await tester.pumpAndSettle();
+      expect(find.text('Order'), findsOneWidget);
+      expect(find.text('I got it'), findsOneWidget);
+    });
+
     testWidgets('a hold stops the code: a new one is asked for after it', (
       tester,
     ) async {
@@ -415,6 +432,14 @@ void main() {
             'cancel',
           ),
           (
+            'got it, from the menu',
+            ready,
+            page,
+            (WidgetTester t) => menu(t, gotIt),
+            gotIt,
+            'confirmReceipt',
+          ),
+          (
             'got it',
             testOrder(status: OrderStatus.delivered),
             page,
@@ -521,13 +546,33 @@ void main() {
           // A question closes first.
           await tester.pump(const Duration(milliseconds: 400));
           expect(find.byType(CircularProgressIndicator), findsOneWidget);
-          // Every button that sends something is off now.
-          for (final Type t in <Type>[FilledButton, OutlinedButton]) {
-            for (final Element e in find.byType(t).hitTestable().evaluate()) {
-              await tester.tap(find.byWidget(e.widget), warnIfMissed: false);
-              await tester.pump();
-            }
+          // Every button that sends something is off. These only open
+          // another page or a question.
+          const Set<String> openPages = <String>{
+            'Suggest a meeting point',
+            'Change',
+            'Send the receipt photo',
+            'Cancel the order',
+          };
+          final Finder buttons = find.byWidgetPredicate(
+            (Widget w) => w is FilledButton || w is OutlinedButton,
+          );
+          expect(buttons, findsWidgets);
+          for (final Element e in buttons.evaluate()) {
+            if ((e.widget as ButtonStyleButton).onPressed == null) continue;
+            final Text label = tester.widget<Text>(
+              find.descendant(
+                of: find.byWidget(e.widget),
+                matching: find.byType(Text),
+              ),
+            );
+            expect(
+              openPages.contains(label.data) || label.data!.startsWith('Chat'),
+              isTrue,
+              reason: '"${label.data}" is still on',
+            );
           }
+          expect(find.byType(AlertDialog), findsNothing);
           expect(orders.calls, hasLength(1));
           expect(orders.calls.single, startsWith(call));
           orders.gate!.complete();
@@ -651,6 +696,37 @@ void main() {
 
   group('time', () {
     tearDown(() => kTestClockOffset = Duration.zero);
+
+    testWidgets('the phone slept: shopping is open when the app comes back', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        me: traveler,
+        order: testOrder(
+          me: traveler,
+          departure: FakeOrders.now.add(const Duration(hours: 6)),
+        ),
+      );
+      kTestClockOffset = const Duration(hours: 5, minutes: 10);
+      for (final AppLifecycleState s in <AppLifecycleState>[
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, "I'm shopping"),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    });
 
     testWidgets('shopping is off until 1 hour before the trip, then opens', (
       tester,
@@ -1194,6 +1270,7 @@ void main() {
       order: testOrder(status: OrderStatus.readyForHandover),
       location: '$page/handover',
     );
+    expect(find.text('482 913'), findsOneWidget);
     expect(clipboard, isEmpty);
     expect(
       GoRouter.of(tester.element(find.byType(Scaffold).last)).state.uri

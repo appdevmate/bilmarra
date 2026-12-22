@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/clock_provider.dart';
@@ -47,7 +48,15 @@ final momentProvider = FutureProvider.autoDispose.family<void, DateTime>((
   if (left.isNegative) return null;
   final Completer<void> done = Completer<void>();
   final Timer timer = Timer(left + const Duration(seconds: 1), done.complete);
-  ref.onDispose(timer.cancel);
+  // Timers can stand still while the phone sleeps: look again when the app
+  // comes back to the front.
+  final AppLifecycleListener lifecycle = AppLifecycleListener(
+    onResume: ref.invalidateSelf,
+  );
+  ref.onDispose(() {
+    timer.cancel();
+    lifecycle.dispose();
+  });
   return done.future;
 });
 
@@ -107,7 +116,7 @@ class OrderActions {
       _repo.withdrawDispute(o.id, o.dispute!.id);
 
   Future<void> addStatement(Order o, DisputeReason reason, String? note) =>
-      _repo.addStatement(o.id, reason, note);
+      _repo.addStatement(o.id, o.dispute!.id, reason, note);
 }
 
 final orderActionsProvider = Provider<OrderActions>(OrderActions.new);

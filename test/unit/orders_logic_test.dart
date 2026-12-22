@@ -522,9 +522,12 @@ void main() {
       expect(steps, <String>['clear, signed out: false']);
       expect(auth.calls, contains('signOut'));
       expect(prefs.containsKey(PrefKeys.cleanupPending), isFalse);
-      // The next session that ends is cleaned again.
+      // Signed out twice, then a new person signs in: cleaned at the end.
+      await c.read(signOutControllerProvider).signOut();
+      c.read(signOutControllerProvider).onSessionStarted();
+      steps.clear();
       await c.read(signOutControllerProvider).onSessionEnded();
-      expect(steps, hasLength(2));
+      expect(steps, hasLength(1));
     });
 
     test('a cleaning problem never blocks the sign-out, and the next start '

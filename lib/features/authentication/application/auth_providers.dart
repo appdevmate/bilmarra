@@ -60,6 +60,9 @@ class SignOutController {
     }
   }
 
+  /// A new session starts: its data must be cleaned when it ends.
+  void onSessionStarted() => _cleaned = false;
+
   /// Called whenever a session has ended, also when the server ended it.
   Future<void> onSessionEnded() async {
     if (_cleaned) {

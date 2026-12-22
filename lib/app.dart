@@ -38,7 +38,10 @@ class _BilmarraAppState extends ConsumerState<BilmarraApp> {
       String? now,
     ) {
       if (before != null && now == null) _clearPersonalData(before);
-      if (now != null) _checkAccount();
+      if (now != null) {
+        ref.read(signOutControllerProvider).onSessionStarted();
+        _checkAccount();
+      }
     }, fireImmediately: true);
     _lifecycle = AppLifecycleListener(onResume: _checkAccount);
   }

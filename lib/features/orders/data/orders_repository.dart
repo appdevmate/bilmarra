@@ -53,7 +53,12 @@ abstract interface class OrdersRepository {
   /// back a newer one.
   Future<void> withdrawDispute(String orderId, String disputeId);
 
-  Future<void> addStatement(String orderId, DisputeReason reason, String? note);
+  Future<void> addStatement(
+    String orderId,
+    String disputeId,
+    DisputeReason reason,
+    String? note,
+  );
 }
 
 class FirebaseOrdersRepository implements OrdersRepository {
@@ -211,10 +216,12 @@ class FirebaseOrdersRepository implements OrdersRepository {
   @override
   Future<void> addStatement(
     String orderId,
+    String disputeId,
     DisputeReason reason,
     String? note,
   ) => _call('addDisputeStatement', <String, Object?>{
     'orderId': orderId,
+    'disputeId': disputeId,
     'reason': reason.wire,
     'note': ?_clean(note),
   });

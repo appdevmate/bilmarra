@@ -7,7 +7,7 @@
  * asks the move table (order_moves.ts) and writes through order_writes.ts.
  *
  * Every callable that moves an order gets the status the app saw
- * (`fromStatus`; withdrawDispute gets the problem it saw, and
+ * (`fromStatus`; withdrawDispute and resolveDispute get the problem they saw, and
  * submitDeliveryCode needs none: the code fits only one status). A repeat of a move that already happened answers with the
  * current status and writes nothing; any other difference is
  * `order-changed`. A missing order and someone else's look the same.
@@ -73,6 +73,12 @@ function input(request: CallableRequest<unknown>, keys: readonly string[]): Reco
 function parseOrderId(data: Record<string, unknown>): string {
   if (typeof data.orderId !== "string" || !ID_PATTERN.test(data.orderId)) throw invalid("orderId");
   return data.orderId;
+}
+
+/** The problem the person saw: an old screen never touches a newer one. */
+function parseDisputeId(data: Record<string, unknown>): string {
+  if (typeof data.disputeId !== "string" || !ID_PATTERN.test(data.disputeId)) throw invalid("disputeId");
+  return data.disputeId;
 }
 
 function parseStatus(value: unknown, field: string): OrderStatus {
@@ -523,8 +529,7 @@ export async function withdrawDisputeHandler(
   const uid = requireUid(request);
   const data = input(request, ["orderId", "disputeId"]);
   const orderId = parseOrderId(data);
-  if (typeof data.disputeId !== "string" || !ID_PATTERN.test(data.disputeId)) throw invalid("disputeId");
-  const disputeId = data.disputeId;
+  const disputeId = parseDisputeId(data);
   await enforceRateLimit(uid, "withdrawDispute", now);
 
   return db().runTransaction(async (tx) => {
@@ -570,8 +575,9 @@ export async function addDisputeStatementHandler(
   now: Date = new Date(),
 ): Promise<{ added: true }> {
   const uid = requireUid(request);
-  const data = input(request, ["orderId", "reason", "note"]);
+  const data = input(request, ["orderId", "disputeId", "reason", "note"]);
   const orderId = parseOrderId(data);
+  const disputeId = parseDisputeId(data);
   const reason = parseOneOf(data.reason, DISPUTE_REASONS, "reason");
   const note = parseText(data.note, "note", ORDER_LIMITS.disputeNoteMax);
   await enforceRateLimit(uid, "addDisputeStatement", now);
@@ -580,6 +586,7 @@ export async function addDisputeStatementHandler(
     const ctx = await readAsParty(tx, uid, orderId);
     const dispute = ctx.order.dispute as DocumentData | null;
     if (!dispute) throw refused("no-problem-open");
+    if (dispute.id !== disputeId) throw orderChanged();
     if (((dispute.statements ?? {}) as Record<string, unknown>)[ctx.role] === true) {
       throw new HttpsError("already-exists", "already-answered");
     }
@@ -608,8 +615,9 @@ export async function resolveDisputeHandler(
 ): Promise<{ status: OrderStatus }> {
   const uid = requireUid(request);
   if (request.auth?.token.admin !== true) throw new HttpsError("permission-denied", "admin-only");
-  const data = input(request, ["orderId", "result"]);
+  const data = input(request, ["orderId", "disputeId", "result"]);
   const orderId = parseOrderId(data);
+  const disputeId = parseDisputeId(data);
   const result = parseOneOf(data.result, ["completed", "cancelled"] as const, "result");
   await enforceRateLimit(uid, "resolveDispute", now);
 
@@ -620,6 +628,7 @@ export async function resolveDisputeHandler(
     const status = order.status as OrderStatus;
     const dispute = order.dispute as DocumentData | null;
     if (!dispute) throw refused("no-problem-open");
+    if (dispute.id !== disputeId) throw orderChanged();
     let after = status;
     if (isFinalOrder(status)) {
       tx.set(

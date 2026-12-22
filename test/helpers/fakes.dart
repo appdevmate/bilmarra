@@ -286,6 +286,7 @@ class FakeProfileRepository implements ProfileRepository {
     double ratingAvg = 0,
     int ratingCount = 0,
     int level = 0,
+    int completedOrders = 0,
   }) {
     _public[uid] = PublicProfile(
       uid: uid,
@@ -294,6 +295,7 @@ class FakeProfileRepository implements ProfileRepository {
       verificationLevel: level,
       ratingAvg: ratingAvg,
       ratingCount: ratingCount,
+      completedOrders: completedOrders,
     );
     _notify();
   }

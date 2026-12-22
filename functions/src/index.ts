@@ -7,7 +7,6 @@
  */
 import { CallableOptions, onCall } from "firebase-functions/https";
 import { setGlobalOptions } from "firebase-functions/options";
-import * as logger from "firebase-functions/logger";
 import { onDocumentWritten } from "firebase-functions/firestore";
 import { onSchedule } from "firebase-functions/scheduler";
 
@@ -29,6 +28,7 @@ import {
   submitDeliveryCodeHandler,
   withdrawDisputeHandler,
 } from "./orders";
+import { runJobs } from "./jobs";
 import {
   blockUserHandler,
   markConversationReadHandler,
@@ -124,20 +124,7 @@ export const resolveDispute = onCall(callableOptions, (request) => resolveDisput
  */
 export const tripLifecycle = onSchedule(
   { schedule: "every 15 minutes", timeZone: "Asia/Qatar" },
-  async () => {
-    // The three jobs are separate: one that fails cannot stop the others.
-    // The run still ends as failed, so it shows in the logs.
-    const errors: unknown[] = [];
-    for (const job of [() => runTripLifecycle(), () => runRequestLifecycle(), () => runOrderLifecycle()]) {
-      try {
-        await job();
-      } catch (error) {
-        logger.error("scheduled job failed", { error: String(error) });
-        errors.push(error);
-      }
-    }
-    if (errors.length > 0) throw new Error(`${errors.length} scheduled job(s) failed`);
-  },
+  () => runJobs([() => runTripLifecycle(), () => runRequestLifecycle(), () => runOrderLifecycle()]),
 );
 
 /**

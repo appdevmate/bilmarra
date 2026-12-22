@@ -68,6 +68,12 @@ class _OrderStepScreenState extends ConsumerState<OrderStepScreen> {
   void _finish(String message) {
     if (_leaving != null || !mounted) return;
     _leaving = _shown;
+    // The user already tapped Back and the page is closing: do not close the
+    // page below it too.
+    if (ModalRoute.of(context)?.isActive == false) {
+      showOrderMessage(context, message);
+      return;
+    }
     // An open question or picker belongs to the finished step.
     Navigator.of(
       context,

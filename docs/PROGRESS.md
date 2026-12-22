@@ -1,10 +1,14 @@
 # Bilmarra progress
 
 ## Current phase
-Phase 7 (orders and delivery): PLAN written and company-reviewed on 22 Dec
-2026 (docs/plans/phase-7-plan.md v2.1, docs/order-state-machine.md). Waiting
-for the owner's OK. Nothing is built yet. Branch
-`claude/project-thread-w0ker9`.
+Phase 7 (orders and delivery): BUILT and company-reviewed on 22 Dec 2026,
+on the Firebase Emulator Suite. Owner approved plan v2.1 on 22 Dec 2026
+(BLM-D-0017): D1 time limits (confirm 12 hours, buy 12 hours after the trip
+returns, hand over 72 hours, report 24 hours after delivery); D2 cancel only
+before purchase; D3 6-digit delivery code with "I got it" as the backup; D4
+a problem, or a block after purchase, puts the order on hold. All 5 company
+reviewers APPROVE (round 2, plus a code review of the last small fixes).
+Waiting for the owner phone check. Branch `claude/project-thread-w0ker9`.
 
 Phase 6 (chat between the two people of a request): BUILT and
 company-reviewed on 21 Dec 2026, on the Firebase Emulator Suite. Owner
@@ -55,6 +59,65 @@ plan on 15 Dec 2026 (D1 email + phone + Google + Apple, D2 browse without an
 account, D3 phone needed before the first trip or request).
 Owner emulator check PASSED on 15 Dec 2026 (see below). Phase 2 is DONE.
 Phase 1: DONE (owner emulator check passed 15 Dec 2026).
+
+## Done (Phase 7)
+- Backend (functions/src/orders.ts, order_moves.ts, order_writes.ts,
+  delivery_code.ts): `advanceOrder`, `cancelOrder`, `setMeetingPoint`,
+  `agreeMeetingPoint`, `createDeliveryCode`, `submitDeliveryCode`,
+  `confirmReceipt`, `openDispute`, `withdrawDispute`,
+  `addDisputeStatement`, `resolveDispute` (admin, no screen until Phase 9),
+  and the order deadlines in the 15-minute job. Moves:
+  docs/order-state-machine.md. Design: ADR 0010.
+- Block, suspension, account deletion and trip cancel follow the "System
+  events" table. The other person never sees the cause.
+- App: order page (status, who acts next, time limit, progress, meeting
+  point), buttons with a loader where the user tapped, delivery code
+  (show / type), meeting point, report a problem / add your side / take it
+  back, order status and "Your turn" in the Orders list, completed orders
+  on the traveler profile. Arabic and English.
+- Saved data is cleared from the phone at every sign-out, tried again at
+  the next start if it failed, and left out of Android backups.
+- BLM-T-0073 done: `chatAccess` is the one helper for chat open, receipt
+  and share.
+
+## Phase 7 exit check (SPEC 29) and what was not tested
+| Exit check | Where it is tested |
+|---|---|
+| Every status move, by every role, allowed or refused | orders.test "every status x action x role"; order_moves.test compares the code with the document |
+| Only the backend changes the status | firestore.rules.test orders block |
+| Delivery code is checked by the backend, stored only as a hash | orders.test "delivery code (D3)" |
+| Time limits | orders.test "deadlines and the job (D1)" |
+| Agreed to completed, two real clients | e2e orders.e2e |
+| Screens: loader, loading, error, Arabic, 200 % text | orders_test |
+Not tested here (manual or later):
+- A real phone (owner check below), above all: clearing saved data at
+  sign-out and signing in again without a restart.
+- iOS (no Mac). Android device or emulator (no Android SDK in the cloud).
+- The real Cloud Scheduler and the real ORDER_CODE_SECRET (emulator only).
+- Push notifications: Phase 8.
+- Small open points: BLM-T-0081.
+
+## Company review, Phase 7
+| Reviewer | Round 1 | Round 2 |
+|---|---|---|
+| code-review-specialist | CHANGES REQUESTED | APPROVE, and APPROVE of the last small fixes |
+| mobile-security-specialist | CHANGES REQUESTED | APPROVE |
+| flutter-architect | CHANGES REQUESTED | APPROVE (also BLM-T-0073) |
+| mobile-product-designer | CHANGES REQUESTED | APPROVE |
+| mobile-qa-automation-engineer | CHANGES REQUESTED | APPROVE (condition: this file updated, done) |
+
+## Last check run, Phase 7 (22 Dec 2026)
+- `dart format --set-exit-if-changed`: 0 changed. `flutter analyze`: No
+  issues found.
+- `flutter test`: 538 passed.
+- `npm --prefix functions run lint` and `build`: clean.
+- Backend emulator tests: 550 passed. End-to-end: 22 passed.
+
+## Owner check, Phase 7: WAITING
+Two accounts (Traveler, Customer): new trip and request, agree the fee,
+confirm, shop, buy, meeting point, code, "I got it"; one order with a
+problem that is taken back; sign out and sign in again without closing the
+app.
 
 ## Done (Phase 6)
 - Backend (callables, 2nd gen, functions/src/chat.ts): `sendMessage`,

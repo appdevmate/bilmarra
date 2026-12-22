@@ -7,6 +7,7 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../orders/application/orders_providers.dart' show momentProvider;
 import '../../orders/domain/order.dart';
 import '../../orders/presentation/order_labels.dart';
 import '../../trips/presentation/trip_labels.dart';
@@ -131,6 +132,10 @@ class RequestCard extends ConsumerWidget {
     final OrderStatus? order = request.orderStatus;
     final DateTime now = ref.watch(clockProvider)();
     if (order != null) {
+      final DateTime? departure = request.trip.departureAt;
+      if (order == OrderStatus.travelerAccepted && departure != null) {
+        ref.watch(momentProvider(shoppingOpensAt(departure)));
+      }
       return isOrderTurn(order, role) &&
           !isTooEarlyToShop(order, request.trip.departureAt, now);
     }
