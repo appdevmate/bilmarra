@@ -672,3 +672,71 @@ describe("conversations, messages, shared numbers (the two people only, Phase 6)
     await assertFails(deleteDoc(doc(db("alice"), "blocks/alice_bob")));
   });
 });
+
+describe("orders, events, disputes, order_secrets (Phase 7)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      const parties = { customerId: "alice", travelerId: "bob", participantIds: ["alice", "bob"] };
+      await setDoc(doc(admin, "orders/o1"), { ...parties, status: "ready_for_handover", version: 5, updatedAt: new Date() });
+      await setDoc(doc(admin, "orders/o1/events/1"), { version: 1, to: "quote_accepted" });
+      await setDoc(doc(admin, "order_secrets/o1"), { codeHash: "abc" });
+      await setDoc(doc(admin, "disputes/o1_6"), { ...parties, orderId: "o1", openedBy: "alice", note: "Late" });
+      await setDoc(doc(admin, "disputes/o1_7"), { ...parties, orderId: "o1", openedBy: null, note: null });
+      await setDoc(doc(admin, "disputes/o1_6/private/evidence"), { messages: [] });
+      await setDoc(doc(admin, "disputes/o1_6/private/statement_traveler"), { uid: "bob", note: "Not true" });
+    });
+  });
+
+  it("the two people read the order and its events; a stranger and a guest do not", async () => {
+    for (const uid of ["alice", "bob"]) {
+      await assertSucceeds(getDoc(doc(db(uid), "orders/o1")));
+      await assertSucceeds(getDoc(doc(db(uid), "orders/o1/events/1")));
+      await assertSucceeds(getDocs(query(collection(db(uid), "orders/o1/events"), orderBy("version"), limit(50))));
+    }
+    for (const reader of [db("carol"), db()]) {
+      await assertFails(getDoc(doc(reader, "orders/o1")));
+      await assertFails(getDoc(doc(reader, "orders/o1/events/1")));
+      await assertFails(getDocs(query(collection(reader, "orders/o1/events"), limit(50))));
+    }
+  });
+
+  it("lists need the own-id filter and a limit", async () => {
+    await assertSucceeds(getDocs(query(collection(db("alice"), "orders"), where("customerId", "==", "alice"), limit(20))));
+    await assertFails(getDocs(query(collection(db("alice"), "orders"), where("customerId", "==", "alice"), limit(21))));
+    await assertFails(getDocs(query(collection(db("alice"), "orders"), limit(20))));
+    await assertFails(getDocs(query(collection(db("carol"), "orders"), where("customerId", "==", "alice"), limit(20))));
+    await assertFails(getDocs(query(collection(db("alice"), "orders/o1/events"), limit(51))));
+  });
+
+  it("nobody can write an order, an event, a dispute or a secret from the app", async () => {
+    for (const uid of ["alice", "bob", "carol"]) {
+      await assertFails(updateDoc(doc(db(uid), "orders/o1"), { status: "completed" }));
+      await assertFails(setDoc(doc(db(uid), "orders/o2"), { customerId: uid, travelerId: "bob", status: "completed" }));
+      await assertFails(deleteDoc(doc(db(uid), "orders/o1")));
+      await assertFails(setDoc(doc(db(uid), "orders/o1/events/2"), { version: 2, to: "completed" }));
+      await assertFails(updateDoc(doc(db(uid), "disputes/o1_6"), { status: "resolved" }));
+      await assertFails(setDoc(doc(db(uid), "disputes/o1_9"), { openedBy: uid }));
+      await assertFails(setDoc(doc(db(uid), "order_secrets/o1"), { codeHash: "x" }));
+    }
+  });
+
+  it("the hash of the delivery code cannot be read by anyone", async () => {
+    for (const reader of [db("alice"), db("bob"), db("carol"), db()]) {
+      await assertFails(getDoc(doc(reader, "order_secrets/o1")));
+      await assertFails(getDocs(query(collection(reader, "order_secrets"), limit(1))));
+    }
+  });
+
+  it("a problem note is read only by the person who opened it; evidence and statements by nobody", async () => {
+    await assertSucceeds(getDoc(doc(db("alice"), "disputes/o1_6")));
+    await assertFails(getDoc(doc(db("bob"), "disputes/o1_6")));
+    await assertFails(getDoc(doc(db("carol"), "disputes/o1_6")));
+    // A hold made by the system has no opener.
+    for (const reader of [db("alice"), db("bob"), db()]) {
+      await assertFails(getDoc(doc(reader, "disputes/o1_7")));
+      await assertFails(getDoc(doc(reader, "disputes/o1_6/private/evidence")));
+      await assertFails(getDoc(doc(reader, "disputes/o1_6/private/statement_traveler")));
+    }
+  });
+});

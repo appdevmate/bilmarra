@@ -78,4 +78,8 @@
 | BLM-T-0073 | Phase 7: move chat open / receipt / share checks behind one helper that reads the order | firebase-backend-engineer | flutter-architect | Backlog (Phase 7) |
 | BLM-T-0074 | Phone-check fix: "Fee agreed" card said chat is coming soon | flutter-ui-developer | mobile-product-designer (APPROVE) | Approved |
 | BLM-T-0075 | Phone-check fix: progress bar while share / stop sharing / block runs | flutter-ui-developer | code-review-specialist (APPROVE) | Approved |
-| BLM-T-0076 | Phase 7 plan (orders and delivery), docs/plans/phase-7-plan.md and docs/order-state-machine.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 3 rounds, v2.1), then Owner | Review (waiting for the owner's OK) |
+| BLM-T-0076 | Phase 7 plan (orders and delivery), docs/plans/phase-7-plan.md and docs/order-state-machine.md | product-manager, business-analyst | flutter-architect, mobile-security-specialist (APPROVE after 3 rounds, v2.1), then Owner | Approved by owner (22 Dec 2026, BLM-D-0017) |
+| BLM-T-0077 | Phase 7 backend: order moves, callables, job, delivery code, problems, rules (with BLM-T-0073) | firebase-backend-engineer | mobile-security-specialist, code-review-specialist, flutter-architect | In Progress |
+| BLM-T-0078 | Phase 7 app: order page, handover, meeting point, problem screens, Orders list status | senior-flutter-developer, flutter-ui-developer | code-review-specialist, mobile-product-designer, flutter-architect | Assigned |
+| BLM-T-0079 | Phase 7 tests: table-generated moves, rules, e2e, unit, widget (en, ar, 2x) | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Assigned |
+| BLM-T-0080 | Phase 7 owner phone check with two accounts | Owner | - | Backlog |

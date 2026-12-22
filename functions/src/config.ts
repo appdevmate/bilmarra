@@ -87,6 +87,17 @@ export const RATE_LIMITS = {
   stopSharingPhone: { max: 20, windowSeconds: 86400 },
   blockUser: { max: 10, windowSeconds: 86400 },
   unblockUser: { max: 20, windowSeconds: 86400 },
+  // Phase 7 (plan v2.1, owner approved 22 Dec 2026): orders.
+  advanceOrder: { max: 100, windowSeconds: 86400 },
+  cancelOrder: { max: 10, windowSeconds: 86400 },
+  setMeetingPoint: { max: 30, windowSeconds: 86400 },
+  agreeMeetingPoint: { max: 30, windowSeconds: 86400 },
+  createDeliveryCode: { max: 20, windowSeconds: 86400 },
+  submitDeliveryCode: { max: 40, windowSeconds: 86400 },
+  confirmReceipt: { max: 20, windowSeconds: 86400 },
+  openDispute: { max: 5, windowSeconds: 86400 },
+  withdrawDispute: { max: 5, windowSeconds: 86400 },
+  addDisputeStatement: { max: 10, windowSeconds: 86400 },
   // Phase 6 (D4): profile photos go through the server (re-encoded).
   setProfilePhoto: { max: 20, windowSeconds: 86400 },
 } as const;
@@ -298,6 +309,35 @@ export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
 /** clientMessageId: a UUID v4 made by the app (one send per id). */
 export const CLIENT_MESSAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/**
+ * Order limits (Phase 7, BLM-D-0017). Times are in order_moves.ts. Keep in
+ * sync with OrderRules in lib/features/orders/domain/order.dart.
+ */
+export const ORDER_LIMITS = {
+  codeTries: 5,
+  codesPerOrder: 10,
+  wrongTriesPerOrder: 20,
+  disputesPerPerson: 2,
+  disputeNoteMax: 500,
+  addressMin: 5,
+  addressMax: 200,
+  meetingNoteMax: 120,
+  meetAtMaxDays: 40,
+} as const;
+
+/** Why a person cancels an order (before the item is bought). */
+export const ORDER_CANCEL_REASONS = ["changed_plans", "item_not_found", "price_changed", "no_reply", "other"] as const;
+
+/** Why a person reports a problem with an order. */
+export const DISPUTE_REASONS = [
+  "not_received",
+  "wrong_item",
+  "damaged",
+  "no_show",
+  "payment",
+  "other",
+] as const;
 
 /** Images: decoded and re-encoded on the server (D4, BLM-R-0008, R-0020). */
 export const IMAGE_LIMITS = {

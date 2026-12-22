@@ -7,12 +7,28 @@
  */
 import { CallableOptions, onCall } from "firebase-functions/https";
 import { setGlobalOptions } from "firebase-functions/options";
+import * as logger from "firebase-functions/logger";
 import { onDocumentWritten } from "firebase-functions/firestore";
 import { onSchedule } from "firebase-functions/scheduler";
 
 import { deleteMyAccountHandler } from "./account";
 import { REGION, isEmulator } from "./config";
 import { reportContentHandler, setFavoriteHandler } from "./discovery";
+import { ORDER_CODE_SECRET } from "./delivery_code";
+import {
+  addDisputeStatementHandler,
+  advanceOrderHandler,
+  agreeMeetingPointHandler,
+  cancelOrderHandler,
+  confirmReceiptHandler,
+  createDeliveryCodeHandler,
+  openDisputeHandler,
+  resolveDisputeHandler,
+  runOrderLifecycle,
+  setMeetingPointHandler,
+  submitDeliveryCodeHandler,
+  withdrawDisputeHandler,
+} from "./orders";
 import {
   blockUserHandler,
   markConversationReadHandler,
@@ -49,6 +65,15 @@ const callableOptions: CallableOptions = {
   enforceAppCheck: !isEmulator(),
 };
 
+/**
+ * Callables that make or check a delivery code need its secret. The
+ * emulator uses a labelled test value (delivery_code.ts).
+ */
+const codeOptions: CallableOptions = {
+  ...callableOptions,
+  secrets: isEmulator() ? [] : [ORDER_CODE_SECRET],
+};
+
 export const createProfile = onCall(callableOptions, createProfileHandler);
 export const refreshVerification = onCall(callableOptions, refreshVerificationHandler);
 export const deleteMyAccount = onCall(callableOptions, (request) => deleteMyAccountHandler(request));
@@ -71,13 +96,26 @@ export const markRequestSeen = onCall(callableOptions, (request) => markRequestS
 
 // Phase 6: chat (docs/adr/0009). Same callable options (App Check outside
 // the emulator).
-export const sendMessage = onCall(callableOptions, (request) => sendMessageHandler(request));
+export const sendMessage = onCall(codeOptions, (request) => sendMessageHandler(request));
 export const markConversationRead = onCall(callableOptions, (request) => markConversationReadHandler(request));
 export const sharePhone = onCall(callableOptions, (request) => sharePhoneHandler(request));
 export const stopSharingPhone = onCall(callableOptions, (request) => stopSharingPhoneHandler(request));
 export const blockUser = onCall(callableOptions, (request) => blockUserHandler(request));
 export const unblockUser = onCall(callableOptions, (request) => unblockUserHandler(request));
 export const setProfilePhoto = onCall(callableOptions, (request) => setProfilePhotoHandler(request));
+
+// Phase 7: orders and delivery (docs/adr/0010, docs/order-state-machine.md).
+export const advanceOrder = onCall(callableOptions, (request) => advanceOrderHandler(request));
+export const cancelOrder = onCall(callableOptions, (request) => cancelOrderHandler(request));
+export const setMeetingPoint = onCall(codeOptions, (request) => setMeetingPointHandler(request));
+export const agreeMeetingPoint = onCall(callableOptions, (request) => agreeMeetingPointHandler(request));
+export const createDeliveryCode = onCall(codeOptions, (request) => createDeliveryCodeHandler(request));
+export const submitDeliveryCode = onCall(codeOptions, (request) => submitDeliveryCodeHandler(request));
+export const confirmReceipt = onCall(callableOptions, (request) => confirmReceiptHandler(request));
+export const openDispute = onCall(callableOptions, (request) => openDisputeHandler(request));
+export const withdrawDispute = onCall(callableOptions, (request) => withdrawDisputeHandler(request));
+export const addDisputeStatement = onCall(callableOptions, (request) => addDisputeStatementHandler(request));
+export const resolveDispute = onCall(callableOptions, (request) => resolveDisputeHandler(request));
 
 /**
  * Scheduled trip job. On a real project this uses Cloud Scheduler (needs
@@ -87,8 +125,18 @@ export const setProfilePhoto = onCall(callableOptions, (request) => setProfilePh
 export const tripLifecycle = onSchedule(
   { schedule: "every 15 minutes", timeZone: "Asia/Qatar" },
   async () => {
-    await runTripLifecycle();
-    await runRequestLifecycle();
+    // The three jobs are separate: one that fails cannot stop the others.
+    // The run still ends as failed, so it shows in the logs.
+    const errors: unknown[] = [];
+    for (const job of [() => runTripLifecycle(), () => runRequestLifecycle(), () => runOrderLifecycle()]) {
+      try {
+        await job();
+      } catch (error) {
+        logger.error("scheduled job failed", { error: String(error) });
+        errors.push(error);
+      }
+    }
+    if (errors.length > 0) throw new Error(`${errors.length} scheduled job(s) failed`);
   },
 );
 

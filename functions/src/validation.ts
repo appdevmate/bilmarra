@@ -15,6 +15,12 @@ const CONTACT_DIGITS = /[0-9٠-٩۰-۹]{8,}/;
 const DIGIT_SEPARATORS = /[\s.-]/g;
 const CONTACT_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
+/** Arabic-Indic and Persian digits as 0-9. */
+export const toWesternDigits = (text: string): string =>
+  text
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+
 /** Same soft check as firestore.rules hasContactInfo(). */
 export function hasContactInfo(text: string): boolean {
   return (

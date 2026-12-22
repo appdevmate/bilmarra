@@ -29,6 +29,7 @@ import {
   syncTripRequests,
   syncUserRequests,
 } from "../src/requests";
+import { cancelOrderHandler } from "../src/orders";
 import { cancelTripHandler, publishTripHandler, updateTripHandler } from "../src/trips";
 import { hasExif, jpegWithGps, realJpeg } from "./helpers/images";
 
@@ -132,6 +133,12 @@ async function counter(uid: string, requestId: string, feeQar: number, now = NOW
   const { openOfferId } = await req(requestId);
   const { offerId } = await makeOfferHandler(call(uid, { requestId, feeQar, replacesOfferId: openOfferId }), now);
   return offerId;
+}
+
+/** Cancels the order of an agreed request (Phase 7: cancelOrder). */
+async function cancelAgreed(uid: string, requestId: string): Promise<void> {
+  const from = String((await db().doc(`orders/${requestId}`).get()).get("status"));
+  await cancelOrderHandler(call(uid, { orderId: requestId, fromStatus: from, reason: "other" }), NOW);
 }
 
 async function accept(uid: string, requestId: string, now = NOW): Promise<unknown> {
@@ -700,7 +707,8 @@ describe("decline, cancel, seen", () => {
     const id = await ask("cust", tripId);
     await accept("trav", id);
     expect(await accepted(tripId)).toBe(1);
-    await cancelRequestHandler(call(who, { requestId: id }), NOW);
+    await expectCode(cancelRequestHandler(call(who, { requestId: id }), NOW), "failed-precondition", "use-order");
+    await cancelAgreed(who, id);
     expect(await req(id)).toMatchObject({
       status: "cancelled",
       closeReason: who === "cust" ? "by_customer" : "by_traveler",
@@ -742,7 +750,7 @@ describe("decline, cancel, seen", () => {
     const a = await ask("cust", tripId);
     await counter("trav", a, 15);
     await accept("cust", a);
-    await cancelRequestHandler(call("trav", { requestId: a }), NOW);
+    await cancelAgreed("trav", a);
     const b = await ask("cust2", tripId);
     await declineRequestHandler(call("trav", { requestId: b }), NOW);
     const c = await ask("cust3", tripId);
@@ -757,7 +765,6 @@ describe("decline, cancel, seen", () => {
         `${a}:null>submitted:customer`,
         `${a}:submitted>negotiating:traveler`,
         `${a}:negotiating>quote_accepted:customer`,
-        `${a}:quote_accepted>cancelled:traveler`,
         `${b}:null>submitted:customer`,
         `${b}:submitted>rejected:traveler`,
         `${c}:null>submitted:customer`,
@@ -812,7 +819,7 @@ describe("capacity (SPEC 22-E)", () => {
     expect(await req(b)).toMatchObject({ status: "rejected", closeReason: "trip_full", openOfferId: null });
     expect((await offers(b))[0].status).toBe("closed");
     // trip_full is a system close: it does not block a new request later.
-    await cancelRequestHandler(call("cust", { requestId: a }), NOW);
+    await cancelAgreed("cust", a);
     await expect(ask("cust2", tripId)).resolves.toBeTypeOf("string");
   });
 
@@ -927,7 +934,7 @@ describe("trip -> requests", () => {
     expect(await req(agreed)).toMatchObject({ status: "cancelled", closeReason: "trip_cancelled", agreedFeeQar: 10 });
   });
 
-  it("an expired or completed trip expires open requests but keeps agreed ones for Phase 7", async () => {
+  it("an expired or completed trip expires open requests but keeps agreed ones (their orders carry on)", async () => {
     const tripId = await publish();
     const open = await ask("cust", tripId);
     const agreed = await ask("cust2", tripId);

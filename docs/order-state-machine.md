@@ -1,8 +1,7 @@
 # Order state machine
 
-- Status: PROPOSAL v2.1 (22 Dec 2026). Not approved, not built. SPEC 13 asks
-  for this table before any order code; the owner approves it with the
-  Phase 7 plan (docs/plans/phase-7-plan.md).
+- Status: v2.1, approved by the owner on 22 Dec 2026 with the Phase 7 plan
+  (docs/plans/phase-7-plan.md, BLM-D-0017).
 - The transition tests read the move table below from this file and compare
   it with the table in code (`functions/src/order_moves.ts`), so the
   document and the code cannot drift apart.

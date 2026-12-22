@@ -40,6 +40,7 @@ import {
 } from "./config";
 import { adminAuth, db } from "./firebase";
 import { buildPublicTrip, toDate } from "./public_trip";
+import { AFTER_PURCHASE } from "./order_moves";
 import { enforceRateLimit } from "./rate_limit";
 import { hasContactOrLink } from "./validation";
 
@@ -407,6 +408,15 @@ export async function cancelTripHandler(
     if (!(OPEN_TRIP_STATUSES as readonly string[]).includes(trip.status)) {
       throw new HttpsError("failed-precondition", "not-cancellable");
     }
+    // Phase 7 (D2): someone may have spent money on these orders.
+    const bought = await tx.get(
+      db()
+        .collection("orders")
+        .where("tripId", "==", tripId)
+        .where("status", "in", [...AFTER_PURCHASE, "disputed"])
+        .limit(1),
+    );
+    if (!bought.empty) throw new HttpsError("failed-precondition", "has-purchased-orders");
     tx.update(trip.ref, { status: "cancelled", updatedAt: FieldValue.serverTimestamp() });
     audit(tx, tripId, trip.status, "cancelled", "owner");
   });

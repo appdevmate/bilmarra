@@ -1,7 +1,8 @@
 # Phase 7 plan: orders and delivery
 
 - Status: v2.1, after the company plan review (section 10, both
-  APPROVE). Waiting for the owner's OK.
+  APPROVE). Approved by the owner on 22 Dec 2026
+  (BLM-D-0017).
   Nothing is built yet.
 - Date: 22 Dec 2026
 - Board: BLM-T-0076 (plan). Carry-over: BLM-T-0073 (one helper for the chat

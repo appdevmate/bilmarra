@@ -33,6 +33,9 @@ import {
   sharedPhoneRef,
 } from "./conversations";
 import { adminAuth, db } from "./firebase";
+import { isFinalOrder } from "./order_moves";
+import { orderRef } from "./order_writes";
+import { refuseCodeInCustomerText } from "./orders";
 import { clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { enforceRateLimit } from "./rate_limit";
 import { isLive, parseRequestId, requireActive, roleOf, systemCancel } from "./requests";
@@ -77,6 +80,34 @@ interface ChatContext {
   role: "customer" | "traveler";
   /** Either person blocked the other. */
   blocked: boolean;
+  /** The order of an agreed request (Phase 7). */
+  order: DocumentData | undefined;
+}
+
+export interface ChatAccess {
+  /** Messages can be sent. */
+  open: boolean;
+  /** The traveler can send a receipt photo. */
+  receipt: boolean;
+  /** A person can share their own number. */
+  sharePhone: boolean;
+}
+
+/**
+ * The one place that says what a chat allows now (BLM-T-0073). A closed
+ * chat stays closed, whatever the order says later (unblock, withdrawn
+ * problem). Receipts and numbers need an order that has not ended.
+ */
+export function chatAccess(
+  role: "customer" | "traveler",
+  request: DocumentData,
+  order: DocumentData | undefined,
+  conversation: DocumentData,
+  blocked: boolean,
+): ChatAccess {
+  const open = conversation.state === "open" && !blocked;
+  const running = request.status === "quote_accepted" && order !== undefined && !isFinalOrder(order.status);
+  return { open, receipt: open && running && role === "traveler", sharePhone: open && running };
 }
 
 /**
@@ -108,8 +139,21 @@ async function readChat(
     if (!isLive(request.status)) conversation.state = "read_only";
   }
   const otherId = String(role === "customer" ? request.travelerId : request.customerId);
-  const [iBlocked, blockedMe] = await Promise.all([tx.get(blockRef(uid, otherId)), tx.get(blockRef(otherId, uid))]);
-  return { requestId, request, conversation, missing, otherId, role, blocked: iBlocked.exists || blockedMe.exists };
+  const [iBlocked, blockedMe, orderSnap] = await Promise.all([
+    tx.get(blockRef(uid, otherId)),
+    tx.get(blockRef(otherId, uid)),
+    request.status === "quote_accepted" ? tx.get(orderRef(requestId)) : Promise.resolve(null),
+  ]);
+  return {
+    requestId,
+    request,
+    conversation,
+    missing,
+    otherId,
+    role,
+    blocked: iBlocked.exists || blockedMe.exists,
+    order: orderSnap?.data(),
+  };
 }
 
 /** Writes the conversation of a pre-Phase 6 request (after all reads). */
@@ -224,9 +268,15 @@ export async function sendMessageHandler(
         stored = false;
         return;
       }
-      if (ctx.conversation.state !== "open" || ctx.blocked) throw chatClosed();
-      if (input.kind === "receipt" && (ctx.role !== "traveler" || ctx.request.status !== "quote_accepted")) {
+      const access = chatAccess(ctx.role, ctx.request, ctx.order, ctx.conversation, ctx.blocked);
+      if (!access.open) throw chatClosed();
+      if (input.kind === "receipt" && !access.receipt) {
         throw new HttpsError("failed-precondition", "receipt-not-allowed");
+      }
+      // Only the customer's text: a refusal would tell the traveler that a
+      // guessed delivery code was right.
+      if (ctx.role === "customer") {
+        await refuseCodeInCustomerText(tx, input.requestId, ctx.order, input.text, now);
       }
       ensureConversation(tx, ctx);
       tx.create(messageRef, {
@@ -325,8 +375,9 @@ export async function sharePhoneHandler(
   try {
     await db().runTransaction(async (tx) => {
       const ctx = await readChat(tx, uid, requestId, { needActiveProfile: true });
-      if (ctx.conversation.state !== "open" || ctx.blocked) throw chatClosed();
-      if (ctx.request.status !== "quote_accepted") throw new HttpsError("failed-precondition", "not-agreed");
+      const access = chatAccess(ctx.role, ctx.request, ctx.order, ctx.conversation, ctx.blocked);
+      if (!access.open) throw chatClosed();
+      if (!access.sharePhone) throw new HttpsError("failed-precondition", "not-agreed");
       if (phone === null || phone.length === 0) {
         throw new HttpsError("failed-precondition", "phone-required");
       }
@@ -396,8 +447,9 @@ export async function stopSharingPhoneHandler(
  * blockUser (D3). Input is a request id only: the other person comes from
  * the request, so nobody can block (or probe) a raw user id. The block
  * document is written first and every chat between the two becomes
- * read-only; then each open or agreed request between them is cancelled
- * with the neutral reason `closed` (the trip gets its place back). The real
+ * read-only; then each open request between them is cancelled with the
+ * neutral reason `closed`, and each order follows the "System events" table
+ * (cancelled before purchase, on hold after it: BLM-D-0017 D4). The real
  * reason and the actor are kept in audit_log for admins only.
  */
 export async function blockUserHandler(
@@ -448,7 +500,7 @@ export async function blockUserHandler(
         const data = fresh.data();
         if (!data) return;
         if (isLive(data.status)) {
-          await systemCancel(tx, doc.ref, data, "closed", {}, { actorUid: uid, auditReason: "blocked" });
+          await systemCancel(tx, doc.ref, data, "block", { actorUid: uid, now });
         } else {
           closeChat(tx, doc.id, data);
         }
@@ -496,38 +548,6 @@ function chatAudit(tx: Transaction, action: string, requestId: string, actorUid:
     actorUid,
     at: FieldValue.serverTimestamp(),
   });
-}
-
-// ------------------------------------------------------- report evidence
-
-export interface EvidenceMessage {
-  id: string;
-  senderId: string;
-  kind: string;
-  text: string | null;
-  photoPath: string | null;
-  createdAt: unknown;
-}
-
-/**
- * The last messages of a conversation, copied into a report so the
- * reported person cannot change what was reported. Phone messages carry
- * no number (it is never in a message).
- */
-export async function conversationEvidence(requestId: string): Promise<EvidenceMessage[]> {
-  const snap = await conversationRef(requestId)
-    .collection("messages")
-    .orderBy("createdAt", "desc")
-    .limit(CHAT_LIMITS.reportEvidenceMax)
-    .get();
-  return snap.docs.map((d) => ({
-    id: d.id,
-    senderId: String(d.get("senderId") ?? ""),
-    kind: String(d.get("kind") ?? ""),
-    text: d.get("kind") === "phone" ? null : ((d.get("text") as string | null | undefined) ?? null),
-    photoPath: (d.get("photoPath") as string | null | undefined) ?? null,
-    createdAt: (d.get("createdAt") as unknown) ?? null,
-  }));
 }
 
 // ------------------------------------------------------- account deletion

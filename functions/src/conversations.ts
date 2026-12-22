@@ -16,6 +16,7 @@
  */
 import { DocumentData, FieldValue, Transaction } from "firebase-admin/firestore";
 
+import { CHAT_LIMITS } from "./config";
 import { db } from "./firebase";
 
 export const CHAT_CLOSED_REASON = "closed";
@@ -82,4 +83,36 @@ export function closeChat(tx: Transaction, requestId: string, data: DocumentData
   );
   tx.delete(sharedPhoneRef(requestId, customerId));
   tx.delete(sharedPhoneRef(requestId, travelerId));
+}
+
+// ------------------------------------------------------- report evidence
+
+export interface EvidenceMessage {
+  id: string;
+  senderId: string;
+  kind: string;
+  text: string | null;
+  photoPath: string | null;
+  createdAt: unknown;
+}
+
+/**
+ * The last messages of a conversation, copied into a report so the
+ * reported person cannot change what was reported. Phone messages carry
+ * no number (it is never in a message).
+ */
+export async function conversationEvidence(requestId: string): Promise<EvidenceMessage[]> {
+  const snap = await conversationRef(requestId)
+    .collection("messages")
+    .orderBy("createdAt", "desc")
+    .limit(CHAT_LIMITS.reportEvidenceMax)
+    .get();
+  return snap.docs.map((d) => ({
+    id: d.id,
+    senderId: String(d.get("senderId") ?? ""),
+    kind: String(d.get("kind") ?? ""),
+    text: d.get("kind") === "phone" ? null : ((d.get("text") as string | null | undefined) ?? null),
+    photoPath: (d.get("photoPath") as string | null | undefined) ?? null,
+    createdAt: (d.get("createdAt") as unknown) ?? null,
+  }));
 }

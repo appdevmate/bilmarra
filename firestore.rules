@@ -4,8 +4,10 @@ rules_version = '2';
 // saved_locations, app_settings; Phase 3: trips, places, favorites;
 // Phase 4: trips_public, owner read of own trips; Phase 5: trip_requests
 // and their offers, read by the two parties only; Phase 6: conversations,
-// messages, shared_phones, chat_state, blocks).
-// Everything not listed is denied (reports, favorite_counts, rate_limits).
+// messages, shared_phones, chat_state, blocks; Phase 7: orders, their
+// events, disputes).
+// Everything not listed is denied (reports, favorite_counts, rate_limits,
+// order_secrets, admin_audit_logs).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.
 service cloud.firestore {
@@ -198,6 +200,37 @@ service cloud.firestore {
         allow list: if request.query.limit <= 2 && inChat(parentChat());
         allow write: if false;
       }
+    }
+
+    // ---------- orders: the two people only (Phase 7) ----------
+    // One per agreed request (id = request id). Written only by Cloud
+    // Functions through the order state machine. order_secrets (the hash
+    // of the delivery code) is not listed here: no app can read it.
+    match /orders/{orderId} {
+      function inOrder(data) {
+        return signedIn()
+          && (data.customerId == request.auth.uid || data.travelerId == request.auth.uid);
+      }
+      allow get: if inOrder(resource.data);
+      allow list: if request.query.limit <= 20 && inOrder(resource.data);
+      allow write: if false;
+
+      match /events/{version} {
+        function parentOrder() {
+          return get(/databases/$(database)/documents/orders/$(orderId)).data;
+        }
+        allow get: if inOrder(parentOrder());
+        allow list: if request.query.limit <= 50 && inOrder(parentOrder());
+        allow write: if false;
+      }
+    }
+
+    // ---------- disputes: the person who opened it (Phase 7) ----------
+    // The other person sees only the reason, on the order. The evidence and
+    // the other person's side (disputes/{id}/private) are server only.
+    match /disputes/{disputeId} {
+      allow get: if signedIn() && resource.data.openedBy == request.auth.uid;
+      allow list, write: if false;
     }
 
     // ---------- chat_state: the owner's unread counts (Phase 6) ----------

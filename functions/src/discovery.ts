@@ -18,7 +18,7 @@ import {
   ReportReason,
   VISIBLE_TRIP_STATUSES,
 } from "./config";
-import { conversationEvidence } from "./chat";
+import { conversationEvidence } from "./conversations";
 import { db } from "./firebase";
 import { enforceRateLimit } from "./rate_limit";
 

@@ -15,8 +15,10 @@
  *   submitted | reviewing | negotiating    -> rejected        traveler (declineRequest) or system (trip_full)
  *   submitted | reviewing | negotiating    -> cancelled       customer (cancelRequest) or system
  *   submitted | reviewing | negotiating    -> expired         system (offer expired, trip ended)
- *   quote_accepted                         -> cancelled       either party, or system (trip cancelled, suspension, deletion)
- *   quote_accepted                                            stays when the trip expires or completes (Phase 7 makes the order)
+ *   quote_accepted                         -> cancelled       only together with its order (order_writes.ts)
+ *   quote_accepted                                            the order (same id) carries on from here (Phase 7,
+ *                                                             docs/order-state-machine.md); it stays quote_accepted
+ *                                                             after the order completed, so always look at orderStatus
  *   rejected | cancelled | expired                            final
  *
  * Making an offer counts as approving it (owner decision D2): the fee is
@@ -50,6 +52,8 @@ import {
 } from "./config";
 import { blockRef, closeChat, conversationRef, newConversation } from "./conversations";
 import { adminAuth, bucket, db } from "./firebase";
+import { SystemEvent, isFinalOrder } from "./order_moves";
+import { applySystemEvent, createOrder, orderRef } from "./order_writes";
 import { UPLOAD_PREFIXES, clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { isVisibleStatus, toDate } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
@@ -697,8 +701,19 @@ export async function acceptOfferHandler(
       : [];
 
     tx.update(offerRef, { status: "accepted", closedAt: FieldValue.serverTimestamp() });
+    // Phase 7: the order starts in the same transaction (M1, M2).
+    const orderStatus = createOrder(tx, {
+      orderId: requestId,
+      request: ctx.data,
+      agreedFeeQar: Number(offer.feeQar),
+      tripReturnAt: toDate(trip.expectedReturnAt) ?? now,
+      acceptedBy: ctx.role,
+      actorUid: uid,
+      now,
+    });
     tx.update(ctx.ref, {
       status: "quote_accepted",
+      orderStatus,
       agreedFeeQar: Number(offer.feeQar),
       acceptedOfferId: offerId,
       openOfferId: null,
@@ -758,8 +773,8 @@ export async function declineRequestHandler(
 }
 
 /**
- * cancelRequest: the customer withdraws an open request; either party
- * cancels an agreed one (the trip gets its place back).
+ * cancelRequest: the customer withdraws an open request. An agreed request
+ * is an order: cancelOrder (Phase 7) checks the order's stage.
  */
 export async function cancelRequestHandler(
   request: CallableRequest<unknown>,
@@ -781,14 +796,7 @@ export async function cancelRequestHandler(
       closeOpenOffer(tx, ctx.ref, ctx.data, "closed");
       tx.update(ctx.ref, closedFields("cancelled", "by_customer"));
     } else if (ctx.status === "quote_accepted") {
-      const trip = await tx.get(ctx.tripRef);
-      tx.update(ctx.ref, closedFields("cancelled", `by_${ctx.role}`));
-      if (trip.exists) {
-        tx.update(ctx.tripRef, {
-          acceptedRequests: Math.max(0, Number(trip.get("acceptedRequests") ?? 0) - 1),
-          updatedAt: FieldValue.serverTimestamp(),
-        });
-      }
+      throw new HttpsError("failed-precondition", "use-order");
     } else {
       throw new HttpsError("failed-precondition", "not-cancellable");
     }
@@ -905,9 +913,10 @@ export async function runRequestLifecycle(now: Date = new Date(), pageSize = 200
 /**
  * Called by onTripWritten. When a trip leaves published/active (or is
  * removed), its open requests close: cancelled when the trip was cancelled
- * or removed, expired otherwise. Agreed requests are cancelled only when
- * the trip was cancelled or removed; after expiry or completion they stay
- * for Phase 7. A trip that is full closes its other open requests.
+ * or removed, expired otherwise. The orders of agreed requests follow the
+ * "System events" table when the trip was cancelled or removed; expiry and
+ * completion of the trip do not touch them. A trip that is full closes its
+ * other open requests.
  */
 export async function syncTripRequests(tripId: string): Promise<number> {
   const firestore = db();
@@ -926,6 +935,7 @@ export async function syncTripRequests(tripId: string): Promise<number> {
     .get();
   let closed = 0;
   for (const doc of snap.docs) {
+    if (isFinalOrder(doc.get("orderStatus"))) continue;
     const done = await firestore.runTransaction(async (tx) => {
       const [fresh, latestTrip] = await Promise.all([tx.get(doc.ref), tx.get(tripRef)]);
       const data = fresh.data();
@@ -940,10 +950,11 @@ export async function syncTripRequests(tripId: string): Promise<number> {
         to = "rejected";
         reason = "trip_full";
       } else if (nowCancelled) {
+        if (!isOpen(data.status)) return systemCancel(tx, doc.ref, data, "trip");
         to = "cancelled";
         reason = "trip_cancelled";
       } else {
-        if (!isOpen(data.status)) return false; // agreed request stays (Phase 7)
+        if (!isOpen(data.status)) return false; // the order carries on
         to = "expired";
         reason = "trip_closed";
       }
@@ -963,10 +974,10 @@ export async function syncTripRequests(tripId: string): Promise<number> {
 const SUMMARY_FIELDS = ["displayName", "photoPath", "verificationLevel"];
 
 /**
- * Keeps requests in step with a profile: on suspension the user's open and
- * agreed requests (both sides) are cancelled and the trip gets its place
- * back; when the public name/photo/level changes, the copies on open and
- * agreed requests are refreshed.
+ * Keeps requests in step with a profile: on suspension the user's open
+ * requests (both sides) are cancelled and their orders follow the "System
+ * events" table; when the public name/photo/level changes, the copies on
+ * open requests and running orders are refreshed.
  */
 export async function syncUserRequests(
   uid: string,
@@ -987,6 +998,7 @@ export async function syncUserRequests(
       .where("status", "in", [...LIVE_REQUEST_STATUSES])
       .get();
     for (const doc of snap.docs) {
+      if (isFinalOrder(doc.get("orderStatus"))) continue;
       const done = await firestore.runTransaction(async (tx) => {
         const fresh = await tx.get(doc.ref);
         const data = fresh.data();
@@ -994,8 +1006,7 @@ export async function syncUserRequests(
         if (suspendedNow) {
           // Shown as the neutral "closed" (like a block, plan D3); the real
           // cause is kept only in audit_log.
-          await systemCancel(tx, doc.ref, data, "closed", {}, { actorUid: null, auditReason: "suspended" });
-          return "cancelled" as const;
+          return (await systemCancel(tx, doc.ref, data, "suspension")) ? ("cancelled" as const) : null;
         }
         const profile = await tx.get(firestore.collection("users").doc(uid));
         if (!profile.exists) return null;
@@ -1013,26 +1024,49 @@ export async function syncUserRequests(
   return out;
 }
 
-/** System cancel of a live request inside a transaction (reads first). */
+/** Shown to both people. Block and suspension look the same (plan D3). */
+const EVENT_REASON: Record<SystemEvent, string> = {
+  trip: "trip_cancelled",
+  block: "closed",
+  suspension: "closed",
+  deletion: "account_deleted",
+};
+/** The real cause, for admins only (audit_log). */
+const EVENT_AUDIT: Record<SystemEvent, string | null> = {
+  trip: null,
+  block: "blocked",
+  suspension: "suspended",
+  deletion: null,
+};
+
+/**
+ * A system event on a live request, inside a transaction (reads first). An
+ * open request is cancelled. An agreed one is an order: the "System events"
+ * table decides (docs/order-state-machine.md), and a finished order never
+ * moves. Returns true when something was cancelled or put on hold.
+ */
 export async function systemCancel(
   tx: Transaction,
   ref: DocumentReference,
   data: DocumentData,
-  reason: string,
-  extra: DocumentData = {},
-  by: { actorUid: string | null; auditReason: string } | null = null,
-): Promise<void> {
-  const tripRef = db().collection("trips").doc(String(data.tripId));
-  const trip = data.status === "quote_accepted" ? await tx.get(tripRef) : null;
-  closeOpenOffer(tx, ref, data, "closed");
-  tx.update(ref, { ...closedFields("cancelled", reason), ...extra });
-  closeChat(tx, ref.id, data);
-  if (trip?.exists) {
-    tx.update(tripRef, {
-      acceptedRequests: Math.max(0, Number(trip.get("acceptedRequests") ?? 0) - 1),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+  event: SystemEvent,
+  options: { extra?: DocumentData; actorUid?: string | null; now?: Date } = {},
+): Promise<boolean> {
+  const { extra, actorUid = null, now = new Date() } = options;
+  if (data.status === "quote_accepted") {
+    const order = (await tx.get(orderRef(ref.id))).data();
+    if (!order) {
+      // Broken data only (acceptOffer always makes the order).
+      logger.error("agreed request without an order", { requestId: ref.id });
+      if (extra) tx.update(ref, extra);
+      closeChat(tx, ref.id, data);
+      return false;
+    }
+    return (await applySystemEvent(tx, ref.id, order, { event, now, actorUid, requestExtra: extra })) !== null;
   }
+  closeOpenOffer(tx, ref, data, "closed");
+  tx.update(ref, { ...closedFields("cancelled", EVENT_REASON[event]), ...(extra ?? {}) });
+  closeChat(tx, ref.id, data);
   audit(
     tx,
     ref.id,
@@ -1041,9 +1075,10 @@ export async function systemCancel(
     "cancelled",
     "system",
     null,
-    by?.actorUid ?? null,
-    by?.auditReason ?? null,
+    actorUid,
+    EVENT_AUDIT[event],
   );
+  return true;
 }
 
 // ------------------------------------------------- account deletion
@@ -1051,7 +1086,7 @@ export async function systemCancel(
 /**
  * Account deletion (plan section 4, ADR 0008 retention rule). Runs after
  * the profile is deleted. For every request the user is a party of:
- * open or agreed ones are cancelled (the trip gets its place back); the
+ * open ones are cancelled and orders follow the "System events" table; the
  * user's name and photo are replaced by "Deleted user"; the free text they
  * wrote (item text, instructions, offer notes) and the item photo are
  * removed. Only ids, statuses, fees and times stay. Paged.
@@ -1089,7 +1124,7 @@ export async function deleteRequestData(uid: string, pageSize = 200): Promise<nu
                 }
               : { "tripSummary.traveler": DELETED_PERSON };
           if (isLive(data.status)) {
-            await systemCancel(tx, doc.ref, data, "account_deleted", scrub);
+            await systemCancel(tx, doc.ref, data, "deletion", { extra: scrub });
           } else {
             tx.update(doc.ref, scrub);
           }

@@ -26,6 +26,7 @@ import {
 import { CHAT_LIMITS, RATE_LIMITS } from "../src/config";
 import { reportContentHandler } from "../src/discovery";
 import { adminAuth, bucket, db } from "../src/firebase";
+import { cancelOrderHandler } from "../src/orders";
 import { setProfilePhotoHandler } from "../src/profile";
 import {
   acceptOfferHandler,
@@ -121,6 +122,12 @@ async function ask(uid: string, tripId: string): Promise<string> {
 async function agree(requestId: string): Promise<void> {
   const r = (await db().doc(`trip_requests/${requestId}`).get()).data()!;
   await acceptOfferHandler(call("trav", { requestId, offerId: r.openOfferId, feeQar: r.currentFeeQar }), NOW);
+}
+
+/** Cancels the order of an agreed request (Phase 7: cancelOrder). */
+async function cancelAgreed(uid: string, requestId: string): Promise<void> {
+  const from = String((await db().doc(`orders/${requestId}`).get()).get("status"));
+  await cancelOrderHandler(call(uid, { orderId: requestId, fromStatus: from, reason: "other" }), NOW);
 }
 
 async function send(
@@ -338,7 +345,7 @@ describe("every close path makes the chat read-only and removes shared numbers",
 
   it("either side cancels an agreed request", async () => {
     const id = await agreedWithNumbers();
-    await cancelRequestHandler(call("trav", { requestId: id }), NOW);
+    await cancelAgreed("trav", id);
     await expectClosed(id);
   });
 

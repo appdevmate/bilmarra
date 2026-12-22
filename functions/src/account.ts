@@ -8,6 +8,7 @@ import { adminAuth, bucket, db } from "./firebase";
 import { enforceRateLimit } from "./rate_limit";
 import { deleteChatData } from "./chat";
 import { UPLOAD_PREFIXES } from "./images";
+import { deleteOrderData } from "./orders";
 import { deleteRequestData } from "./requests";
 import { deleteTravelerData } from "./trips";
 
@@ -63,7 +64,10 @@ export async function deleteMyAccountHandler(
   // publishTrip running at the same time fails its profile check.
   // Phase 5: requests first (cancel, give places back, scrub the user's
   // name, text and photo), then the trips themselves.
+  // Phase 7: running orders follow the "System events" table there, and
+  // chat text is copied as evidence before deleteChatData removes it.
   await deleteRequestData(uid);
+  await deleteOrderData(uid);
   await deleteTravelerData(uid);
   // Phase 6: the user's messages, photos, shared number, blocks, chat state.
   await deleteChatData(uid);
