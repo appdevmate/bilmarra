@@ -44,7 +44,7 @@ class AccountController {
           .remove(ViewModeController.prefKey);
       _ref.invalidate(viewModeControllerProvider);
       final AuthRepository auth = _ref.read(authRepositoryProvider);
-      await auth.signOut();
+      await _ref.read(signOutControllerProvider).signOut();
       // Keep the flag until the app has seen the sign-out, so the router
       // never sees "signed in without a profile" in between.
       await auth

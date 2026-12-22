@@ -6,7 +6,6 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../authentication/application/auth_providers.dart';
-import '../../authentication/data/auth_repository.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../authentication/domain/auth_user.dart';
 import '../../authentication/presentation/auth_messages.dart';
@@ -141,7 +140,7 @@ Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
   final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
   final GoRouter router = GoRouter.of(context);
   // Read before any await: this screen may be gone when the work ends.
-  final AuthRepository auth = ref.read(authRepositoryProvider);
+  final SignOutController signOut = ref.read(signOutControllerProvider);
   final NavigatorState rootNavigator = Navigator.of(
     context,
     rootNavigator: true,
@@ -195,7 +194,7 @@ Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
         ),
       );
       if (again == true) {
-        await auth.signOut();
+        await signOut.signOut();
         router.go(AppRoutes.withFrom(AppRoutes.signIn, AppRoutes.account));
       }
     } else {

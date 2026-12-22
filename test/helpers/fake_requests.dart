@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bilmarra/features/orders/domain/order_status.dart';
 import 'package:bilmarra/features/requests/data/requests_repository.dart';
 import 'package:bilmarra/features/requests/domain/item_request.dart';
 import 'package:bilmarra/features/requests/domain/request_failure.dart';
@@ -225,6 +226,7 @@ class FakeRequestsRepository implements RequestsRepository {
     customer: r.customer,
     updatedAt: r.updatedAt.add(const Duration(minutes: 1)),
     createdAt: r.createdAt,
+    orderStatus: r.orderStatus,
     isSample: r.isSample,
   );
 
@@ -349,6 +351,7 @@ ItemRequest testRequest({
   String? name = 'Starbucks coffee',
   String? url,
   String? placeId,
+  OrderStatus? orderStatus,
   bool isSample = false,
 }) {
   final DateTime now = DateTime(2026, 12, 14, 10);
@@ -388,6 +391,7 @@ ItemRequest testRequest({
     customer: const PersonSummary(displayName: 'Sara'),
     updatedAt: now,
     createdAt: now,
+    orderStatus: orderStatus,
     isSample: isSample,
   );
 }

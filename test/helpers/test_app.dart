@@ -17,6 +17,7 @@ import 'sample_trip_repository.dart';
 import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
 import 'package:bilmarra/features/trips/data/trip_repository.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
+import 'package:bilmarra/features/orders/application/orders_providers.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/shared/utils/formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_chat.dart';
+import 'fake_orders.dart';
 import 'fake_requests.dart';
 import 'fakes.dart';
 
@@ -104,6 +106,8 @@ Future<void> pumpBilmarraApp(
   FakeReportRepository? reports,
   RequestsRepository? requests,
   FakeChat? chat,
+  FakeOrders? orders,
+  Future<void> Function()? clearLocalData,
   Map<String, Object> prefs = const <String, Object>{},
   Size size = const Size(1170, 2532),
   bool signedIn = false,
@@ -153,6 +157,10 @@ Future<void> pumpBilmarraApp(
         ),
         requestsRepositoryProvider.overrideWithValue(
           requests ?? FakeRequestsRepository(),
+        ),
+        ordersRepositoryProvider.overrideWithValue(orders ?? FakeOrders()),
+        localDataCleanerProvider.overrideWithValue(
+          clearLocalData ?? () async {},
         ),
         chatRepositoryProvider.overrideWithValue(fakeChat),
         chatCommandsProvider.overrideWithValue(fakeChat),

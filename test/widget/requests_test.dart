@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bilmarra/features/orders/domain/order.dart';
 import 'package:bilmarra/features/requests/domain/item_request.dart';
 import 'package:bilmarra/features/requests/domain/request_failure.dart';
 import 'package:bilmarra/features/requests/presentation/request_details_screen.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_orders.dart';
 import '../helpers/fake_requests.dart';
 import '../helpers/fakes.dart';
 import '../helpers/sample_trip_repository.dart';
@@ -50,6 +52,7 @@ void main() {
     bool withPhone = true,
     FakeAuthRepository? auth,
     FakeProfileRepository? profiles,
+    FakeOrders? orders,
   }) async {
     await pumpBilmarraApp(
       tester,
@@ -59,6 +62,7 @@ void main() {
       localeCode: localeCode,
       auth: auth,
       profiles: profiles,
+      orders: orders,
     );
     await passSplash(tester);
   }
@@ -294,7 +298,13 @@ void main() {
           testRequest(customer: 'sara-2', traveler: 'test-user', fee: 12),
         ],
       );
-      await start(tester, requests: requests);
+      await start(
+        tester,
+        requests: requests,
+        orders: FakeOrders(
+          orders: <Order>[testOrder(me: RequestRole.traveler)],
+        ),
+      );
       await go(tester, '/orders/requests/r1');
       expect(requests.calls, contains('markSeen'));
       expect(find.text('Seen by the traveler'), findsWidgets);
@@ -309,10 +319,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(requests.calls.last, 'accept');
       expect(requests.byId('r1')!.agreedFeeQar, 12);
-      expect(find.text('Fee agreed: 12 QAR'), findsOneWidget);
+      // The page is the order page now, with the order's own buttons.
+      expect(find.text('Traveler confirmed'), findsWidgets);
+      expect(find.text("I'm shopping"), findsOneWidget);
       expect(find.text('Accept 12 QAR'), findsNothing);
-      // Either side may still cancel an agreed request.
-      expect(find.text('Cancel request'), findsOneWidget);
+      expect(find.text('Cancel request'), findsNothing);
     });
 
     testWidgets('traveler: counter-offer checks the fee, then sends', (
@@ -435,7 +446,13 @@ void main() {
           ),
         ],
       );
-      await start(tester, requests: requests);
+      await start(
+        tester,
+        requests: requests,
+        orders: FakeOrders(
+          orders: <Order>[testOrder(status: OrderStatus.quoteAccepted)],
+        ),
+      );
       await go(tester, '/orders/requests/r1');
       await scrollTo(
         tester,

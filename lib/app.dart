@@ -77,7 +77,7 @@ class _BilmarraAppState extends ConsumerState<BilmarraApp> {
       // Sign out only the user that was checked, never a new sign-in.
       if (result != AccountCheck.gone || !mounted) return;
       if (auth.currentUser?.uid != uid) return;
-      await auth.signOut();
+      await ref.read(signOutControllerProvider).signOut();
     } finally {
       _checkingAccount = false;
       if (_checkAgain) {

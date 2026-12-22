@@ -276,15 +276,13 @@ void main() {
       expect(t.canCounter, isFalse);
     });
 
-    test('agreed: both may cancel, nobody may negotiate', () {
+    test('agreed: it is an order now, no request action is left', () {
       final ItemRequest r = testRequest(
         status: RequestStatus.quoteAccepted,
         agreed: 15,
       );
       for (final RequestRole role in RequestRole.values) {
-        final RequestOptions o = RequestOptions(r, role, now);
-        expect(o.canCancel, isTrue);
-        expect(o.canAccept || o.canCounter || o.canDecline, isFalse);
+        expect(RequestOptions(r, role, now).any, isFalse);
       }
     });
 
