@@ -275,6 +275,15 @@ void main() {
     });
   });
 
+  test('no screen still says chat is coming soon', () {
+    for (final String lang in <String>['en', 'ar']) {
+      final String arb = File('lib/core/localization/arb/app_$lang.arb')
+          .readAsStringSync();
+      expect(arb.toLowerCase(), isNot(contains('chat is coming soon')));
+      expect(arb, isNot(contains('المحادثة قريباً')));
+    }
+  });
+
   test('every chat string is in Arabic and English, with no payment words', () {
     Map<String, dynamic> arb(String lang) => jsonDecode(
       File('lib/core/localization/arb/app_$lang.arb').readAsStringSync(),

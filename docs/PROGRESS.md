@@ -105,7 +105,14 @@ Not tested here (manual or later):
   customer cannot see "Receipt photo" in the app; screen-reader label
   test.
 
-## Owner check, Phase 6: WAITING
+## Owner check, Phase 6: IN PROGRESS (22 Dec 2026)
+- Fact: steps 1-4 passed on Sami's phone: B sent "Hello" and a photo; A
+  saw the Orders badge (2), "2 new" on the row, "Chat (2 new)", both
+  messages, and accepted the fee (badge cleared after reading).
+- Found and fixed (BLM-T-0074): the "Fee agreed" card still said "Chat
+  is coming soon." Now "Next: agree how and when to pay in the chat." (en
+  + ar), with a test that the old text is gone. mobile-product-designer
+  APPROVE. `flutter test` 387 passed.
 Steps (one at a time when asked):
 1. Pull branch `claude/project-thread-3s3v7e`, run `flutter pub get`, then
    `npm --prefix functions install` (new package sharp).

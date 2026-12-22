@@ -562,7 +562,7 @@
   "requestCurrentOffer": "العرض الحالي: {amount}",
   "requestOfferExpires": "الرد قبل {time}",
   "requestAgreedTitle": "تم الاتفاق على الأجرة: {amount}",
-  "requestAgreedNext": "الخطوة الجاية: اتفقوا متى وكيف الدفع. المحادثة قريباً.",
+  "requestAgreedNext": "الخطوة الجاية: اتفقوا متى وكيف الدفع في المحادثة.",
   "requestFeeInfoNote": "الأجور للعلم فقط. بالمرّة ما تتعامل مع الدفع.",
   "requestWaitingOther": "ننتظر رد الطرف الثاني على عرضك.",
   "requestOfferYou": "عرضت {amount}",

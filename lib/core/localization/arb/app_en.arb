@@ -1099,7 +1099,7 @@
       }
     }
   },
-  "requestAgreedNext": "Next: agree how and when to pay. Chat is coming soon.",
+  "requestAgreedNext": "Next: agree how and when to pay in the chat.",
   "requestFeeInfoNote": "Fees are information only. Bilmarra does not handle payments.",
   "requestWaitingOther": "Waiting for the other person to answer your offer.",
   "requestOfferYou": "You offered {amount}",

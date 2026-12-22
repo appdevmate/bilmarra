@@ -1998,7 +1998,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get requestAgreedNext =>
-      'الخطوة الجاية: اتفقوا متى وكيف الدفع. المحادثة قريباً.';
+      'الخطوة الجاية: اتفقوا متى وكيف الدفع في المحادثة.';
 
   @override
   String get requestFeeInfoNote =>

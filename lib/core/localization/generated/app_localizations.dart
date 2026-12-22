@@ -3470,7 +3470,7 @@ abstract class AppLocalizations {
   /// No description provided for @requestAgreedNext.
   ///
   /// In en, this message translates to:
-  /// **'Next: agree how and when to pay. Chat is coming soon.'**
+  /// **'Next: agree how and when to pay in the chat.'**
   String get requestAgreedNext;
 
   /// No description provided for @requestFeeInfoNote.

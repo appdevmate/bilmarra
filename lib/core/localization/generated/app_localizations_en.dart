@@ -1999,7 +1999,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get requestAgreedNext =>
-      'Next: agree how and when to pay. Chat is coming soon.';
+      'Next: agree how and when to pay in the chat.';
 
   @override
   String get requestFeeInfoNote =>
