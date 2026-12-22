@@ -113,6 +113,11 @@ Not tested here (manual or later):
   is coming soon." Now "Next: agree how and when to pay in the chat." (en
   + ar), with a test that the old text is gone. mobile-product-designer
   APPROVE. `flutter test` 387 passed.
+- Step 5: A shared the number; it showed after about 2 s with no loader.
+  Added (BLM-T-0075): a thin progress bar under the title while share /
+  stop sharing / block runs, and the menu is off meanwhile (no double
+  tap). Test added; `flutter test` 388 passed. code-review-specialist
+  APPROVE (designer view: standard Material pattern).
 Steps (one at a time when asked):
 1. Pull branch `claude/project-thread-3s3v7e`, run `flutter pub get`, then
    `npm --prefix functions install` (new package sharp).

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bilmarra/features/chat/domain/chat.dart';
 import 'package:bilmarra/features/chat/domain/chat_failure.dart';
 import 'package:bilmarra/features/chat/presentation/blocked_people_screen.dart';
@@ -280,6 +282,33 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Share'));
     await tester.pumpAndSettle();
     expect(chat.calls, contains('sharePhone:r1'));
+    expect(find.text('Your number is shared in this chat.'), findsOneWidget);
+  });
+
+  testWidgets('Share my number shows a progress bar while it runs', (
+    WidgetTester tester,
+  ) async {
+    final FakeChat chat = await open(
+      tester,
+      status: RequestStatus.quoteAccepted,
+    );
+    chat.actionGate = Completer<void>();
+    await menu(tester, 'Share my number');
+    await tester.tap(find.widgetWithText(FilledButton, 'Share'));
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    // The menu is off until it ends (no double share).
+    expect(
+      tester
+          .widget<PopupMenuButton<Object?>>(
+            find.byWidgetPredicate((Widget w) => w is PopupMenuButton),
+          )
+          .enabled,
+      isFalse,
+    );
+    chat.actionGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('Your number is shared in this chat.'), findsOneWidget);
   });
 

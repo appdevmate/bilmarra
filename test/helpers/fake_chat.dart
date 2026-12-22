@@ -63,6 +63,9 @@ class FakeChat implements ChatRepository, ChatCommands {
     _emit();
   }
 
+  /// When set, share / stop sharing / block wait for this.
+  Completer<void>? actionGate;
+
   /// When set, fetchOlder waits for this.
   Completer<void>? olderGate;
 
@@ -179,18 +182,24 @@ class FakeChat implements ChatRepository, ChatCommands {
   @override
   Future<void> sharePhone(String requestId) async {
     calls.add('sharePhone:$requestId');
+    final Completer<void>? g = actionGate;
+    if (g != null) await g.future;
     _maybeFail();
   }
 
   @override
   Future<void> stopSharingPhone(String requestId) async {
     calls.add('stopSharingPhone:$requestId');
+    final Completer<void>? g = actionGate;
+    if (g != null) await g.future;
     _maybeFail();
   }
 
   @override
   Future<void> block(String requestId) async {
     calls.add('block:$requestId');
+    final Completer<void>? g = actionGate;
+    if (g != null) await g.future;
     _maybeFail();
   }
 

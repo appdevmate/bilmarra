@@ -98,6 +98,9 @@ class _ChatState extends ConsumerState<_Chat> {
   final FocusNode _focus = FocusNode();
   bool _picking = false;
 
+  /// A menu action (share, stop sharing, block) is running.
+  bool _working = false;
+
   String get _id => widget.request.id;
 
   @override
@@ -302,8 +305,11 @@ class _ChatState extends ConsumerState<_Chat> {
     }
   }
 
+  /// Runs a menu action with a progress bar under the title, so the
+  /// screen never looks frozen, and the menu is off until it ends.
   Future<void> _run(Future<void> Function() action, String done) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    setState(() => _working = true);
     try {
       await action();
       if (mounted) _snack(done);
@@ -311,6 +317,8 @@ class _ChatState extends ConsumerState<_Chat> {
       if (mounted) _snack(e.message(l10n));
     } on Object {
       if (mounted) _snack(l10n.errorGeneric);
+    } finally {
+      if (mounted) setState(() => _working = false);
     }
   }
 
@@ -364,9 +372,16 @@ class _ChatState extends ConsumerState<_Chat> {
               ),
           ],
         ),
+        bottom: _working
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(4),
+                child: LinearProgressIndicator(semanticsLabel: l10n.loading),
+              )
+            : null,
         actions: <Widget>[
           PopupMenuButton<_MenuAction>(
             tooltip: l10n.chatMenu,
+            enabled: !_working,
             onSelected: _onMenu,
             itemBuilder: (_) => <PopupMenuEntry<_MenuAction>>[
               if (open && _agreed && !sharing)
