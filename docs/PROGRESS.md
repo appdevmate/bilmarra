@@ -10,8 +10,8 @@ moment the request is sent, read-only after it closes; D2 limits (text
 number only after the fee is agreed); D3 block closes the chat and the
 open and agreed requests between the two, the blocked person sees only a
 neutral reason; D4 chat and receipt photos, re-encoded on the server.
-All 5 company reviewers APPROVE (3 rounds). Waiting for the owner phone
-check. Branch `claude/project-thread-3s3v7e`.
+All 5 company reviewers APPROVE (3 rounds). Owner phone check PASSED 22
+Dec 2026 after 2 small fixes. Phase 6 is DONE. Branch `claude/project-thread-3s3v7e`.
 
 Phase 5 (item requests and fee agreement): DONE. Owner phone check PASSED
 21 Dec 2026. Built and company-reviewed on
@@ -105,7 +105,7 @@ Not tested here (manual or later):
   customer cannot see "Receipt photo" in the app; screen-reader label
   test.
 
-## Owner check, Phase 6: IN PROGRESS (22 Dec 2026)
+## Owner check, Phase 6: PASSED (22 Dec 2026) after 2 small fixes
 - Fact: steps 1-4 passed on Sami's phone: B sent "Hello" and a photo; A
   saw the Orders badge (2), "2 new" on the row, "Chat (2 new)", both
   messages, and accepted the fee (badge cleared after reading).
@@ -118,6 +118,10 @@ Not tested here (manual or later):
   stop sharing / block runs, and the menu is off meanwhile (no double
   tap). Test added; `flutter test` 388 passed. code-review-specialist
   APPROVE (designer view: standard Material pattern).
+- After the update: the Customer saw the number with Call and Copy; Stop
+  sharing removed it ("No longer shared"); "Seen" shows; the new "Fee
+  agreed" text and the loading bar on share / stop sharing show on the
+  phone. Not tried on the phone: block, report, Arabic (widget tests).
 Steps (one at a time when asked):
 1. Pull branch `claude/project-thread-3s3v7e`, run `flutter pub get`, then
    `npm --prefix functions install` (new package sharp).
