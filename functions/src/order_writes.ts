@@ -11,6 +11,7 @@ import { DocumentData, DocumentReference, FieldValue, Timestamp, Transaction } f
 
 import { EvidenceMessage, closeChat, conversationEvidence } from "./conversations";
 import { db } from "./firebase";
+import { notify, orderMoveNotifications } from "./notify";
 import {
   BEFORE_PURCHASE,
   OrderActor,
@@ -21,6 +22,7 @@ import {
   systemOutcome,
 } from "./order_moves";
 import { toDate } from "./public_trip";
+import { recordTrustPair } from "./trust";
 
 export const orderRef = (orderId: string): DocumentReference => db().collection("orders").doc(orderId);
 export const orderSecretsRef = (orderId: string): DocumentReference => db().collection("order_secrets").doc(orderId);
@@ -70,7 +72,8 @@ function writeEvent(tx: Transaction, orderId: string, tripId: string, version: n
 /**
  * Creates the order of an agreed request (M1, M2) inside acceptOffer.
  * Writes only. The order id is the request id, so it can exist only once.
- * Returns the first status, which the caller also puts on the request.
+ * Returns the first status, which the caller also puts on the request, and
+ * its deadline.
  */
 export function createOrder(
   tx: Transaction,
@@ -84,7 +87,7 @@ export function createOrder(
     actorUid: string;
     now: Date;
   },
-): OrderStatus {
+): { status: OrderStatus; deadlineAt: Date | null } {
   const { orderId, request, now, tripReturnAt } = input;
   const status: OrderStatus = input.acceptedBy === "customer" ? "quote_accepted" : "traveler_accepted";
   const customerId = String(request.customerId);
@@ -124,7 +127,7 @@ export function createOrder(
     reason: null,
     auditReason: null,
   });
-  return status;
+  return { status, deadlineAt: deadline };
 }
 
 export interface MoveInput {
@@ -148,6 +151,8 @@ export interface MoveInput {
   keepDisputeOpen?: boolean;
   /** Extra fields for the request (account deletion scrubs names). */
   requestExtra?: DocumentData;
+  /** This person did it themselves (cancelled their trip): no entry. */
+  silentFor?: PartyRole;
 }
 
 export interface PreparedMove {
@@ -305,7 +310,25 @@ export function writeMove(tx: Transaction, orderId: string, prepared: PreparedMo
     });
   }
   for (const profile of prepared.profiles) tx.update(profile, { completedOrders: FieldValue.increment(1) });
+  // Phase 8: a delivery to this customer counts for the trusted badge, only
+  // when both people still have an account.
+  if (to === "completed" && prepared.profiles.length === 2) {
+    recordTrustPair(tx, String(order.travelerId), String(order.customerId));
+  }
   if (final || input.close) closeChat(tx, orderId, order);
+
+  // ---- notifications (ADR 0012): the version makes the id
+  const actorRole =
+    input.actorUid === null ? null : input.actorUid === order.customerId ? "customer" : input.actorUid === order.travelerId ? "traveler" : null;
+  for (const n of orderMoveNotifications({ from, to, byRole: input.byRole, actorRole })) {
+    if (input.silentFor === n.role) continue;
+    notify(tx, {
+      id: `order_${orderId}_${version}_${n.role}_${n.type}`,
+      uid: String(n.role === "customer" ? order.customerId : order.travelerId),
+      type: n.type,
+      params: { requestId: orderId },
+    });
+  }
   return to;
 }
 
@@ -375,6 +398,7 @@ export async function applySystemEvent(
     close: outcome.close,
     keepDisputeOpen: deletionAfterPurchase,
     requestExtra: input.requestExtra,
+    silentFor: input.event === "trip" ? "traveler" : undefined,
   });
   return writeMove(tx, orderId, prepared);
 }

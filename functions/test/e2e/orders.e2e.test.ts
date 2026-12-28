@@ -2,6 +2,8 @@
  * End-to-end test of Phase 7 orders through the real client SDK and the
  * callables running in the Functions emulator:
  * - agreed fee to delivered with the 6-digit code, then "I got it";
+ * - Phase 8: both people review the completed order, the averages change and
+ *   the list entries arrive; the app cannot write a review;
  * - the code cannot be used: a wrong try is counted, "I got it" still works;
  * - a problem puts the order on hold and is taken back;
  * - a cancelled order gives its place on the trip back;
@@ -24,7 +26,10 @@ import {
   limit,
   orderBy,
   query,
+  serverTimestamp,
+  setDoc,
   updateDoc,
+  where,
   type DocumentData,
   type Firestore,
 } from "firebase/firestore";
@@ -150,6 +155,10 @@ afterAll(async () => {
       const problems = await admin.collection("disputes").where(field, "==", p.uid).get();
       for (const d of problems.docs) await admin.recursiveDelete(d.ref);
     }
+    for (const [name, field] of [["notifications", "uid"], ["reviews", "toUid"], ["rating_votes", "toUid"]] as const) {
+      const left = await admin.collection(name).where(field, "==", p.uid).get();
+      for (const d of left.docs) await d.ref.delete();
+    }
     const trips = await admin.collection("trips").where("travelerId", "==", p.uid).get();
     for (const d of trips.docs) {
       await d.ref.delete();
@@ -251,6 +260,38 @@ describe("orders end to end", () => {
     expect(await order(id)).toMatchObject({ status: "completed" });
     expect(await counts()).toEqual(before.map((n) => n + 1));
     expect((await getDoc(doc(customer.db, "conversations", id))).get("state")).toBe("read_only");
+
+    // Phase 8: reviews. The first one stays hidden until the second is in.
+    const scores = { communication: 5, reliability: 5, timeliness: 4, overall: 5 };
+    const mine = doc(customer.db, "reviews", `${id}_customer`);
+    await expect(setDoc(mine, { scores })).rejects.toMatchObject({ code: "permission-denied" });
+    expect(await call(customer, "submitReview", { orderId: id, scores, text: "Fast and kind" })).toEqual({ state: "waiting" });
+    expect((await getDoc(mine)).get("state")).toBe("waiting");
+    await expect(getDoc(doc(traveler.db, "reviews", `${id}_customer`))).rejects.toMatchObject({ code: "permission-denied" });
+    expect(
+      await call(traveler, "submitReview", { orderId: id, scores: { ...scores, overall: 4 }, text: null }),
+    ).toEqual({ state: "published" });
+    expect((await getDoc(doc(traveler.db, "reviews", `${id}_customer`))).data()).toMatchObject({
+      state: "published",
+      text: "Fast and kind",
+    });
+    expect((await getDoc(doc(customer.db, "users", traveler.uid))).data()).toMatchObject({ ratingAvg: 5, ratingCount: 1 });
+    expect((await getDoc(doc(traveler.db, "users", customer.uid))).data()).toMatchObject({
+      customerRatingAvg: 4,
+      customerRatingCount: 1,
+    });
+
+    // The list of the traveler; only "read" can be written, only by the owner.
+    const inbox = await getDocs(
+      query(collection(traveler.db, "notifications"), where("uid", "==", traveler.uid), orderBy("createdAt", "desc"), limit(30)),
+    );
+    const types = inbox.docs.map((d) => d.get("type") as string);
+    for (const type of ["new_request", "new_review", "leave_review", "customer_confirmed"]) expect(types).toContain(type);
+    expect(JSON.stringify(inbox.docs.map((d) => d.data()))).not.toContain("Starbucks");
+    const first = inbox.docs[0];
+    await updateDoc(first.ref, { readAt: serverTimestamp() });
+    await expect(updateDoc(first.ref, { type: "new_offer" })).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(getDoc(doc(customer.db, "notifications", first.id))).rejects.toMatchObject({ code: "permission-denied" });
   });
 
   it("without the code: the customer says \"I got it\"", async () => {

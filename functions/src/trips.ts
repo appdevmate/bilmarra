@@ -225,6 +225,7 @@ export function travelerSummaryFrom(profile: Record<string, unknown>): DocumentD
     ratingAvg: profile.ratingAvg ?? 0,
     ratingCount: profile.ratingCount ?? 0,
     verificationLevel: profile.verificationLevel ?? 0,
+    isTrustedTraveler: profile.isTrustedTraveler === true,
   };
 }
 
@@ -563,7 +564,7 @@ export async function syncPublicTrip(tripId: string): Promise<"written" | "delet
 
 // ------------------------------------------------- profile -> trips sync
 
-const SUMMARY_FIELDS = ["displayName", "photoPath", "ratingAvg", "ratingCount", "verificationLevel"];
+const SUMMARY_FIELDS = ["displayName", "photoPath", "ratingAvg", "ratingCount", "verificationLevel", "isTrustedTraveler"];
 
 /**
  * Keeps trips in step with their traveler's profile (BLM-R-0010):

@@ -101,6 +101,11 @@ export const RATE_LIMITS = {
   resolveDispute: { max: 200, windowSeconds: 86400 },
   // Phase 6 (D4): profile photos go through the server (re-encoded).
   setProfilePhoto: { max: 20, windowSeconds: 86400 },
+  // Phase 8 (plan v2, owner approved 28 Dec 2026): reviews, notifications.
+  submitReview: { max: 20, windowSeconds: 86400 },
+  moderateReview: { max: 200, windowSeconds: 86400 },
+  registerDevice: { max: 60, windowSeconds: 86400 },
+  getInviteCode: { max: 20, windowSeconds: 86400 },
 } as const;
 export type RateLimitedAction = keyof typeof RATE_LIMITS;
 
@@ -350,3 +355,35 @@ export const IMAGE_LIMITS = {
   jpegQuality: 82,
   avatarMaxBytes: 2 * 1024 * 1024,
 } as const;
+
+// ------------------------------------------------------------- Phase 8
+// Owner decisions D1-D5 (28 Dec 2026, BLM-D-0018), business rules.
+
+/** Reviews (D1). Keep in sync with ReviewRules in lib/features/reviews. */
+export const REVIEW_LIMITS = { openDays: 7, textMax: 500 } as const;
+export const REVIEW_SCORES = ["communication", "reliability", "timeliness", "overall"] as const;
+export type ReviewScore = (typeof REVIEW_SCORES)[number];
+
+/** Trusted traveler (D2). */
+export const TRUST_RULES = {
+  accountDays: 30,
+  customers: 5,
+  raters: 3,
+  average: 4.5,
+  loseBelow: 4,
+} as const;
+
+/** Reminders (D3). */
+export const REMINDERS = { beforeHours: 2, minWindowHours: 4, tripBeforeHours: 1 } as const;
+
+export const PUSH_LIMITS = {
+  maxPhones: 10,
+  /** A push for something older is not sent. */
+  maxAgeMinutes: 60,
+  listDays: 30,
+  phoneDays: 60,
+  claimDays: 2,
+} as const;
+
+/** Trip alerts: one a day per place, five a day per person. */
+export const ALERT_LIMITS = { perDay: 5, peoplePerTrip: 500 } as const;

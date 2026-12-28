@@ -6,6 +6,7 @@ import { requireUid } from "./auth_guard";
 import { DEFAULT_POLICY_VERSIONS, IMAGE_LIMITS, POLICY_TYPES, PolicyVersions } from "./config";
 import { adminAuth, db } from "./firebase";
 import { clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
+import { readInvite, writeReferral } from "./invites";
 import { enforceRateLimit } from "./rate_limit";
 import { parseCreateProfileInput } from "./validation";
 
@@ -33,7 +34,7 @@ export async function currentPolicyVersions(): Promise<PolicyVersions> {
  */
 export async function createProfileHandler(
   request: CallableRequest<unknown>,
-): Promise<{ verificationLevel: number }> {
+): Promise<{ verificationLevel: number; inviteAccepted?: boolean }> {
   const uid = requireUid(request);
   await enforceRateLimit(uid, "createProfile");
   const input = parseCreateProfileInput(request.data);
@@ -51,9 +52,10 @@ export async function createProfileHandler(
   const publicRef = db().collection("users").doc(uid);
   const privateRef = db().collection("user_private").doc(uid);
 
-  await db().runTransaction(async (tx) => {
+  const invited = await db().runTransaction(async (tx) => {
     const existing = await tx.get(publicRef);
     if (existing.exists) throw new HttpsError("already-exists", "profile-exists");
+    const inviter = await readInvite(tx, uid, input.inviteCode);
     tx.create(publicRef, {
       displayName: input.displayName,
       photoPath: null,
@@ -63,6 +65,9 @@ export async function createProfileHandler(
       ratingAvg: 0,
       ratingCount: 0,
       completedOrders: 0,
+      customerRatingAvg: 0,
+      customerRatingCount: 0,
+      isTrustedTraveler: false,
       isSuspended: false,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
@@ -82,8 +87,14 @@ export async function createProfileHandler(
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    if (inviter) writeReferral(tx, uid, inviter);
+    return inviter !== null;
   });
-  return { verificationLevel: level };
+  // Only when a code was typed: the app says if it was used, never whose.
+  const typed = (request.data as Record<string, unknown>).inviteCode;
+  return typeof typed === "string" && typed.trim().length > 0
+    ? { verificationLevel: level, inviteAccepted: invited }
+    : { verificationLevel: level };
 }
 
 /**

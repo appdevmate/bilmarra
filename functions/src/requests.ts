@@ -52,6 +52,7 @@ import {
 } from "./config";
 import { blockRef, closeChat, conversationRef, newConversation } from "./conversations";
 import { adminAuth, bucket, db } from "./firebase";
+import { NotificationType, notify } from "./notify";
 import { SystemEvent, isFinalOrder } from "./order_moves";
 import { SYSTEM_CLOSE_REASON, applySystemEvent, createOrder, orderRef } from "./order_writes";
 import { UPLOAD_PREFIXES, clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
@@ -270,6 +271,11 @@ export function personSummary(profile: Record<string, unknown>): DocumentData {
     displayName: profile.displayName ?? "",
     photoPath: profile.photoPath ?? null,
     verificationLevel: profile.verificationLevel ?? 0,
+    isTrustedTraveler: profile.isTrustedTraveler === true,
+    ratingAvg: profile.ratingAvg ?? 0,
+    ratingCount: profile.ratingCount ?? 0,
+    customerRatingAvg: profile.customerRatingAvg ?? 0,
+    customerRatingCount: profile.customerRatingCount ?? 0,
   };
 }
 
@@ -326,6 +332,24 @@ function audit(
     reason,
     feeQar,
     at: FieldValue.serverTimestamp(),
+  });
+}
+
+/** One list entry about a request. `event` makes the id. */
+function tell(
+  tx: Transaction,
+  requestId: string,
+  data: DocumentData,
+  role: Role,
+  type: NotificationType,
+  event: string,
+  deadlineAt?: Date | null,
+): void {
+  notify(tx, {
+    id: `request_${requestId}_${event}_${role}`,
+    uid: String(role === "customer" ? data.customerId : data.travelerId),
+    type,
+    params: { requestId, ...(deadlineAt ? { deadlineAt: deadlineAt.getTime() } : {}) },
   });
 }
 
@@ -494,6 +518,7 @@ export async function createRequestHandler(
     // The chat exists (empty, open) from the first moment (plan v2.1 D1).
     tx.create(conversationRef(requestRef.id), newConversation(requestRef.id, { tripId: input.tripId, customerId: uid, travelerId }));
     audit(tx, requestRef.id, input.tripId, null, "submitted", "customer", input.suggestedFeeQar, uid);
+    tell(tx, requestRef.id, { travelerId }, "traveler", "new_request", "new");
   });
   try {
     await write;
@@ -632,6 +657,7 @@ export async function makeOfferHandler(
     if (ctx.status !== "negotiating") {
       audit(tx, requestId, String(ctx.data.tripId), ctx.status, "negotiating", ctx.role, feeQar, uid);
     }
+    tell(tx, requestId, ctx.data, ctx.role === "customer" ? "traveler" : "customer", "new_offer", offerRef.id);
     return { offerId: offerRef.id };
   });
 }
@@ -702,7 +728,7 @@ export async function acceptOfferHandler(
 
     tx.update(offerRef, { status: "accepted", closedAt: FieldValue.serverTimestamp() });
     // Phase 7: the order starts in the same transaction (M1, M2).
-    const orderStatus = createOrder(tx, {
+    const created = createOrder(tx, {
       orderId: requestId,
       request: ctx.data,
       agreedFeeQar: Number(offer.feeQar),
@@ -714,7 +740,7 @@ export async function acceptOfferHandler(
     });
     tx.update(ctx.ref, {
       status: "quote_accepted",
-      orderStatus,
+      orderStatus: created.status,
       agreedFeeQar: Number(offer.feeQar),
       acceptedOfferId: offerId,
       openOfferId: null,
@@ -725,12 +751,15 @@ export async function acceptOfferHandler(
     });
     tx.update(ctx.tripRef, { acceptedRequests: accepted, updatedAt: FieldValue.serverTimestamp() });
     audit(tx, requestId, String(ctx.data.tripId), ctx.status, "quote_accepted", ctx.role, Number(offer.feeQar), uid);
+    if (ctx.role === "traveler") tell(tx, requestId, ctx.data, "customer", "offer_accepted", "agreed");
+    else tell(tx, requestId, ctx.data, "traveler", "confirm_order", "agreed", created.deadlineAt);
     for (const doc of others) {
       const data = doc.data();
       closeOpenOffer(tx, doc.ref, data, "closed");
       tx.update(doc.ref, closedFields("rejected", "trip_full"));
       closeChat(tx, doc.id, data);
       audit(tx, doc.id, String(ctx.data.tripId), data.status as RequestStatus, "rejected", "system");
+      tell(tx, doc.id, data, "customer", "request_rejected", "end");
     }
     return { status: "quote_accepted" as RequestStatus, agreedFeeQar: Number(offer.feeQar) };
   });
@@ -769,6 +798,7 @@ export async function declineRequestHandler(
     });
     closeChat(tx, requestId, ctx.data);
     audit(tx, requestId, String(ctx.data.tripId), ctx.status, "rejected", "traveler", null, uid);
+    tell(tx, requestId, ctx.data, "customer", "request_rejected", "end");
     return { status: "rejected" as RequestStatus };
   });
 }
@@ -803,6 +833,7 @@ export async function cancelRequestHandler(
     }
     closeChat(tx, requestId, ctx.data);
     audit(tx, requestId, String(ctx.data.tripId), ctx.status, "cancelled", ctx.role, null, uid);
+    tell(tx, requestId, ctx.data, "traveler", "request_closed", "end");
     return { status: "cancelled" as RequestStatus };
   });
 }
@@ -875,6 +906,8 @@ export async function runRequestLifecycle(now: Date = new Date(), pageSize = 200
           tx.update(doc.ref, closedFields("expired", "offer_expired"));
           closeChat(tx, doc.id, data);
           audit(tx, doc.id, String(data.tripId), data.status as RequestStatus, "expired", "system");
+          tell(tx, doc.id, data, "customer", "request_expired", "end");
+          tell(tx, doc.id, data, "traveler", "request_expired", "end");
           return true;
         });
         if (done) {
@@ -963,6 +996,9 @@ export async function syncTripRequests(tripId: string): Promise<number> {
       tx.update(doc.ref, closedFields(to, reason));
       closeChat(tx, doc.id, data);
       audit(tx, doc.id, tripId, data.status as RequestStatus, to, "system");
+      // The traveler ended the trip: only the customer needs to hear it.
+      const type = to === "rejected" ? "request_rejected" : to === "expired" ? "request_expired" : "request_closed";
+      tell(tx, doc.id, data, "customer", type, "end");
       return true;
     });
     if (done) closed++;
@@ -972,7 +1008,16 @@ export async function syncTripRequests(tripId: string): Promise<number> {
 
 // ------------------------------------------------- profile -> requests sync
 
-const SUMMARY_FIELDS = ["displayName", "photoPath", "verificationLevel"];
+const SUMMARY_FIELDS = [
+  "displayName",
+  "photoPath",
+  "verificationLevel",
+  "isTrustedTraveler",
+  "ratingAvg",
+  "ratingCount",
+  "customerRatingAvg",
+  "customerRatingCount",
+];
 
 /**
  * Keeps requests in step with a profile: on suspension the user's open
@@ -1072,6 +1117,12 @@ export async function systemCancel(
     actorUid,
     EVENT_AUDIT[event],
   );
+  // Neutral: the same entry as any other close. The person who did it (a
+  // block) gets none.
+  for (const role of ["customer", "traveler"] as const) {
+    const uid: unknown = role === "customer" ? data.customerId : data.travelerId;
+    if (uid !== actorUid) tell(tx, ref.id, data, role, "request_closed", "end");
+  }
   return true;
 }
 

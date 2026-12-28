@@ -1,7 +1,7 @@
 # Phase 8 plan: reviews and notifications
 
-- Status: v2, after the company plan review (section 14). Waiting for the
-  owner's OK.
+- Status: v2, after the company plan review (section 14). Approved by the
+  owner on 28 Dec 2026 (BLM-D-0018).
   Nothing is built yet.
 - Date: 28 Dec 2026
 - Board: BLM-T-0084 (plan). Carry-over: BLM-T-0081 (Phase 7 leftovers),

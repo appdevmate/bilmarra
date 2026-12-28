@@ -11,6 +11,7 @@ import { GeoPoint, getFirestore } from "firebase-admin/firestore";
 import {
   AREA_NAMES,
   SAMPLE_PLACES,
+  buildSampleReviews,
   buildSampleTrips,
   sampleTravelerProfiles,
 } from "../lib/sample/sample_data.js";
@@ -38,6 +39,7 @@ await db.doc("app_settings/public").set({
   },
   internationalTripsEnabled: false,
   restrictedCategoriesEnabled: false,
+  referralEnabled: true,
 });
 
 const geo = (p) => new GeoPoint(p.lat, p.lng);
@@ -54,6 +56,9 @@ for (const place of SAMPLE_PLACES) {
 }
 for (const [id, profile] of Object.entries(sampleTravelerProfiles(now))) {
   batch.set(db.collection("users").doc(id), profile);
+}
+for (const [id, review] of Object.entries(buildSampleReviews(now))) {
+  batch.set(db.collection("reviews").doc(id), review);
 }
 const trips = buildSampleTrips(now);
 for (const trip of trips) {

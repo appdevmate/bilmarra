@@ -5,9 +5,11 @@ rules_version = '2';
 // Phase 4: trips_public, owner read of own trips; Phase 5: trip_requests
 // and their offers, read by the two parties only; Phase 6: conversations,
 // messages, shared_phones, chat_state, blocks; Phase 7: orders, their
-// events, disputes).
+// events, disputes; Phase 8: reviews, notifications).
 // Everything not listed is denied (reports, favorite_counts, rate_limits,
-// order_secrets, admin_audit_logs).
+// order_secrets, admin_audit_logs, rating_votes, traveler_stats,
+// trust_pairs, push_devices, push_log, push_claims, alert_counts,
+// invite_codes, referrals).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.
 service cloud.firestore {
@@ -74,9 +76,20 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow create, delete: if false;
       allow update: if isOwner(uid)
-        && changedOnly(['preferredLanguage', 'updatedAt'])
+        && changedOnly(['preferredLanguage', 'notificationPrefs', 'updatedAt'])
         && stampsUpdate()
-        && request.resource.data.preferredLanguage in ['ar', 'en'];
+        && request.resource.data.preferredLanguage in ['ar', 'en']
+        && (!('notificationPrefs' in request.resource.data)
+            || validPrefs(request.resource.data.notificationPrefs));
+
+      // Phase 8: exactly these four switches.
+      function validPrefs(prefs) {
+        return prefs is map
+          && prefs.keys().hasAll(['orders', 'messages', 'reviews', 'tripAlerts'])
+          && prefs.keys().hasOnly(['orders', 'messages', 'reviews', 'tripAlerts'])
+          && prefs.orders is bool && prefs.messages is bool
+          && prefs.reviews is bool && prefs.tripAlerts is bool;
+      }
     }
 
     // ---------- saved_locations: owner only, max 10 ----------
@@ -249,6 +262,32 @@ service cloud.firestore {
       allow list: if request.query.limit <= 200
         && signedIn() && resource.data.uid == request.auth.uid;
       allow write: if false;
+    }
+
+    // ---------- reviews: published ones for signed-in users (Phase 8) ----------
+    // The writer always reads their own. A waiting, hidden or missing review
+    // looks the same to everyone else (denied), so the other person cannot
+    // find out that one is waiting. Written only by Cloud Functions.
+    match /reviews/{reviewId} {
+      function readableReview(data) {
+        return signedIn() && (data.state == 'published' || data.fromUid == request.auth.uid);
+      }
+      allow get: if resource != null && readableReview(resource.data);
+      allow list: if request.query.limit <= 20 && readableReview(resource.data);
+      allow write: if false;
+    }
+
+    // ---------- notifications: the owner's list (Phase 8) ----------
+    // The app may only mark an entry as read, once.
+    match /notifications/{notificationId} {
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow list: if request.query.limit <= 30
+        && signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && changedOnly(['readAt'])
+        && resource.data.readAt == null
+        && request.resource.data.readAt == request.time;
+      allow create, delete: if false;
     }
 
     // ---------- places: public destination catalog (read only) ----------

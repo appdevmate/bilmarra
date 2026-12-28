@@ -38,6 +38,7 @@ export interface SampleTraveler {
   ratingAvg: number;
   ratingCount: number;
   verificationLevel: number;
+  isTrustedTraveler?: boolean;
 }
 
 export interface SampleTrip {
@@ -49,6 +50,7 @@ export interface SampleTrip {
     ratingAvg: number;
     ratingCount: number;
     verificationLevel: number;
+    isTrustedTraveler: boolean;
   };
   destination: {
     placeId: string;
@@ -98,7 +100,7 @@ export const SAMPLE_PLACES: SamplePlace[] = [
 ];
 
 export const SAMPLE_TRAVELERS: SampleTraveler[] = [
-  { id: "sample_traveler_1", displayName: "مريم أحمد", city: "al_rayyan", ratingAvg: 4.9, ratingCount: 38, verificationLevel: 3 },
+  { id: "sample_traveler_1", displayName: "مريم أحمد", city: "al_rayyan", ratingAvg: 4.9, ratingCount: 38, verificationLevel: 2, isTrustedTraveler: true },
   { id: "sample_traveler_2", displayName: "Khalid Al-Kuwari", city: "doha", ratingAvg: 4.7, ratingCount: 21, verificationLevel: 2 },
   { id: "sample_traveler_3", displayName: "سارة منصور", city: "doha", ratingAvg: 4.8, ratingCount: 12, verificationLevel: 1 },
   { id: "sample_traveler_4", displayName: "عمر السليطي", city: "al_wakrah", ratingAvg: 0, ratingCount: 0, verificationLevel: 1 },
@@ -154,6 +156,7 @@ export function buildSampleTrips(now: Date, count = 40): SampleTrip[] {
         ratingAvg: traveler.ratingAvg,
         ratingCount: traveler.ratingCount,
         verificationLevel: traveler.verificationLevel,
+        isTrustedTraveler: traveler.isTrustedTraveler === true,
       },
       destination: {
         placeId: place.id,
@@ -197,6 +200,9 @@ export function sampleTravelerProfiles(now: Date): Record<string, Record<string,
       city: t.city,
       bio: null,
       verificationLevel: t.verificationLevel,
+      isTrustedTraveler: t.isTrustedTraveler === true,
+      customerRatingAvg: 0,
+      customerRatingCount: 0,
       ratingAvg: t.ratingAvg,
       ratingCount: t.ratingCount,
       completedOrders: t.ratingCount,
@@ -206,5 +212,38 @@ export function sampleTravelerProfiles(now: Date): Record<string, Record<string,
       updatedAt: now,
     };
   }
+  return out;
+}
+
+/** A few SAMPLE reviews (isSample: true) for the traveler profiles. */
+export function buildSampleReviews(now: Date): Record<string, Record<string, unknown>> {
+  const texts: [string, string, number, string | null][] = [
+    ["sample_traveler_1", "sample_traveler_2", 5, "Very kind and on time."],
+    ["sample_traveler_1", "sample_traveler_3", 5, "تعامل راقٍ وسرعة في التسليم."],
+    ["sample_traveler_1", "sample_traveler_5", 4, null],
+    ["sample_traveler_2", "sample_traveler_1", 5, "الغرض وصل بحالة ممتازة."],
+    ["sample_traveler_2", "sample_traveler_9", 4, "Good, a little late."],
+    ["sample_traveler_3", "sample_traveler_7", 5, "Easy to talk to."],
+  ];
+  const name = (id: string): string => SAMPLE_TRAVELERS.find((t) => t.id === id)?.displayName ?? "";
+  const out: Record<string, Record<string, unknown>> = {};
+  texts.forEach(([toUid, fromUid, stars, text], i) => {
+    const at = new Date(now.getTime() - (i + 1) * 3 * 24 * HOUR);
+    out[`sample_review_${i + 1}`] = {
+      orderId: `sample_order_${i + 1}`,
+      fromUid,
+      toUid,
+      byRole: "customer",
+      toRole: "traveler",
+      fromSummary: { displayName: name(fromUid), photoPath: null },
+      scores: { communication: 5, reliability: stars, timeliness: 4, overall: stars },
+      text,
+      state: "published",
+      revealAt: at,
+      createdAt: at,
+      publishedAt: at,
+      isSample: true,
+    };
+  });
   return out;
 }

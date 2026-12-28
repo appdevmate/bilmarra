@@ -20,7 +20,9 @@ import {
 } from "./config";
 import { conversationEvidence } from "./conversations";
 import { db } from "./firebase";
+import { prefsFrom } from "./push";
 import { enforceRateLimit } from "./rate_limit";
+import { reviewForReport } from "./reviews";
 
 function invalid(field: string): HttpsError {
   return new HttpsError("invalid-argument", `invalid-${field}`);
@@ -97,10 +99,11 @@ export async function setFavoriteHandler(
   const profileRef = firestore.collection("users").doc(uid);
 
   await firestore.runTransaction(async (tx) => {
-    const [favorite, counter, profile] = await Promise.all([
+    const [favorite, counter, profile, settings] = await Promise.all([
       tx.get(favoriteRef),
       tx.get(counterRef),
       tx.get(profileRef),
+      tx.get(firestore.collection("user_private").doc(uid)),
     ]);
     // Read again inside the transaction: an account deleted (or suspended)
     // meanwhile makes this transaction retry and then fail, so no favorite
@@ -122,6 +125,10 @@ export async function setFavoriteHandler(
         uid,
         type: input.type,
         targetId: input.targetId,
+        // Phase 8: a copy of the trip alert switch (reminders.ts).
+        ...(input.type === "destination"
+          ? { alerts: prefsFrom(settings.get("notificationPrefs")).tripAlerts }
+          : {}),
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
@@ -136,7 +143,7 @@ export async function setFavoriteHandler(
 }
 
 export interface ReportInput {
-  targetType: "trip" | "conversation";
+  targetType: "trip" | "conversation" | "review";
   targetId: string;
   reason: ReportReason;
   note: string | null;
@@ -146,7 +153,7 @@ export function parseReportInput(data: unknown): ReportInput {
   if (!isRecord(data)) throw invalid("input");
   onlyKeys(data, ["targetType", "targetId", "reason", "note"]);
   const { targetType, targetId, reason, note } = data;
-  if (targetType !== "trip" && targetType !== "conversation") throw invalid("targetType");
+  if (targetType !== "trip" && targetType !== "conversation" && targetType !== "review") throw invalid("targetType");
   if (typeof targetId !== "string" || !ID_PATTERN.test(targetId)) throw invalid("targetId");
   if (typeof reason !== "string" || !(REPORT_REASONS as readonly string[]).includes(reason)) {
     throw invalid("reason");
@@ -189,6 +196,10 @@ export async function reportContentHandler(
       reportedUid: customerId === uid ? travelerId : customerId,
       evidence: await conversationEvidence(input.targetId),
     };
+  } else if (input.targetType === "review") {
+    // Phase 8: a copy of the text and stars stays, also after the writer
+    // deletes their account.
+    extra = await reviewForReport(uid, input.targetId);
   } else {
     await checkTripTarget(uid, input.targetId);
   }

@@ -1,5 +1,6 @@
 import { HttpsError } from "firebase-functions/https";
 
+import { cleanInviteCode } from "./invite_code";
 import { LIMITS, POLICY_TYPES, PolicyVersions, QATAR_AREAS } from "./config";
 
 export interface CreateProfileInput {
@@ -9,6 +10,8 @@ export interface CreateProfileInput {
   bio: string | null;
   ageConfirmed18: true;
   acceptedPolicyVersions: PolicyVersions;
+  /** Phase 8: a friend's code. A wrong one is null, never an error. */
+  inviteCode: string | null;
 }
 
 const CONTACT_DIGITS = /[0-9٠-٩۰-۹]{8,}/;
@@ -61,6 +64,7 @@ export function parseCreateProfileInput(data: unknown): CreateProfileInput {
     "bio",
     "ageConfirmed18",
     "acceptedPolicyVersions",
+    "inviteCode",
   ]);
   for (const key of Object.keys(data)) {
     if (!allowed.has(key)) throw invalid(key);
@@ -113,5 +117,6 @@ export function parseCreateProfileInput(data: unknown): CreateProfileInput {
     bio,
     ageConfirmed18: true,
     acceptedPolicyVersions: accepted,
+    inviteCode: cleanInviteCode(data.inviteCode),
   };
 }

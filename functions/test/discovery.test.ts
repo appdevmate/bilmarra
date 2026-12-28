@@ -209,7 +209,7 @@ describe("sample data (seed)", () => {
   it("trip traveler summaries hold no private fields", () => {
     for (const t of trips) {
       expect(Object.keys(t.travelerSummary).sort()).toEqual(
-        ["displayName", "photoPath", "ratingAvg", "ratingCount", "verificationLevel"].sort(),
+        ["displayName", "isTrustedTraveler", "photoPath", "ratingAvg", "ratingCount", "verificationLevel"].sort(),
       );
     }
     for (const p of Object.values(sampleTravelerProfiles(now))) {

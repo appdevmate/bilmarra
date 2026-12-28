@@ -326,8 +326,12 @@ describe("createRequest", () => {
     expect(r.item.url).toBe("https://www.amazon.ae/dp/B0123");
     expect(r.allowedItemConfirmed.guidelinesVersion).toBeTypeOf("string");
     // Only public summary fields; no phone, email or private data anywhere.
-    expect(Object.keys(r.customerSummary).sort()).toEqual(["displayName", "photoPath", "verificationLevel"]);
-    expect(Object.keys(r.tripSummary.traveler).sort()).toEqual(["displayName", "photoPath", "verificationLevel"]);
+    const PERSON_FIELDS = [
+      "customerRatingAvg", "customerRatingCount", "displayName", "isTrustedTraveler", "photoPath", "ratingAvg",
+      "ratingCount", "verificationLevel",
+    ];
+    expect(Object.keys(r.customerSummary).sort()).toEqual(PERSON_FIELDS);
+    expect(Object.keys(r.tripSummary.traveler).sort()).toEqual(PERSON_FIELDS);
     expect(JSON.stringify(r)).not.toMatch(/\+974|@example\.com/);
     expect(Object.keys(r).sort()).toEqual(
       [

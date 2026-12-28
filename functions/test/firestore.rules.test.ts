@@ -740,3 +740,111 @@ describe("orders, events, disputes, order_secrets (Phase 7)", () => {
     }
   });
 });
+
+describe("reviews (Phase 8)", () => {
+  const base = {
+    orderId: "o1", fromUid: "alice", toUid: "bob", byRole: "customer", toRole: "traveler",
+    scores: { overall: 5 }, text: null,
+  };
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      await setDoc(doc(admin, "reviews/pub"), { ...base, state: "published" });
+      await setDoc(doc(admin, "reviews/wait"), { ...base, state: "waiting" });
+      await setDoc(doc(admin, "reviews/hid"), { ...base, state: "hidden" });
+    });
+  });
+
+  it("published: any signed-in user, no guests", async () => {
+    await assertSucceeds(getDoc(doc(db("carol"), "reviews/pub")));
+    await assertFails(getDoc(doc(db(), "reviews/pub")));
+  });
+
+  it("waiting, hidden and missing look the same to the other person", async () => {
+    for (const id of ["wait", "hid", "missing"]) await assertFails(getDoc(doc(db("bob"), `reviews/${id}`)));
+    await assertSucceeds(getDoc(doc(db("alice"), "reviews/wait")));
+    const about = [where("toUid", "==", "bob"), where("toRole", "==", "traveler")];
+    await assertFails(getDocs(query(collection(db("bob"), "reviews"), ...about, limit(20))));
+    await assertFails(getDocs(query(collection(db("bob"), "reviews"), where("orderId", "==", "o1"), limit(20))));
+  });
+
+  it("lists: published ones, or my own, at most 20", async () => {
+    const published = [where("toUid", "==", "bob"), where("toRole", "==", "traveler"), where("state", "==", "published")];
+    await assertSucceeds(getDocs(query(collection(db("bob"), "reviews"), ...published, limit(20))));
+    await assertFails(getDocs(query(collection(db("bob"), "reviews"), ...published, limit(21))));
+    const mine = [where("fromUid", "==", "alice"), where("orderId", "==", "o1")];
+    await assertSucceeds(getDocs(query(collection(db("alice"), "reviews"), ...mine, limit(1))));
+  });
+
+  it("nobody writes from the app", async () => {
+    await assertFails(setDoc(doc(db("alice"), "reviews/new"), { ...base, state: "published" }));
+    await assertFails(updateDoc(doc(db("alice"), "reviews/wait"), { text: "x" }));
+    await assertFails(deleteDoc(doc(db("alice"), "reviews/pub")));
+  });
+});
+
+describe("notifications (Phase 8)", () => {
+  const entry = { uid: "alice", type: "new_request", group: "orders", params: {}, readAt: null };
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "notifications/n1"), entry);
+      await setDoc(doc(ctx.firestore(), "notifications/n2"), { ...entry, readAt: new Date() });
+    });
+  });
+
+  it("only the owner reads, at most 30", async () => {
+    await assertSucceeds(getDoc(doc(db("alice"), "notifications/n1")));
+    await assertFails(getDoc(doc(db("bob"), "notifications/n1")));
+    await assertFails(getDoc(doc(db(), "notifications/n1")));
+    const mine = where("uid", "==", "alice");
+    await assertSucceeds(getDocs(query(collection(db("alice"), "notifications"), mine, limit(30))));
+    await assertFails(getDocs(query(collection(db("alice"), "notifications"), mine, limit(31))));
+    await assertFails(getDocs(query(collection(db("bob"), "notifications"), mine, limit(30))));
+  });
+
+  it("the owner can only mark as read, once, with server time", async () => {
+    const mine = doc(db("alice"), "notifications/n1");
+    await assertFails(updateDoc(mine, { readAt: new Date(2020, 1, 1) }));
+    await assertFails(updateDoc(mine, { readAt: serverTimestamp(), type: "x" }));
+    await assertFails(updateDoc(doc(db("bob"), "notifications/n1"), { readAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(mine, { readAt: serverTimestamp() }));
+    await assertFails(updateDoc(mine, { readAt: null }));
+    await assertFails(updateDoc(doc(db("alice"), "notifications/n2"), { readAt: serverTimestamp() }));
+    await assertFails(deleteDoc(mine));
+    await assertFails(setDoc(doc(db("alice"), "notifications/n3"), entry));
+  });
+});
+
+describe("notification switches (Phase 8)", () => {
+  const prefs = { orders: true, messages: false, reviews: true, tripAlerts: true };
+  const save = (value: unknown, uid = "alice"): Promise<void> =>
+    updateDoc(doc(db(uid), "user_private/alice"), { notificationPrefs: value, updatedAt: serverTimestamp() });
+
+  it("exactly four yes/no values, own document only", async () => {
+    await assertSucceeds(save(prefs));
+    await assertFails(save(prefs, "bob"));
+    await assertFails(save({ ...prefs, extra: true }));
+    await assertFails(save({ orders: true }));
+    await assertFails(save({ ...prefs, orders: "yes" }));
+    await assertFails(save("all"));
+  });
+});
+
+describe("server-only collections (Phase 8)", () => {
+  it.each([
+    "rating_votes", "traveler_stats", "trust_pairs", "push_devices", "push_log", "push_claims", "alert_counts",
+    "invite_codes", "referrals",
+  ])("%s: no read, no write", async (name) => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `${name}/alice`), { uid: "alice" });
+    });
+    await assertFails(getDoc(doc(db("alice"), `${name}/alice`)));
+    await assertFails(setDoc(doc(db("alice"), `${name}/x`), { uid: "alice" }));
+  });
+
+  it("the app cannot set the badge or an average", async () => {
+    for (const field of ["isTrustedTraveler", "customerRatingAvg", "customerRatingCount", "ratingAvg"]) {
+      await assertFails(updateDoc(doc(db("alice"), "users/alice"), { [field]: 5, updatedAt: serverTimestamp() }));
+    }
+  });
+});

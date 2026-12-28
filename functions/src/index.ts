@@ -7,7 +7,7 @@
  */
 import { CallableOptions, onCall } from "firebase-functions/https";
 import { setGlobalOptions } from "firebase-functions/options";
-import { onDocumentWritten } from "firebase-functions/firestore";
+import { onDocumentCreated, onDocumentWritten } from "firebase-functions/firestore";
 import { onSchedule } from "firebase-functions/scheduler";
 
 import { deleteMyAccountHandler } from "./account";
@@ -29,6 +29,11 @@ import {
   withdrawDisputeHandler,
 } from "./orders";
 import { runJobs } from "./jobs";
+import { getInviteCodeHandler } from "./invites";
+import { pushChatMessage, pushNotification, registerDeviceHandler, unregisterDeviceHandler } from "./push";
+import { runNotificationCleanup, runReminders, sendTripAlerts, syncAlertFlag } from "./reminders";
+import { moderateReviewHandler, runReviewPublishing, submitReviewHandler, syncReviewSummaries } from "./reviews";
+import { runDailyTrust, trustOnProfileChange } from "./trust";
 import {
   blockUserHandler,
   markConversationReadHandler,
@@ -117,6 +122,37 @@ export const withdrawDispute = onCall(callableOptions, (request) => withdrawDisp
 export const addDisputeStatement = onCall(callableOptions, (request) => addDisputeStatementHandler(request));
 export const resolveDispute = onCall(callableOptions, (request) => resolveDisputeHandler(request));
 
+// Phase 8: reviews, notifications, invites (docs/adr/0011, 0012).
+export const submitReview = onCall(callableOptions, (request) => submitReviewHandler(request));
+export const moderateReview = onCall(callableOptions, (request) => moderateReviewHandler(request));
+export const registerDevice = onCall(callableOptions, (request) => registerDeviceHandler(request));
+export const unregisterDevice = onCall(callableOptions, (request) => unregisterDeviceHandler(request));
+export const getInviteCode = onCall(callableOptions, (request) => getInviteCodeHandler(request));
+
+/** Sends the push of a new list entry. */
+export const onNotificationCreated = onDocumentCreated("notifications/{id}", async (event) => {
+  await pushNotification(event.params.id);
+});
+
+/** Chat messages: push only, no list entry. */
+export const onMessageCreated = onDocumentCreated("conversations/{requestId}/messages/{messageId}", async (event) => {
+  await pushChatMessage(event.params.requestId, event.params.messageId, event.data?.data());
+});
+
+/** Trip alerts: only for a new trip, never for an edit. */
+export const onTripCreated = onDocumentCreated("trips/{tripId}", async (event) => {
+  await sendTripAlerts(event.params.tripId);
+});
+
+export const onUserPrivateWritten = onDocumentWritten("user_private/{uid}", async (event) => {
+  await syncAlertFlag(event.params.uid, event.data?.before?.data(), event.data?.after?.data());
+});
+
+/** Once a day: the trusted traveler badge (time-based conditions). */
+export const dailyTrust = onSchedule({ schedule: "every day 03:00", timeZone: "Asia/Qatar" }, async () => {
+  await runDailyTrust();
+});
+
 /**
  * Scheduled trip job. On a real project this uses Cloud Scheduler (needs
  * the Blaze plan). The emulator does not run schedules by itself: use
@@ -124,7 +160,15 @@ export const resolveDispute = onCall(callableOptions, (request) => resolveDisput
  */
 export const tripLifecycle = onSchedule(
   { schedule: "every 15 minutes", timeZone: "Asia/Qatar" },
-  () => runJobs([() => runTripLifecycle(), () => runRequestLifecycle(), () => runOrderLifecycle()]),
+  () =>
+    runJobs([
+      () => runTripLifecycle(),
+      () => runRequestLifecycle(),
+      () => runOrderLifecycle(),
+      () => runReviewPublishing(),
+      () => runReminders(),
+      () => runNotificationCleanup(),
+    ]),
 );
 
 /**
@@ -147,4 +191,6 @@ export const onUserProfileWritten = onDocumentWritten("users/{uid}", async (even
   const after = event.data?.after?.data();
   await syncTravelerTrips(event.params.uid, before, after);
   await syncUserRequests(event.params.uid, before, after);
+  await syncReviewSummaries(event.params.uid, before, after);
+  await trustOnProfileChange(event.params.uid, before, after);
 });

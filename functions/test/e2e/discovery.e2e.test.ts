@@ -203,7 +203,7 @@ describe("discovery (client SDK -> emulators, seeded sample data)", () => {
     const snap = await getDoc(doc(firestore, `trips_public/${visible.id}`));
     expect(snap.exists()).toBe(true);
     // The public summary carries no contact details.
-    const allowed = ["displayName", "photoPath", "ratingAvg", "ratingCount", "verificationLevel"];
+    const allowed = ["displayName", "isTrustedTraveler", "photoPath", "ratingAvg", "ratingCount", "verificationLevel"];
     for (const key of Object.keys(snap.get("travelerSummary") as object)) {
       expect(allowed).toContain(key);
     }

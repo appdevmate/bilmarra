@@ -202,6 +202,7 @@ describe("publishTrip", () => {
     expect(trip.travelerId).toBe("alice");
     expect(trip.travelerSummary).toEqual({
       displayName: "Alice",
+      isTrustedTraveler: false,
       photoPath: null,
       ratingAvg: 4.5,
       ratingCount: 2,

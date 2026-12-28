@@ -8,9 +8,13 @@ import { adminAuth, bucket, db } from "./firebase";
 import { enforceRateLimit } from "./rate_limit";
 import { deleteChatData } from "./chat";
 import { UPLOAD_PREFIXES } from "./images";
+import { deleteInviteData } from "./invites";
 import { deleteOrderData } from "./orders";
+import { deleteDevices, deleteNotifications } from "./push";
 import { deleteRequestData } from "./requests";
+import { deleteReviewData } from "./reviews";
 import { deleteTravelerData } from "./trips";
+import { deleteTrustData } from "./trust";
 
 function isCode(error: unknown, code: string): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === code;
@@ -45,6 +49,9 @@ export async function deleteMyAccountHandler(
     if (!isCode(error, "auth/user-not-found")) throw error;
   }
 
+  // Phase 8: phones first, so nothing is pushed during the deletion.
+  await deleteDevices(uid);
+
   const firestore = db();
   const [locations, favorites] = await Promise.all([
     firestore.collection("saved_locations").where("uid", "==", uid).get(),
@@ -71,6 +78,12 @@ export async function deleteMyAccountHandler(
   await deleteTravelerData(uid);
   // Phase 6: the user's messages, photos, shared number, blocks, chat state.
   await deleteChatData(uid);
+  // Phase 8. The list goes last: closing requests above adds entries.
+  await deleteReviewData(uid);
+  await deleteTrustData(uid);
+  await deleteInviteData(uid);
+  await firestore.collection("alert_counts").doc(uid).delete();
+  await deleteNotifications(uid);
 
   await bucket().deleteFiles({ prefix: `users/${uid}/` });
   for (const prefix of UPLOAD_PREFIXES) {

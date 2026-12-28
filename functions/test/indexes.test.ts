@@ -70,4 +70,17 @@ describe("firestore.indexes.json covers the app's queries", () => {
   it("saved addresses (Phase 2)", () => {
     expect(has("saved_locations", ["uid ASCENDING", "createdAt DESCENDING"])).toBe(true);
   });
+
+  it.each([
+    ["reviews", "a person's reviews", ["toUid ASCENDING", "toRole ASCENDING", "state ASCENDING", "publishedAt DESCENDING"]],
+    [
+      "reviews",
+      "the newest review of a pair",
+      ["toUid ASCENDING", "toRole ASCENDING", "fromUid ASCENDING", "state ASCENDING", "publishedAt DESCENDING"],
+    ],
+    ["reviews", "scheduled job: publishing", ["state ASCENDING", "revealAt ASCENDING"]],
+    ["notifications", "the list", ["uid ASCENDING", "createdAt DESCENDING"]],
+  ])("%s (Phase 8): %s", (group, _name, fields) => {
+    expect(has(group, fields)).toBe(true);
+  });
 });

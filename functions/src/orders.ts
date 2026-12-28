@@ -27,6 +27,7 @@ import { DISPUTE_REASONS, ORDER_CANCEL_REASONS, ORDER_LIMITS } from "./config";
 import { blockRef, conversationRef } from "./conversations";
 import { hashDeliveryCode, newDeliveryCode, sameHash, textHasCode } from "./delivery_code";
 import { db } from "./firebase";
+import { notify } from "./notify";
 import {
   AFTER_PURCHASE,
   BEFORE_PURCHASE,
@@ -324,6 +325,12 @@ export async function setMeetingPointHandler(
       meetingVersion: version,
       updatedAt: FieldValue.serverTimestamp(),
     });
+    notify(tx, {
+      id: `meet_${orderId}_${version}`,
+      uid: ctx.otherId,
+      type: "meeting_suggested",
+      params: { requestId: orderId },
+    });
     return { version };
   });
 }
@@ -349,6 +356,12 @@ export async function agreeMeetingPointHandler(
     if (point.byRole === ctx.role) throw refused("own-meeting-point");
     if (point.agreed !== true) {
       tx.update(orderRef(orderId), { "meetingPoint.agreed": true, updatedAt: FieldValue.serverTimestamp() });
+      notify(tx, {
+        id: `meet_${orderId}_${version}_ok`,
+        uid: ctx.otherId,
+        type: "meeting_agreed",
+        params: { requestId: orderId },
+      });
     }
     return { agreed: true as const };
   });
@@ -600,6 +613,12 @@ export async function addDisputeStatementHandler(
       [`dispute.statements.${ctx.role}`]: true,
       updatedAt: FieldValue.serverTimestamp(),
     });
+    notify(tx, {
+      id: `problem_${disputeId}_${ctx.role}`,
+      uid: ctx.otherId,
+      type: "problem_update",
+      params: { requestId: orderId },
+    });
     return { added: true as const };
   });
 }
@@ -637,6 +656,14 @@ export async function resolveDisputeHandler(
         { merge: true },
       );
       tx.update(orderRef(orderId), { dispute: null, updatedAt: FieldValue.serverTimestamp() });
+      for (const role of ["customer", "traveler"] as const) {
+        notify(tx, {
+          id: `problem_${disputeId}_closed_${role}`,
+          uid: String(role === "customer" ? order.customerId : order.travelerId),
+          type: "problem_update",
+          params: { requestId: orderId },
+        });
+      }
     } else {
       if (!findMove("resolveDispute", status, "admin", result)) throw refused("move-not-allowed");
       after = writeMove(

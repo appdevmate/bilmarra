@@ -283,6 +283,82 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "toUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "toRole",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "state",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publishedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "toUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "toRole",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "fromUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "state",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publishedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "state",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "revealAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "notifications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "uid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
@@ -307,6 +383,42 @@
     {
       "collectionGroup": "conversations",
       "fieldPath": "phoneShared",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "orders",
+      "fieldPath": "meetingPoint",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "orders",
+      "fieldPath": "dispute",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "orders",
+      "fieldPath": "disputeCounts",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "notifications",
+      "fieldPath": "params",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "reviews",
+      "fieldPath": "scores",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "reviews",
+      "fieldPath": "fromSummary",
       "ttl": false,
       "indexes": []
     }
