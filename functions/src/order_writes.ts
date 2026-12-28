@@ -207,6 +207,8 @@ export function writeMove(tx: Transaction, orderId: string, prepared: PreparedMo
     purchasedAt: toDate(purchasedAt),
     deliveredAt: toDate(deliveredAt),
     afterHold: input.afterHold,
+    from,
+    currentDeadline: toDate(order.deadlineAt),
   });
 
   const update: DocumentData = {

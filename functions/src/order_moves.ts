@@ -186,7 +186,17 @@ export interface DeadlineInput {
   deliveredAt?: Date | null;
   /** The move ends a hold (M16, M17). */
   afterHold?: boolean;
+  /** Where the order is now and its deadline, when it is not on hold. */
+  from?: OrderStatus;
+  currentDeadline?: Date | null;
 }
+
+/** Statuses that share one deadline: moving inside a group never shortens it. */
+const DEADLINE_GROUPS: readonly (readonly OrderStatus[])[] = [
+  ["traveler_accepted", "shopping"],
+  AFTER_PURCHASE,
+  HANDED_OVER,
+];
 
 /** `deadlineAt` for an order that enters `status`, or null for none. */
 export function deadlineFor(status: OrderStatus, input: DeadlineInput): Date | null {
@@ -216,6 +226,11 @@ export function deadlineFor(status: OrderStatus, input: DeadlineInput): Date | n
       return null;
   }
   if (input.afterHold) at = Math.max(at, now.getTime() + T.afterHoldHours * HOUR_MS);
+  // A hold can have given more time than the plain rule: keep it.
+  const { from, currentDeadline } = input;
+  if (from && currentDeadline && DEADLINE_GROUPS.some((g) => g.includes(from) && g.includes(status))) {
+    at = Math.max(at, currentDeadline.getTime());
+  }
   return new Date(at);
 }
 

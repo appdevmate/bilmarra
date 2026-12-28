@@ -744,6 +744,20 @@ describe("meeting point", () => {
 // -------------------------------------------------------------- problems
 
 describe("problems (D4)", () => {
+  it("the time given after a hold is not taken away by \"I got it\"", async () => {
+    const { id } = await agree();
+    await buy(id);
+    await force(id, "delivered");
+    await problem(id, "cust", "delivered");
+    // The hold took much longer than the 24-hour problem window.
+    await withdraw("cust", id, at(80));
+    expect((await order(id)).deadlineAt.toDate()).toEqual(at(104));
+    await confirmReceiptHandler(call("cust", { orderId: id, fromStatus: "delivered" }), at(81));
+    const got = await order(id);
+    expect(got.status).toBe("customer_confirmed");
+    expect(got.deadlineAt.toDate()).toEqual(at(104));
+  });
+
   it("puts the order on hold with a record and the chat as evidence; the opener can take it back", async () => {
     const { id } = await agree();
     await sendMessageHandler(call("cust", { requestId: id, clientMessageId: randomUUID(), kind: "text", text: "Coffee please" }), NOW);

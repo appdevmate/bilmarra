@@ -107,6 +107,14 @@ describe("deadlines (owner decision D1)", () => {
     expect(deadlineFor("delivered", { now, tripReturnAt: h(0), deliveredAt: now })).toEqual(h(24));
     expect(deadlineFor("customer_confirmed", { now, tripReturnAt: h(0), deliveredAt: h(-10) })).toEqual(h(14));
     expect(deadlineFor("customer_confirmed", { now, tripReturnAt: h(0), deliveredAt: h(-99), afterHold: true })).toEqual(h(24));
+    // The time a hold gave is kept inside the same step, and only there.
+    const kept = { now, tripReturnAt: h(-99), purchasedAt: h(-99), deliveredAt: h(-99), currentDeadline: h(20) };
+    expect(deadlineFor("customer_confirmed", { ...kept, from: "delivered" })).toEqual(h(20));
+    expect(deadlineFor("ready_for_handover", { ...kept, from: "item_purchased" })).toEqual(h(20));
+    expect(deadlineFor("shopping", { ...kept, from: "traveler_accepted" })).toEqual(h(20));
+    expect(deadlineFor("customer_confirmed", { ...kept, from: "ready_for_handover" })).toEqual(h(-75));
+    // An earlier time never replaces the plain rule.
+    expect(deadlineFor("customer_confirmed", { ...kept, from: "delivered", deliveredAt: now })).toEqual(h(24));
   });
 
   it("no deadline while on hold and when ended; the job moves each other status one way", () => {

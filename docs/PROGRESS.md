@@ -123,6 +123,10 @@ Not tested here (manual or later):
   side.". 539 app tests pass; the 2 changed test files were run again after
   the review fixes (122 pass). code-review-specialist and
   mobile-product-designer: APPROVE.
+- Fixed (BLM-T-0083): "I got it" could shorten the time a hold gave to
+  report a problem. 551 backend tests pass. mobile-security-specialist and
+  code-review-specialist: APPROVE.
+- Arabic orders list and order page looked right on the phone.
 Two accounts (Traveler, Customer): new trip and request, agree the fee,
 confirm, shop, buy, meeting point, code, "I got it"; one order with a
 problem that is taken back; sign out and sign in again without closing the

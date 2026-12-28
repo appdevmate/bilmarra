@@ -94,12 +94,14 @@ in those minutes.
 | quote_accepted | 12 hours after agreement, or the trip's return if sooner, but always at least 2 hours | M12 expired | M3 refused; M11 allowed |
 | traveler_accepted, shopping | 12 hours after the trip's return | M13 expired | M4 refused; M5, M11 allowed |
 | item_purchased, ready_for_handover | 72 hours after the later of trip return and purchase | M14 disputed | M6, M7, M8, M15 allowed |
-| delivered, customer_confirmed | 24 hours after `deliveredAt` (does not restart on M9) | M10 completed | M9 allowed; M15 refused |
+| delivered, customer_confirmed | 24 hours after `deliveredAt` (does not restart on M9), or later after a hold, see below | M10 completed | M9 allowed; M15 refused |
 | disputed | none (waits for a person) | nothing | - |
 | completed, cancelled, expired | none | nothing | - |
 
 M8 and M17 set `deliveredAt` if it is empty. After M16 and M17 the deadline
 is at least 24 hours from now, so nothing jumps right after a hold ends.
+Moves inside one row of the table (for example M9) never make that time
+shorter.
 
 ## Side effects of every move (same transaction)
 
