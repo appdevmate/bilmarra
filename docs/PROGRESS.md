@@ -8,7 +8,9 @@ returns, hand over 72 hours, report 24 hours after delivery); D2 cancel only
 before purchase; D3 6-digit delivery code with "I got it" as the backup; D4
 a problem, or a block after purchase, puts the order on hold. All 5 company
 reviewers APPROVE (round 2, plus a code review of the last small fixes).
-Waiting for the owner phone check. Branch `claude/project-thread-w0ker9`.
+Owner phone check PASSED 28 Dec 2026 after 4 small fixes. Phase 7 is DONE.
+Branch `claude/project-thread-w0ker9`. Next: Phase 8 (reviews and
+notifications), when the owner says.
 
 Phase 6 (chat between the two people of a request): BUILT and
 company-reviewed on 21 Dec 2026, on the Firebase Emulator Suite. Owner
@@ -113,9 +115,11 @@ Not tested here (manual or later):
 - `npm --prefix functions run lint` and `build`: clean.
 - Backend emulator tests: 550 passed. End-to-end: 22 passed.
 
-## Owner check, Phase 7: IN PROGRESS (28 Dec 2026)
+## Owner check, Phase 7: PASSED (28 Dec 2026) after 4 small fixes
 
-- Worked on the phone so far: change accounts without closing the app,
+- The owner saw the new label as a picture and said OK; the 4 fixes were not
+  run on the phone.
+- Worked on the phone: change accounts without closing the app,
   request, accept, shop, buy, meeting point, delivery code (wrong and
   right), report a problem and take it back.
 - Fixed (BLM-T-0082): "You both agreed." was hard to see; a new account
