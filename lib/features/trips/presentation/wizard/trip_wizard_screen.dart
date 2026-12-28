@@ -8,7 +8,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../../authentication/application/auth_providers.dart';
 import '../../../authentication/domain/auth_user.dart';
-import '../../../notifications/presentation/app_notifications.dart';
+import '../../../../core/push/push_service.dart';
 import '../../application/trip_wizard_controller.dart';
 import '../../application/trips_providers.dart';
 import '../../domain/place.dart';

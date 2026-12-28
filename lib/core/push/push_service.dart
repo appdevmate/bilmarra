@@ -73,6 +73,19 @@ final pushTargetProvider = NotifierProvider<PushTargetController, PushTarget?>(
   PushTargetController.new,
 );
 
+/// Set after the first request or trip: a good moment to ask about phone
+/// notifications (never at the first start).
+class PushAskController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void ask() => state++;
+}
+
+final pushAskProvider = NotifierProvider<PushAskController, int>(
+  PushAskController.new,
+);
+
 /// Keeps "this phone gets the pushes of this user" right: on at sign-in when
 /// the phone allows it, off at sign-out. A problem here never stops the app
 /// or a sign-out.
@@ -123,14 +136,23 @@ class PushService {
     if (!_client.isSupported) return;
     _uid = uid;
     await _quietly(() async {
-      // The last sign-out could not turn push off: do it before this user
-      // gets the phone.
-      if (_prefs.getBool(PrefKeys.pushOffPending) ?? false) await _turnOff();
-      if (_uid != uid) return;
+      // Push is still on for someone else (the last sign-out could not turn
+      // it off): do that before this user gets the phone.
+      final String? before = _prefs.getString(PrefKeys.pushFor);
+      if (before != null && before != uid) await _turnOff();
       if (await _client.permission() == PushPermission.granted) {
-        await _client.register();
+        await _turnOn(uid);
       }
     });
+  }
+
+  /// Only while [uid] is still the signed-in user: the session can end while
+  /// the phone shows its question.
+  Future<void> _turnOn(String uid) async {
+    if (_uid != uid) return;
+    await _prefs.setString(PrefKeys.pushFor, uid);
+    await _client.register();
+    if (_uid != uid) await _turnOff();
   }
 
   Future<void> _onRegistered(String id) async {
@@ -165,19 +187,20 @@ class PushService {
     await _turnOff();
   }
 
-  /// Remembers that push must go off until it worked (tried again at the
-  /// next sign-in or start).
+  /// [PrefKeys.pushFor] stays until it worked, so it is tried again at the
+  /// next start or sign-in.
   Future<void> _turnOff() => _quietly(() async {
-    await _prefs.setBool(PrefKeys.pushOffPending, true);
+    if (_prefs.getString(PrefKeys.pushFor) == null) return;
     await _client.unregister().timeout(_timeout);
     _installationId = null;
-    await _prefs.remove(PrefKeys.pushOffPending);
+    await _prefs.remove(PrefKeys.pushFor);
   });
 
-  /// At start-up without a user: finish a sign-out that did not work.
+  /// Nobody with a profile is signed in: push must be off. Finishes a
+  /// sign-out that did not work, also when the app was closed meanwhile.
   Future<void> onSignedOut() async {
     if (!_client.isSupported || _uid != null) return;
-    if (_prefs.getBool(PrefKeys.pushOffPending) ?? false) await _turnOff();
+    await _turnOff();
   }
 
   /// True when the app should explain and ask: once, and only when the phone
@@ -194,9 +217,12 @@ class PushService {
 
   /// The user answered our explanation. [yes] opens the phone's question.
   Future<void> answer({required bool yes}) => _quietly(() async {
+    final String? uid = _uid;
     await _prefs.setBool(PrefKeys.pushAsked, true);
-    if (yes && await _client.askPermission() == PushPermission.granted) {
-      await _client.register();
+    if (yes &&
+        await _client.askPermission() == PushPermission.granted &&
+        uid != null) {
+      await _turnOn(uid);
     }
   });
 

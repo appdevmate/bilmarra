@@ -13,12 +13,16 @@ import 'package:bilmarra/features/reviews/domain/review.dart';
 // In-memory services for Phase 8 widget tests (test code, not shipped). The
 // real rules are tested in functions/test/phase8.test.ts.
 
-Stream<T> _live<T>(T Function() read, Stream<void> changes) =>
-    Stream<T>.multi((MultiStreamController<T> c) {
-      c.add(read());
-      final StreamSubscription<void> sub = changes.listen((_) => c.add(read()));
-      c.onCancel = sub.cancel;
-    });
+Stream<T> _live<T>(
+  T Function() read,
+  Stream<void> changes, [
+  Completer<void>? gate,
+]) => Stream<T>.multi((MultiStreamController<T> c) async {
+  await gate?.future;
+  c.add(read());
+  final StreamSubscription<void> sub = changes.listen((_) => c.add(read()));
+  c.onCancel = sub.cancel;
+});
 
 Review testReview({
   String id = 'o9_customer',
@@ -62,6 +66,13 @@ class FakeReviews implements ReviewsRepository {
   /// The next this many page reads fail.
   int pageErrors = 0;
 
+  /// The next this many live reads fail; [streamGate] holds them back.
+  int streamErrors = 0;
+  Completer<void>? streamGate;
+
+  /// Whose reviews [about] are; anyone else has none.
+  String aboutUid = 'mariam';
+
   /// The signed-in test user's side, for [submit].
   RequestRole me = RequestRole.customer;
 
@@ -72,23 +83,30 @@ class FakeReviews implements ReviewsRepository {
 
   @override
   Stream<Review?> watchOrderReview(String orderId, RequestRole by) {
-    // Like the rules: the other person's waiting review reads as "none".
+    if (streamErrors > 0) {
+      streamErrors--;
+      return Stream<Review?>.error(StateError('offline'));
+    }
+    // Like the rules: the other person's waiting or hidden review reads as
+    // "none".
     Review? read() {
       final Review? r = _ofOrders['${orderId}_${by.name}'];
-      return r != null && r.state == ReviewState.waiting && by != me ? null : r;
+      return r != null && r.state != ReviewState.published && by != me
+          ? null
+          : r;
     }
 
     // And a refused read ends.
     return read() == null
-        ? Stream<Review?>.value(null)
-        : _live(read, _changes.stream);
+        ? _live(() => null, const Stream<void>.empty(), streamGate)
+        : _live(read, _changes.stream, streamGate);
   }
 
   @override
-  Future<List<Review>> reviewsAbout(
+  Future<ReviewPage> reviewsAbout(
     String uid,
     RequestRole role, {
-    Review? after,
+    Object? after,
   }) async {
     await gate?.future;
     if (pageErrors > 0) {
@@ -100,10 +118,20 @@ class FakeReviews implements ReviewsRepository {
       for (final Review r in about)
         if (r.byRole != role) r,
     ];
-    final int start = after == null
-        ? 0
-        : all.indexWhere((Review r) => r.id == after.id) + 1;
-    return all.skip(start).take(ReviewRules.pageSize).toList();
+    if (uid != aboutUid) all.clear();
+    final int start = after is int ? after : 0;
+    final List<int> page = <int>[for (int i = start; i < all.length; i++) i]
+        .take(ReviewRules.pageSize)
+        .toList();
+    final ReviewPage read = reviewPage(
+      page,
+      ReviewRules.pageSize,
+      (int i) => all[i],
+    );
+    return (
+      items: read.items,
+      next: read.next == null ? null : start + ReviewRules.pageSize,
+    );
   }
 
   @override
@@ -180,7 +208,11 @@ class FakeNotifications implements NotificationsRepository {
   NotificationPrefs prefs = const NotificationPrefs();
   bool failWrites = false;
   int streamErrors = 0;
+  int prefsErrors = 0;
+
+  /// Holds writes back; [streamGate] holds the first reads back.
   Completer<void>? gate;
+  Completer<void>? streamGate;
 
   void arrive(AppNotification n) {
     _items.insert(0, n);
@@ -193,7 +225,11 @@ class FakeNotifications implements NotificationsRepository {
       streamErrors--;
       return Stream<List<AppNotification>>.error(StateError('offline'));
     }
-    return _live(() => List<AppNotification>.of(_items), _changes.stream);
+    return _live(
+      () => List<AppNotification>.of(_items),
+      _changes.stream,
+      streamGate,
+    );
   }
 
   Future<void> _write() async {
@@ -214,6 +250,7 @@ class FakeNotifications implements NotificationsRepository {
           requestId: n.requestId,
           tripId: n.tripId,
           at: n.createdAt,
+          deadline: n.deadlineAt,
           read: true,
         );
       }
@@ -222,8 +259,13 @@ class FakeNotifications implements NotificationsRepository {
   }
 
   @override
-  Stream<NotificationPrefs> watchPrefs(String uid) =>
-      _live(() => prefs, _changes.stream);
+  Stream<NotificationPrefs> watchPrefs(String uid) {
+    if (prefsErrors > 0) {
+      prefsErrors--;
+      return Stream<NotificationPrefs>.error(StateError('offline'));
+    }
+    return _live(() => prefs, _changes.stream, streamGate);
+  }
 
   @override
   Future<void> savePrefs(String uid, NotificationPrefs next) async {
@@ -238,9 +280,11 @@ class FakeInvites implements InvitesRepository {
 
   final int joined;
   Object? error;
+  Completer<void>? gate;
 
   @override
   Future<InviteInfo> myInvite() async {
+    await gate?.future;
     final Object? e = error;
     // ignore: only_throw_errors
     if (e != null) throw e;
@@ -250,7 +294,11 @@ class FakeInvites implements InvitesRepository {
 
 /// A phone that can get push, for tests of PushService.
 class FakePush implements PushClient, PushDeviceRepository {
-  FakePush({this.state = PushPermission.notAsked, this.initial});
+  FakePush({
+    this.state = PushPermission.notAsked,
+    this.initial,
+    List<String>? calls,
+  }) : calls = calls ?? <String>[];
 
   PushPermission state;
 
@@ -260,7 +308,10 @@ class FakePush implements PushClient, PushDeviceRepository {
   bool offline = false;
 
   /// Every call, in order.
-  final List<String> calls = <String>[];
+  final List<String> calls;
+
+  /// Holds the question of the phone open.
+  Completer<void>? askGate;
   final StreamController<String> _ids = StreamController<String>.broadcast();
   final StreamController<String?> taps = StreamController<String?>.broadcast();
 
@@ -273,6 +324,7 @@ class FakePush implements PushClient, PushDeviceRepository {
   @override
   Future<PushPermission> askPermission() async {
     calls.add('ask');
+    await askGate?.future;
     return state = answer;
   }
 

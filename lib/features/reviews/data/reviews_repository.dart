@@ -7,6 +7,21 @@ import 'package:flutter/foundation.dart';
 import '../../requests/domain/item_request.dart' show RequestRole;
 import '../domain/review.dart';
 
+/// One page of a list. [next] is where the following page starts; null means
+/// that this was the last one. Counted in documents, so a broken review that
+/// is left out never hides the older ones.
+typedef ReviewPage = ({List<Review> items, Object? next});
+
+/// The page of [docs] that was read with a limit of [size].
+ReviewPage reviewPage<T>(
+  List<T> docs,
+  int size,
+  Review? Function(T doc) parse,
+) => (
+  items: <Review>[for (final T d in docs) ?parse(d)],
+  next: docs.length < size ? null : docs.last,
+);
+
 /// Reviews (Phase 8, ADR 0011). Reads are live or paged; writing goes
 /// through `submitReview`.
 abstract interface class ReviewsRepository {
@@ -15,12 +30,12 @@ abstract interface class ReviewsRepository {
   /// still waiting (the backend does not tell which).
   Stream<Review?> watchOrderReview(String orderId, RequestRole by);
 
-  /// Published reviews about [uid] as [role], newest first. [after] is the
-  /// last one of the page before.
-  Future<List<Review>> reviewsAbout(
+  /// Published reviews about [uid] as [role], newest first. [after] is
+  /// [ReviewPage.next] of the page before.
+  Future<ReviewPage> reviewsAbout(
     String uid,
     RequestRole role, {
-    Review? after,
+    Object? after,
   });
 
   /// Throws [ReviewFailure]. True: published now (the other person had
@@ -72,11 +87,6 @@ class FirebaseReviewsRepository implements ReviewsRepository {
   final FirebaseFirestore _db;
   final FirebaseFunctions _fn;
 
-  /// The last document of each page, for "load more". The document, not its
-  /// time: two reviews can be published at the same moment.
-  final Map<String, DocumentSnapshot<Map<String, dynamic>>> _pageEnds =
-      <String, DocumentSnapshot<Map<String, dynamic>>>{};
-
   CollectionReference<Map<String, dynamic>> get _reviews =>
       _db.collection('reviews');
 
@@ -102,10 +112,10 @@ class FirebaseReviewsRepository implements ReviewsRepository {
       );
 
   @override
-  Future<List<Review>> reviewsAbout(
+  Future<ReviewPage> reviewsAbout(
     String uid,
     RequestRole role, {
-    Review? after,
+    Object? after,
   }) async {
     Query<Map<String, dynamic>> query = _reviews
         .where('toUid', isEqualTo: uid)
@@ -113,16 +123,18 @@ class FirebaseReviewsRepository implements ReviewsRepository {
         .where('state', isEqualTo: ReviewState.published.name)
         .orderBy('publishedAt', descending: true)
         .limit(ReviewRules.pageSize);
-    if (after != null) {
-      query = query.startAfterDocument(_pageEnds[after.id]!);
+    // The document, not its time: two reviews can be published at the same
+    // moment.
+    if (after is DocumentSnapshot<Map<String, dynamic>>) {
+      query = query.startAfterDocument(after);
     }
     final QuerySnapshot<Map<String, dynamic>> page = await query.get();
-    final List<Review> reviews = <Review>[
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> d in page.docs)
-        ?reviewFromFirestore(d.id, d.data()),
-    ];
-    if (reviews.isNotEmpty) _pageEnds[reviews.last.id] = page.docs.last;
-    return reviews;
+    return reviewPage(
+      page.docs,
+      ReviewRules.pageSize,
+      (QueryDocumentSnapshot<Map<String, dynamic>> d) =>
+          reviewFromFirestore(d.id, d.data()),
+    );
   }
 
   @override

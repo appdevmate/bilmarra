@@ -1,7 +1,7 @@
 /**
  * Phase 8 jobs and trip alerts (SPEC 18, 22-C; ADR 0012).
  *
- * runReminders is part of the 15-minute job. Its queries do not move
+ * runReminders runs every 15 minutes. Its queries do not move
  * documents away, so they page with a cursor; fixed ids make a second run
  * harmless, and one broken document is logged and skipped.
  */
@@ -209,7 +209,11 @@ export async function syncAlertFlag(
 const qatarDay = (now: Date): string => new Date(now.getTime() + 3 * HOUR_MS).toISOString().slice(0, 10);
 
 /** A new trip: tells people who saved the place and switched alerts on. */
-export async function sendTripAlerts(tripId: string, now: Date = new Date()): Promise<number> {
+export async function sendTripAlerts(
+  tripId: string,
+  now: Date = new Date(),
+  maxPeople: number = ALERT_LIMITS.peoplePerTrip,
+): Promise<number> {
   const trip = (await db().collection("trips").doc(tripId).get()).data();
   if (!trip || !isVisibleStatus(trip.status) || trip.isSample === true || trip.isInternational === true) return 0;
   const travelerId = String(trip.travelerId);
@@ -221,7 +225,7 @@ export async function sendTripAlerts(tripId: string, now: Date = new Date()): Pr
     .where("targetId", "==", placeId)
     .where("alerts", "==", true)
     .orderBy(FieldPath.documentId())
-    .limit(ALERT_LIMITS.peoplePerTrip)
+    .limit(maxPeople)
     .get();
   const people = saved.docs.map((d) => String(d.get("uid"))).filter((uid) => uid !== travelerId);
   const day = qatarDay(now);

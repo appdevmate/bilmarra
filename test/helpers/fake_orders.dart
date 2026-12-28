@@ -309,10 +309,11 @@ Order testOrder({
   OrderDispute? dispute,
   int customerDisputes = 0,
   int travelerDisputes = 0,
+  String? customer,
 }) => Order(
   id: id,
   tripId: 'sample_trip_1',
-  customerId: me == RequestRole.customer ? 'test-user' : 'sara',
+  customerId: customer ?? (me == RequestRole.customer ? 'test-user' : 'sara'),
   travelerId: me == RequestRole.traveler ? 'test-user' : 'mariam',
   deliveryMethod: delivery,
   agreedFeeQar: 15,

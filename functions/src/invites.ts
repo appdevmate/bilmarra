@@ -69,7 +69,8 @@ export async function readInvite(tx: Transaction, uid: string, code: string | nu
 /** Write part for createProfile. */
 export function writeReferral(tx: Transaction, uid: string, inviterUid: string): void {
   tx.set(db().collection("referrals").doc(uid), { inviterUid, createdAt: FieldValue.serverTimestamp() });
-  // A random id and no params: the inviter cannot find out who joined.
+  // A random id and no params: the entry never says who joined. A changed app
+  // could still compare its time with new profiles (accepted, BLM-R-0031).
   notify(tx, { id: db().collection("notifications").doc().id, uid: inviterUid, type: "friend_joined", params: {} });
 }
 

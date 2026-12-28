@@ -1236,6 +1236,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reportAlready => 'سبق وبلّغت عن هذي الرحلة. شكرًا لك.';
 
   @override
+  String get reportAlreadyThis => 'سبق وبلّغت عن هذا. شكرًا لك.';
+
+  @override
   String get reportChooseReason => 'اختر السبب.';
 
   @override
@@ -1429,12 +1432,10 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count تقييم',
-      many: '$count تقييماً',
-      few: '$count تقييمات',
-      two: 'تقييمان',
-      one: 'تقييم واحد',
-      zero: 'لا تقييمات',
+      other: 'من $count شخص',
+      few: 'من $count أشخاص',
+      two: 'من شخصين',
+      one: 'من شخص واحد',
     );
     return 'التقييم $rating ($_temp0)';
   }
@@ -2904,7 +2905,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewsTitle => 'التقييمات';
 
   @override
-  String get reviewsMine => 'تقييماتي';
+  String get reviewsMine => 'ملفي العام وتقييماتي';
 
   @override
   String get reviewAskTitle => 'كيف كانت التجربة؟';
@@ -2926,19 +2927,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewSee => 'شوف التقييمات';
 
   @override
+  String get reviewSeeMine => 'شوف تقييمي';
+
+  @override
   String reviewSaved(String date) {
-    return 'انحفظ تقييمك. بيظهر إذا كتبتوا الاثنين، أو يوم $date.';
+    return 'انحفظ تقييمك. بيظهر إذا كتبتوا الثنين، أو يوم $date.';
   }
 
   @override
   String get reviewSavedShort => 'انحفظ تقييمك.';
 
   @override
-  String get reviewPublished => 'انتشر التقييمين.';
+  String get reviewPublished => 'التقييمين ظهروا الحين.';
 
   @override
-  String get reviewHiddenHint =>
-      'محد يشوف تقييمك قبلها. ما تقدر تغيّره بعد الإرسال.';
+  String reviewHiddenHint(String date) {
+    return 'محد يشوف تقييمك لين تكتبون الثنين، أو لين $date. ما تقدر تغيّره بعد الإرسال.';
+  }
 
   @override
   String reviewScoreName(String score) {
@@ -2979,10 +2984,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewYours => 'تقييمك';
 
   @override
-  String get reviewTheirs => 'تقييمه لك';
+  String get reviewTheirs => 'تقييم الطرف الثاني لك';
 
   @override
-  String get reviewTheirsNone => 'الطرف الثاني ما كتب تقييم.';
+  String get reviewTheirsNone => 'ما فيه تقييم من الطرف الثاني نعرضه.';
 
   @override
   String get reviewTimeOver => 'انتهى وقت التقييم.';
@@ -3040,16 +3045,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get customerRatingNone => 'عميل جديد';
 
   @override
-  String get trustedTraveler => 'مسافر موثوق';
+  String get trustedTraveler => 'مسافر مجرّب';
 
   @override
   String get trustedTravelerBody =>
       'هذا المسافر سلّم لـ 5 عملاء مختلفين على الأقل، وتقييماته زينة، وإيميله وجواله موثّقين. هذا مو تحقق من الهوية.';
 
   @override
-  String viewProfileOf(String name) {
-    return 'شوف ملف $name';
-  }
+  String get savedWhenOnline => 'ما فيه اتصال. بينحفظ أول ما يرجع الإنترنت.';
 
   @override
   String get notificationsEmpty => 'ما فيه إشعارات للحين';
@@ -3093,7 +3096,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notificationSettingsBody =>
-      'اختر وش نرسل لجوالك. القائمة داخل التطبيق دايم تعرض كل شي.';
+      'اختر وش نرسل لجوالك. أخبار طلباتك وتقييماتك تظهر دايم في التطبيق.';
 
   @override
   String notificationGroup(String group) {
@@ -3110,10 +3113,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String notificationGroupHint(String group) {
     String _temp0 = intl.Intl.selectLogic(group, {
-      'orders': 'العروض والخطوات ونقاط اللقاء والمهل',
-      'messages': 'رسائل المحادثة الجديدة',
+      'orders': 'العروض والخطوات وأماكن اللقاء والمهل',
+      'messages': 'رسائل المحادثة الجديدة. في التطبيق تشوفها في المحادثة.',
       'reviews': 'التقييمات الجديدة والأصدقاء اللي انضموا',
-      'tripAlerts': 'مرة في اليوم لكل مكان بالكثير',
+      'tripAlerts': 'للأماكن اللي في المفضلة. مرة في اليوم لكل مكان بالكثير. إذا قفلتها ما تظهر في التطبيق بعد.',
       'other': '',
     });
     return '$_temp0';
@@ -3132,7 +3135,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notificationsAskBody =>
-      'نخبرك عن الردود والرسائل الجديدة والمهل. ما نعرض أسماء ولا أغراض على الشاشة المقفلة. والتطبيق يشتغل بدونها بعد.';
+      'نخبرك عن الردود والرسائل الجديدة والمهل. ما نعرض أسماء ولا أغراض على الشاشة المقفلة. والتطبيق يشتغل حتى بدونها.';
 
   @override
   String get notificationsTurnOn => 'شغّلها';
@@ -3195,16 +3198,16 @@ class AppLocalizationsAr extends AppLocalizations {
       'requestClosed': 'انقفل الطلب',
       'requestExpired': 'انتهى الطلب',
       'orderConfirmed': 'تأكد الطلب',
-      'itemPurchased': 'انشرى الغرض',
+      'itemPurchased': 'تم شراء الغرض',
       'travelerArriving': 'وصل المسافر',
       'delivered': 'تم التسليم',
-      'customerConfirmed': 'العميل استلم الغرض',
+      'customerConfirmed': 'صاحب الطلب استلم الغرض',
       'orderExpired': 'انتهى الطلب',
       'orderOnHold': 'الطلب معلّق',
       'problemOpened': 'فيه بلاغ عن مشكلة',
       'problemUpdate': 'جديد بخصوص المشكلة',
-      'meetingSuggested': 'نقطة اللقاء',
-      'meetingAgreed': 'تم الاتفاق على نقطة اللقاء',
+      'meetingSuggested': 'مكان اللقاء',
+      'meetingAgreed': 'تم الاتفاق على مكان اللقاء',
       'tripStarting': 'الرحلة قربت',
       'offerReminder': 'العرض قرّب ينتهي',
       'orderReminder': 'الوقت قرّب يخلص',
@@ -3228,20 +3231,20 @@ class AppLocalizationsAr extends AppLocalizations {
       'requestClosed': 'هذا الطلب انقفل.',
       'requestExpired': 'انتهى وقت الرد.',
       'orderConfirmed': 'المسافر بيجيب غرضك.',
-      'itemPurchased': 'المسافر شرى غرضك.',
+      'itemPurchased': 'المسافر اشترى غرضك.',
       'travelerArriving': 'شيّك على غرضك وبعدين اعرض الرمز.',
       'delivered': 'كل شي تمام؟ أكّد أو بلّغ عن مشكلة.',
-      'customerConfirmed': 'العميل أكّد الاستلام.',
+      'customerConfirmed': 'صاحب الطلب أكّد الاستلام.',
       'orderExpired': 'انتهت المهلة.',
       'orderOnHold': 'افتح الطلب وشوف وش تقدر تسوي.',
-      'problemOpened': 'افتح الطلب واكتب روايتك.',
+      'problemOpened': 'افتح الطلب وأضف وجهة نظرك.',
       'problemUpdate': 'فيه جديد عن مشكلة في هذا الطلب.',
-      'meetingSuggested': 'فيه اقتراح لنقطة اللقاء. موافق؟',
-      'meetingAgreed': 'اتفقتوا الاثنين على نقطة اللقاء.',
+      'meetingSuggested': 'فيه اقتراح لمكان اللقاء. موافق؟',
+      'meetingAgreed': 'اتفقتوا الثنين على مكان اللقاء.',
       'tripStarting': 'الرحلة تبدأ خلال أقل من ساعة.',
-      'offerReminder': 'باقي أقل من ساعتين للرد.',
+      'offerReminder': 'هذا العرض ينتظر ردك.',
       'orderReminder': 'هذا الطلب ينتظر خطوة منك.',
-      'leaveReview': 'اكتب تقييمك. عندك 7 أيام.',
+      'leaveReview': 'تقدر تقيّم خلال 7 أيام من اكتمال الطلب.',
       'newReview': 'عندك تقييم جديد.',
       'friendJoined': 'شخص انضم برمز دعوتك.',
       'tripAlert': 'فيه رحلة جديدة لمكان حفظته.',

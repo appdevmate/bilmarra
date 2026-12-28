@@ -637,7 +637,7 @@ void main() {
       await go(tester, '/travelers/${SampleTravelers.khalid.id}');
       expect(find.byType(TravelerProfileScreen), findsOneWidget);
       expect(find.text('Khalid Al-Kuwari'), findsWidgets);
-      expect(find.textContaining('21 reviews'), findsOneWidget);
+      expect(find.textContaining('from 21 people'), findsOneWidget);
       expect(find.text('Upcoming trips'), findsOneWidget);
       expect(find.byType(TripCard), findsWidgets);
       expect(find.textContaining('@'), findsNothing);

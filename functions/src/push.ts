@@ -199,10 +199,13 @@ export function routeFor(type: PushType, params: NotificationParams): string {
   return "/notifications";
 }
 
-/** True once per key: a trigger that runs twice sends once. */
+/**
+ * True once per key: a trigger that runs twice sends once. Hashed, because a
+ * key can hold a user id and the claim outlives a deleted account.
+ */
 async function claim(key: string, now: Date): Promise<boolean> {
   try {
-    await db().collection("push_claims").doc(key).create({ at: Timestamp.fromDate(now) });
+    await db().collection("push_claims").doc(createHash("sha256").update(key).digest("hex")).create({ at: Timestamp.fromDate(now) });
     return true;
   } catch (error) {
     if ((error as { code?: unknown }).code === 6) return false;

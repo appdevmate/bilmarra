@@ -4,6 +4,7 @@
  * - agreed fee to delivered with the 6-digit code, then "I got it";
  * - Phase 8: both people review the completed order, the averages change and
  *   the list entries arrive; the app cannot write a review;
+ * - Phase 8: the triggers write the (test) pushes and send trip alerts;
  * - the code cannot be used: a wrong try is counted, "I got it" still works;
  * - a problem puts the order on hold and is taken back;
  * - a cancelled order gives its place on the trip back;
@@ -11,6 +12,8 @@
  *
  * Run: npm run test:e2e   (builds, then starts all emulators)
  */
+import { randomUUID } from "node:crypto";
+
 import { deleteApp as deleteAdminApp, initializeApp as initAdmin, type App } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { GeoPoint, getFirestore as getAdminFirestore } from "firebase-admin/firestore";
@@ -54,7 +57,7 @@ interface Person {
 let adminApp: App;
 const people: Person[] = [];
 
-async function person(name: string, n: number): Promise<Person> {
+async function person(name: string, n: number, preferredLanguage = "en"): Promise<Person> {
   const email = `e2e-ord-${name}-${stamp}@example.com`;
   const user = await getAdminAuth(adminApp).createUser({
     email,
@@ -72,7 +75,7 @@ async function person(name: string, n: number): Promise<Person> {
   await httpsCallable(fn, "createProfile")({
     displayName: `E2E ${name}`,
     city: "doha",
-    preferredLanguage: "en",
+    preferredLanguage,
     bio: null,
     ageConfirmed18: true,
     acceptedPolicyVersions: DEFAULT_POLICY_VERSIONS,
@@ -136,7 +139,7 @@ beforeAll(async () => {
     point: new GeoPoint(25.3, 51.5),
     isSample: true,
   });
-  traveler = await person("traveler", 1);
+  traveler = await person("traveler", 1, "ar");
   customer = await person("customer", 2);
   other = await person("other", 3);
 });
@@ -155,7 +158,7 @@ afterAll(async () => {
       const problems = await admin.collection("disputes").where(field, "==", p.uid).get();
       for (const d of problems.docs) await admin.recursiveDelete(d.ref);
     }
-    for (const [name, field] of [["notifications", "uid"], ["reviews", "toUid"], ["rating_votes", "toUid"]] as const) {
+    for (const [name, field] of [["notifications", "uid"], ["push_log", "uid"], ["favorites", "uid"], ["reviews", "toUid"], ["rating_votes", "toUid"]] as const) {
       const left = await admin.collection(name).where(field, "==", p.uid).get();
       for (const d of left.docs) await d.ref.delete();
     }
@@ -336,6 +339,42 @@ describe("orders end to end", () => {
     expect(await order(id)).toMatchObject({ status: "cancelled", closeReason: "by_customer" });
     const chat = await getDoc(doc(customer.db, "conversations", id));
     expect(chat.get("state")).toBe("read_only");
+  });
+
+  it("Phase 8 triggers: pushes in each language, chat pushes and trip alerts", async () => {
+    const admin = getAdminFirestore(adminApp);
+    /** Waits for a trigger: asks again until [found] or 15 seconds passed. */
+    const until = async (what: string, found: () => Promise<boolean>): Promise<void> => {
+      const end = Date.now() + 15_000;
+      while (!(await found())) {
+        if (Date.now() > end) throw new Error(`no trigger result: ${what}`);
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    };
+    const pushes = async (p: Person, type: string): Promise<DocumentData[]> =>
+      (await admin.collection("push_log").where("uid", "==", p.uid).get()).docs.map((d) => d.data()).filter((d) => d.type === type);
+
+    const id = await agreed();
+    await until("accept push", async () => (await pushes(customer, "offer_accepted")).some((m) => m.route === `/orders/requests/${id}`));
+    await until("request push", async () => (await pushes(traveler, "new_request")).some((m) => m.route === `/orders/requests/${id}`));
+    const [en] = await pushes(customer, "offer_accepted");
+    expect(en).toMatchObject({ language: "en", title: "Request accepted" });
+    expect((await pushes(traveler, "new_request"))[0]).toMatchObject({ language: "ar", title: "طلب جديد" });
+
+    await call(customer, "sendMessage", { requestId: id, clientMessageId: randomUUID(), kind: "text", text: "Two sugars please" });
+    await until("chat push", async () => (await pushes(traveler, "new_message")).length > 0);
+    expect(JSON.stringify(await pushes(traveler, "new_message"))).not.toContain("sugars");
+
+    // The switch reaches the saved place, then a new trip there tells them.
+    await call(other, "setFavorite", { type: "destination", targetId: "e2e_ord_mall", saved: true });
+    await updateDoc(doc(other.db, "user_private", other.uid), {
+      notificationPrefs: { orders: true, messages: true, reviews: true, tripAlerts: true },
+      updatedAt: serverTimestamp(),
+    });
+    await until("alert switch", async () =>
+      (await admin.doc(`favorites/${other.uid}_destination_e2e_ord_mall`).get()).get("alerts") === true);
+    const alertTrip = await publish(traveler, 1);
+    await until("trip alert", async () => (await admin.doc(`notifications/alert_${alertTrip}_${other.uid}`).get()).exists);
   });
 
   it("the app cannot write orders or read secrets; strangers see nothing", async () => {

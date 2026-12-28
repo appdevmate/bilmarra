@@ -21,6 +21,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
     );
   }
   await tester.ensureVisible(find.text(text).last);
+  await tester.pumpAndSettle();
   await tester.tap(find.text(text).last);
   await tester.pumpAndSettle();
 }
@@ -60,6 +61,85 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(profiles.calls, isNot(contains('createProfile')));
     expect(find.text('Required'), findsNWidgets(2));
+  });
+
+  group('invite code while making the profile', () {
+    Future<FakeProfileRepository> make(
+      WidgetTester tester,
+      String code, {
+      String localeCode = 'en',
+    }) async {
+      final FakeProfileRepository profiles = FakeProfileRepository()
+        ..currentUid = kTestUser.uid;
+      await pumpBilmarraApp(
+        tester,
+        auth: FakeAuthRepository(signedIn: kTestUser),
+        profiles: profiles,
+        localeCode: localeCode,
+      );
+      await passSplash(tester);
+      if (localeCode != 'en') return profiles;
+      await fillProfile(tester);
+      await tester.enterText(find.byType(TextFormField).last, code);
+      await tapText(tester, 'I am 18 years old or older.');
+      await tapText(
+        tester,
+        'I accept the Terms of Service, Privacy Policy and Community '
+        'Guidelines.',
+      );
+      await tapText(tester, 'Save and continue');
+      return profiles;
+    }
+
+    testWidgets('empty: no code is sent', (WidgetTester tester) async {
+      final FakeProfileRepository p = await make(tester, '');
+      expect(p.lastCreated!.inviteCode, isNull);
+      expect(find.byType(CompleteProfileScreen), findsNothing);
+    });
+
+    testWidgets('typed with a dash: sent clean', (WidgetTester tester) async {
+      final FakeProfileRepository p = await make(tester, 'abcd-2345');
+      expect(p.lastCreated!.inviteCode, 'ABCD2345');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('too short: the field says so, nothing is sent', (
+      WidgetTester tester,
+    ) async {
+      final FakeProfileRepository p = await make(tester, 'abc');
+      expect(p.calls, isNot(contains('createProfile')));
+      expect(find.byType(CompleteProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('unknown: the profile is made, the next page says it', (
+      WidgetTester tester,
+    ) async {
+      final FakeProfileRepository p = await make(tester, 'ZZZZ2222');
+      expect(p.calls, contains('createProfile'));
+      expect(find.byType(CompleteProfileScreen), findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('the error in Arabic at 200 % text', (
+      WidgetTester tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await make(tester, '', localeCode: 'ar');
+      final Finder field = find.byType(TextFormField).last;
+      await tester.ensureVisible(field);
+      await tester.enterText(field, 'abc');
+      await tester.pumpAndSettle();
+      final Finder save = find.byType(FilledButton).last;
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.state<FormFieldState<String>>(field).hasError, isTrue);
+    });
   });
 
   testWidgets('guests browse freely; protected tabs ask to sign in', (

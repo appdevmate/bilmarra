@@ -48,10 +48,9 @@ class SignOutController {
   );
 
   /// Takes this phone off the account's push list and clears the saved data
-  /// first, while the old listeners still belong to
-  /// the leaving user, then signs out. A cleaning problem never keeps
-  /// someone signed in: it is tried again when the session has ended, and
-  /// at the next start.
+  /// first, while the old listeners still belong to the leaving user, then
+  /// signs out. A cleaning problem never keeps someone signed in: it is
+  /// tried again when the session has ended, and at the next start.
   Future<void> signOut() async {
     await _ref.read(pushServiceProvider).beforeSignOut();
     _cleaned = await _clean();
@@ -68,12 +67,13 @@ class SignOutController {
 
   /// Called whenever a session has ended, also when the server ended it.
   Future<void> onSessionEnded() async {
-    await _ref.read(pushServiceProvider).onSessionEnded();
-    if (_cleaned) {
-      _cleaned = false;
-      return;
-    }
-    await _clean();
+    final bool cleaned = _cleaned;
+    _cleaned = false;
+    // At the same time: the saved data must not wait for push.
+    await Future.wait(<Future<void>>[
+      _ref.read(pushServiceProvider).onSessionEnded(),
+      if (!cleaned) _clean(),
+    ]);
   }
 }
 

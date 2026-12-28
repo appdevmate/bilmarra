@@ -73,6 +73,17 @@ void main() {
       expect(gone.text, isNull);
     });
 
+    test('one broken review in a full page never hides the older ones', () {
+      Review? parse(int i) => i == 3 ? null : testReview(id: '$i');
+      final List<int> docs = List<int>.generate(20, (int i) => i);
+      final ReviewPage full = reviewPage(docs, 20, parse);
+      expect(full.items, hasLength(19));
+      expect(full.next, 19);
+      expect(reviewPage(docs.sublist(0, 19), 20, parse).next, isNull);
+      // Even when every one of them is broken.
+      expect(reviewPage(docs, 20, (_) => null).next, 19);
+    });
+
     test('every backend answer has its own text', () {
       ReviewFailureCode code(String c, [String? m]) =>
           mapReviewCallableError(c, m).code;
@@ -144,6 +155,14 @@ void main() {
       expect(n.route, '/orders/requests/r1');
       expect(n.deadlineAt, DateTime.fromMillisecondsSinceEpoch(1000));
       expect(n.isRead, isFalse);
+      // "Read" is on its way to the server (offline).
+      expect(
+        notificationFromFirestore('a', <String, dynamic>{
+          'type': 'confirm_order',
+          'readAt': null,
+        }, pending: true)!.isRead,
+        isTrue,
+      );
     });
 
     test('a tap opens the right page', () {
@@ -182,8 +201,11 @@ void main() {
     Future<(PushService, FakePush, ProviderContainer, SharedPreferences)> make({
       PushPermission state = PushPermission.granted,
       String? initial,
+      String? pushFor,
     }) async {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        PrefKeys.pushFor: ?pushFor,
+      });
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final FakePush push = FakePush(state: state, initial: initial);
       final ProviderContainer c = ProviderContainer(
@@ -213,7 +235,7 @@ void main() {
           'account - phone-1',
           'phone off',
         ]);
-        expect(prefs.getBool(PrefKeys.pushOffPending), isNull);
+        expect(prefs.getString(PrefKeys.pushFor), isNull);
         await s.onSessionEnded();
         expect(push.calls, hasLength(4), reason: 'only once');
       },
@@ -239,7 +261,7 @@ void main() {
         await pumpEventQueue();
         push.offline = true;
         await s.beforeSignOut();
-        expect(prefs.getBool(PrefKeys.pushOffPending), isTrue);
+        expect(prefs.getString(PrefKeys.pushFor), 'sara');
         push
           ..offline = false
           ..calls.clear();
@@ -250,7 +272,7 @@ void main() {
           'phone on',
           'account + phone-1',
         ]);
-        expect(prefs.getBool(PrefKeys.pushOffPending), isNull);
+        expect(prefs.getString(PrefKeys.pushFor), 'omar');
       },
     );
 

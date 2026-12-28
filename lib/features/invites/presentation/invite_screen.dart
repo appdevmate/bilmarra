@@ -27,61 +27,64 @@ class InviteScreen extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.inviteTitle)),
-      body: switch (ref.watch(myInviteProvider)) {
-        AsyncData(value: final InviteInfo info) => ListView(
-          padding: const EdgeInsets.all(24),
-          children: <Widget>[
-            Text(l10n.inviteBody, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 24),
-            Text(
-              l10n.inviteCodeLabel,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            // Codes are always read from left to right.
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SelectableText(
-                  '${info.code.substring(0, 4)} ${info.code.substring(4)}',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 2,
+      body: SafeArea(
+        child: switch (ref.watch(myInviteProvider)) {
+          AsyncData(value: final InviteInfo info) => ListView(
+            padding: const EdgeInsets.all(24),
+            children: <Widget>[
+              Text(l10n.inviteBody, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 24),
+              Text(
+                l10n.inviteCodeLabel,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              // Codes are always read from left to right.
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SelectableText(
+                    semanticsLabel: info.code.split('').join(' '),
+                    '${info.code.substring(0, 4)} ${info.code.substring(4)}',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => _copy(context, info.code),
-              icon: const Icon(Icons.copy),
-              label: Text(l10n.inviteCopy),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              l10n.inviteJoined(info.joined),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.inviteNoReward,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-        ),
-        AsyncError(error: InvitesOffException()) => EmptyView(
-          icon: Icons.group_off_outlined,
-          title: l10n.inviteOff,
-        ),
-        AsyncError() => ErrorView(
-          onRetry: () => ref.invalidate(myInviteProvider),
-        ),
-        _ => const LoadingView(),
-      },
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => _copy(context, info.code),
+                icon: const Icon(Icons.copy),
+                label: Text(l10n.inviteCopy),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                l10n.inviteJoined(info.joined),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.inviteNoReward,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+          AsyncError(error: InvitesOffException()) => EmptyView(
+            icon: Icons.group_off_outlined,
+            title: l10n.inviteOff,
+          ),
+          AsyncError() => ErrorView(
+            onRetry: () => ref.invalidate(myInviteProvider),
+          ),
+          _ => const LoadingView(),
+        },
+      ),
     );
   }
 }

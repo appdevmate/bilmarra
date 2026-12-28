@@ -51,7 +51,7 @@ export const PUSH_TEXTS: Record<PushType, Record<Language, PushText>> = {
   },
   item_purchased: {
     en: { title: "Item bought", body: "The traveler bought your item." },
-    ar: { title: "انشرى الغرض", body: "المسافر شرى غرضك." },
+    ar: { title: "تم شراء الغرض", body: "المسافر اشترى غرضك." },
   },
   traveler_arriving: {
     en: { title: "The traveler is here", body: "Check your item, then show your code." },
@@ -63,7 +63,7 @@ export const PUSH_TEXTS: Record<PushType, Record<Language, PushText>> = {
   },
   customer_confirmed: {
     en: { title: "Customer got the item", body: "The customer confirmed the delivery." },
-    ar: { title: "العميل استلم الغرض", body: "العميل أكّد الاستلام." },
+    ar: { title: "صاحب الطلب استلم الغرض", body: "صاحب الطلب أكّد الاستلام." },
   },
   order_expired: {
     en: { title: "Order ended", body: "The time limit passed." },
@@ -75,7 +75,7 @@ export const PUSH_TEXTS: Record<PushType, Record<Language, PushText>> = {
   },
   problem_opened: {
     en: { title: "A problem was reported", body: "Open the order to add your side." },
-    ar: { title: "فيه بلاغ عن مشكلة", body: "افتح الطلب واكتب روايتك." },
+    ar: { title: "فيه بلاغ عن مشكلة", body: "افتح الطلب وأضف وجهة نظرك." },
   },
   problem_update: {
     en: { title: "Problem update", body: "There is news about a problem on your order." },
@@ -83,11 +83,11 @@ export const PUSH_TEXTS: Record<PushType, Record<Language, PushText>> = {
   },
   meeting_suggested: {
     en: { title: "Meeting point", body: "A meeting point was suggested. Do you agree?" },
-    ar: { title: "نقطة اللقاء", body: "فيه اقتراح لنقطة اللقاء. موافق؟" },
+    ar: { title: "مكان اللقاء", body: "فيه اقتراح لمكان اللقاء. موافق؟" },
   },
   meeting_agreed: {
     en: { title: "Meeting point agreed", body: "You both agreed on the meeting point." },
-    ar: { title: "تم الاتفاق على نقطة اللقاء", body: "اتفقتوا الاثنين على نقطة اللقاء." },
+    ar: { title: "تم الاتفاق على مكان اللقاء", body: "اتفقتوا الثنين على مكان اللقاء." },
   },
   trip_starting: {
     en: { title: "Trip starting soon", body: "The trip starts in less than 1 hour." },

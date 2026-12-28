@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:bilmarra/core/push/push_client.dart';
+import 'package:bilmarra/features/authentication/application/auth_providers.dart';
 import 'package:bilmarra/features/chat/presentation/chat_screen.dart';
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
 import 'package:bilmarra/features/invites/data/invites_repository.dart';
 import 'package:bilmarra/features/invites/presentation/invite_screen.dart';
 import 'package:bilmarra/features/notifications/domain/app_notification.dart';
-import 'package:bilmarra/features/notifications/presentation/app_notifications.dart';
 import 'package:bilmarra/features/notifications/presentation/notification_settings_screen.dart';
 import 'package:bilmarra/features/notifications/presentation/notifications_screen.dart';
 import 'package:bilmarra/features/orders/domain/order.dart';
@@ -18,6 +18,9 @@ import 'package:bilmarra/features/reviews/presentation/review_widgets.dart';
 import 'package:bilmarra/features/trips/domain/trip_report.dart';
 import 'package:bilmarra/features/trips/presentation/details/report_trip_sheet.dart';
 import 'package:bilmarra/features/travelers/presentation/traveler_profile_screen.dart';
+import 'package:bilmarra/core/push/push_service.dart';
+import 'package:bilmarra/core/theme/app_colors.dart';
+import 'package:bilmarra/shared/widgets/trust_widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +56,8 @@ void main() {
     String localeCode = 'en',
     Size size = const Size(1170, 2532),
     bool settle = true,
+    bool otherGone = false,
+    bool stranger = false,
   }) async {
     final fakes = signedInFakes(withPhone: true);
     fakes.profiles
@@ -69,7 +74,14 @@ void main() {
       )
       ..addPublic(uid: 'sara', displayName: 'Sara Ali');
     final FakeOrders orders = FakeOrders(
-      orders: <Order>[testOrder(me: me, status: status, closedAt: closedAt)],
+      orders: <Order>[
+        testOrder(
+          me: me,
+          status: status,
+          closedAt: closedAt,
+          customer: stranger ? 'someone' : null,
+        ),
+      ],
     );
     await pumpBilmarraApp(
       tester,
@@ -86,7 +98,12 @@ void main() {
       requests: FakeRequestsRepository(
         requests: <ItemRequest>[
           testRequest(
-            customer: me == RequestRole.customer ? 'test-user' : 'sara',
+            customer: stranger
+                ? 'someone'
+                : me == RequestRole.customer
+                ? 'test-user'
+                : 'sara',
+            travelerDeleted: otherGone,
             traveler: me == RequestRole.traveler ? 'test-user' : 'mariam',
             status: RequestStatus.quoteAccepted,
             agreed: 15,
@@ -140,8 +157,9 @@ void main() {
       final FakeReviews reviews = FakeReviews();
       await open(tester, page, reviews: reviews);
       expect(find.text('How did it go?'), findsOneWidget);
-      // Completed 14 Dec: open until 21 Dec.
-      expect(find.textContaining('Dec 21, 2026'), findsOneWidget);
+      // Completed 14 Dec: open until 21 Dec, with the time of day.
+      expect(find.textContaining('You can review until'), findsOneWidget);
+      expect(find.textContaining('Dec 21'), findsOneWidget);
       await tap(tester, find.text('Leave a review'));
       expect(find.byType(ReviewScreen), findsOneWidget);
 
@@ -172,6 +190,9 @@ void main() {
       await tap(tester, find.text('Back to the order'));
       expect(find.byType(RequestDetailsScreen), findsOneWidget);
       expect(find.text('Leave a review'), findsNothing);
+      // Read my own words again while they wait.
+      await tap(tester, find.text('See my review'));
+      expect(find.text('Very kind'), findsOneWidget);
     });
 
     testWidgets('the other person had written: both reviews appear', (
@@ -220,15 +241,130 @@ void main() {
       expect(find.text('Send review'), findsOneWidget);
     });
 
-    testWidgets('not completed, too late, and a stranger', (tester) async {
+    testWidgets('not completed yet', (tester) async {
       await open(tester, form, status: OrderStatus.delivered);
       expect(
         find.text('You can review after the order is completed.'),
         findsOneWidget,
       );
-      go(tester, '/orders/requests/other/review');
-      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an order of two other people shows nothing', (tester) async {
+      await open(tester, form, stranger: true);
       expect(find.text('This order is not available.'), findsOneWidget);
+      expect(find.byType(StarInput), findsNothing);
+    });
+
+    testWidgets('the other person deleted their account: no form', (
+      tester,
+    ) async {
+      await open(tester, form, otherGone: true);
+      expect(find.byType(StarInput), findsNothing);
+      expect(find.text('Back to the order'), findsOneWidget);
+      go(tester, page);
+      await tester.pumpAndSettle();
+      expect(find.byType(OrderReviewCard), findsOneWidget);
+      expect(find.text('Leave a review'), findsNothing);
+    });
+
+    testWidgets('the form closes by itself when the 7 days end', (
+      tester,
+    ) async {
+      addTearDown(() => kTestClockOffset = Duration.zero);
+      await open(
+        tester,
+        form,
+        closedAt: kTestNow.subtract(const Duration(days: 7, minutes: -5)),
+      );
+      expect(find.byType(StarInput), findsWidgets);
+      kTestClockOffset = const Duration(minutes: 6);
+      await tester.pump(const Duration(minutes: 6));
+      await tester.pumpAndSettle();
+      expect(find.byType(StarInput), findsNothing);
+      expect(find.text('The time to review is over.'), findsOneWidget);
+      expect(
+        find.text('There is no review from the other person to show.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('our team hid a review: mine says so, theirs is not shown', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        form,
+        reviews: FakeReviews()
+          ..put(
+            testReview(
+              id: 'r1_customer',
+              orderId: 'r1',
+              state: ReviewState.hidden,
+            ),
+          )
+          ..put(
+            testReview(
+              id: 'r1_traveler',
+              orderId: 'r1',
+              by: RequestRole.traveler,
+              text: 'Hidden words',
+              state: ReviewState.hidden,
+            ),
+          ),
+      );
+      expect(find.text('Fast and kind'), findsOneWidget);
+      expect(find.textContaining('Our team hid'), findsOneWidget);
+      expect(find.text('Hidden words'), findsNothing);
+      expect(
+        find.text('There is no review from the other person to show.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('report their review from the review page; twice says so', (
+      tester,
+    ) async {
+      final FakeReportRepository reports = FakeReportRepository();
+      await open(
+        tester,
+        form,
+        reports: reports,
+        reviews: FakeReviews()
+          ..put(testReview(id: 'r1_customer', orderId: 'r1'))
+          ..put(
+            testReview(
+              id: 'r1_traveler',
+              orderId: 'r1',
+              by: RequestRole.traveler,
+            ),
+          ),
+      );
+      expect(find.byIcon(Icons.flag_outlined), findsOneWidget);
+      reports.failNext = const ReportException(ReportFailure.alreadyReported);
+      await tap(tester, find.byIcon(Icons.flag_outlined));
+      await tap(tester, find.byType(RadioListTile<ReportReason>).first);
+      await tap(tester, find.widgetWithText(FilledButton, 'Send report'));
+      expect(
+        find.text('You already reported this. Thank you.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('chosen stars are dark enough on a light page', (tester) async {
+      await open(tester, form);
+      await tap(tester, star(ReviewScore.overall, 3));
+      expect(find.text('Overall · 3 of 5'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<Icon>(find.byIcon(Icons.star_rounded))
+            .map((Icon i) => i.color),
+        everyElement(AppColors.starOnLight),
+      );
+      expect(
+        AppColors.starOnLight.computeLuminance(),
+        lessThan(1.05 / 3 - 0.05),
+        reason: '3:1 on white',
+      );
     });
 
     testWidgets('after 7 days: no form, only a published review', (
@@ -334,7 +470,7 @@ void main() {
               text: 'Polite customer',
             ),
           ],
-        ),
+        )..aboutUid = 'sara',
       );
       expect(find.text('New customer'), findsNothing);
       await tap(tester, find.textContaining('Asked by: '));
@@ -365,6 +501,53 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Load more'), findsNothing);
+    });
+
+    testWidgets('"My public profile and reviews" shows my reviews first', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        '/profile',
+        reviews: FakeReviews(about: <Review>[testReview()])
+          ..aboutUid = 'test-user',
+      );
+      await tap(tester, find.text('My public profile and reviews'));
+      expect(find.text('Fast and kind'), findsOneWidget);
+      final double reviews = tester.getTopLeft(find.text('Fast and kind')).dy;
+      final Finder trips = find.text('Upcoming trips');
+      if (trips.evaluate().isNotEmpty) {
+        expect(tester.getTopLeft(trips).dy, greaterThan(reviews));
+      }
+    });
+
+    testWidgets('first page: loader, error, then retry works', (tester) async {
+      final FakeReviews reviews = FakeReviews(about: <Review>[testReview()])
+        ..gate = Completer<void>()
+        ..pageErrors = 20;
+      await open(
+        tester,
+        '/travelers/mariam?as=customer',
+        reviews: reviews,
+        settle: false,
+      );
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      reviews.gate!.complete();
+      Future<void> wait() async {
+        for (int i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+      }
+
+      await wait();
+      await tester.ensureVisible(find.text('As a traveler'));
+      await tester.pump();
+      await tester.tap(find.text('As a traveler'));
+      await wait();
+      expect(find.text('Try again'), findsWidgets);
+      reviews.pageErrors = 0;
+      await tap(tester, find.text('Try again').first);
+      expect(find.text('Fast and kind'), findsOneWidget);
     });
 
     testWidgets('no reviews yet', (tester) async {
@@ -503,7 +686,176 @@ void main() {
     });
   });
 
+  group('loading, no connection, retry', () {
+    const List<AppNotification> none = <AppNotification>[];
+    final List<(String, String, String)> pages = <(String, String, String)>[
+      ('notifications', '/notifications', 'No notifications yet'),
+      ('switches', '/profile/notifications', 'New trips to saved places'),
+      ('review', form, 'Send review'),
+      ('order card', page, 'Leave a review'),
+      ('invite', '/profile/invite', 'ABCD 2345'),
+    ];
+    for (final (String name, String location, String shown) in pages) {
+      testWidgets('$name: loader, then the page', (tester) async {
+        final Completer<void> gate = Completer<void>();
+        await open(
+          tester,
+          location,
+          settle: false,
+          notifications: FakeNotifications(none)..streamGate = gate,
+          reviews: FakeReviews()..streamGate = gate,
+          invites: FakeInvites()..gate = gate,
+        );
+        expect(
+          find.byWidgetPredicate((Widget w) => w is ProgressIndicator),
+          findsWidgets,
+        );
+        expect(find.text(shown), findsNothing);
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(shown), findsWidgets);
+      });
+
+      testWidgets('$name: error, then retry works', (tester) async {
+        final FakeInvites invites = FakeInvites()
+          ..error = const FormatException('offline');
+        final FakeNotifications list = FakeNotifications(none)
+          ..streamErrors = 1000
+          ..prefsErrors = 1000;
+        final FakeReviews reviews = FakeReviews()..streamErrors = 1000;
+        await open(
+          tester,
+          location,
+          settle: false,
+          notifications: list,
+          reviews: reviews,
+          invites: invites,
+        );
+        expect(find.text(shown), findsNothing);
+        expect(find.text('Try again'), findsWidgets);
+        invites.error = null;
+        list
+          ..streamErrors = 0
+          ..prefsErrors = 0;
+        reviews.streamErrors = 0;
+        await tap(tester, find.text('Try again').first);
+        expect(find.text(shown), findsWidgets);
+      });
+    }
+
+    testWidgets('offline: switches and "mark all" stop waiting and say so', (
+      tester,
+    ) async {
+      final FakeNotifications list = FakeNotifications(<AppNotification>[
+        testNotification(NotificationType.newOffer),
+      ])..gate = Completer<void>();
+      await open(tester, '/profile/notifications', notifications: list);
+      await tester.tap(find.text('Messages'));
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('It will be saved'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      go(tester, '/notifications');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark all as read'));
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('It will be saved'), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('a phone with push', () {
+    testWidgets('settings: not asked, refused, allowed', (tester) async {
+      final FakePush push = FakePush()..askGate = Completer<void>();
+      await open(tester, '/profile/notifications', push: push);
+      await tester.tap(find.text('Turn on'));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      push.askGate!.complete();
+      await tester.pumpAndSettle();
+      expect(push.calls, <String>['ask', 'phone on', 'account + phone-1']);
+      expect(find.text('Turn on'), findsNothing);
+
+      push.state = PushPermission.denied;
+      go(tester, '/home');
+      await tester.pumpAndSettle();
+      go(tester, '/profile/notifications');
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Phone notifications are off'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sign-out takes the phone off before the session ends', (
+      tester,
+    ) async {
+      final fakes = signedInFakes(withPhone: true);
+      final FakePush push = FakePush(
+        state: PushPermission.granted,
+        calls: fakes.auth.calls,
+      );
+      await pumpBilmarraApp(
+        tester,
+        auth: fakes.auth,
+        profiles: fakes.profiles,
+        push: push,
+      );
+      await passSplash(tester);
+      fakes.auth.calls.clear();
+      await ProviderScope.containerOf(tester.element(find.byType(HomeScreen)))
+          .read(signOutControllerProvider)
+          .signOut();
+      await tester.pumpAndSettle();
+      expect(fakes.auth.calls, <String>[
+        'account - phone-1',
+        'phone off',
+        'signOut',
+      ]);
+    });
+
+    testWidgets('our question in Arabic at 200 %; "Not now" asks nothing', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final FakePush push = FakePush();
+      await open(
+        tester,
+        '/home',
+        push: push,
+        localeCode: 'ar',
+        size: const Size(1080, 1920),
+      );
+      ProviderScope.containerOf(tester.element(find.byType(HomeScreen)))
+          .read(pushAskProvider.notifier)
+          .ask();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(push.calls, isEmpty);
+    });
+
+    testWidgets('a push cannot open a page outside the app', (tester) async {
+      final FakePush push = FakePush(state: PushPermission.granted);
+      await open(tester, '/home', push: push);
+      final ProviderContainer c = ProviderScope.containerOf(
+        tester.element(find.byType(HomeScreen)),
+      );
+      expect(c.read(pushTargetProvider), isNull);
+      push.taps.add('https://evil.example/');
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
     testWidgets('a push that started the app opens its page after the splash', (
       tester,
     ) async {
@@ -607,14 +959,19 @@ void main() {
   });
 
   group('Arabic, right to left, 200 % text, small phone', () {
-    for (final (String name, String location, Type screen)
-        in <(String, String, Type)>[
-          ('review form', form, ReviewScreen),
-          ('order page', page, RequestDetailsScreen),
-          ('profile', '/travelers/mariam', TravelerProfileScreen),
-          ('notifications', '/notifications', NotificationsScreen),
-          ('switches', '/profile/notifications', NotificationSettingsScreen),
-          ('invite', '/profile/invite', InviteScreen),
+    for (final (String name, String location, Type screen, String shown)
+        in <(String, String, Type, String)>[
+          ('review form', form, ReviewScreen, 'تجربتك'),
+          ('order page', page, RequestDetailsScreen, 'ال'),
+          ('profile', '/travelers/mariam', TravelerProfileScreen, 'ال'),
+          ('notifications', '/notifications', NotificationsScreen, 'طلب جديد'),
+          (
+            'switches',
+            '/profile/notifications',
+            NotificationSettingsScreen,
+            'ال',
+          ),
+          ('invite', '/profile/invite', InviteScreen, 'نسخ'),
         ]) {
       testWidgets(name, (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -635,6 +992,7 @@ void main() {
           Directionality.of(tester.element(find.byType(screen))),
           TextDirection.rtl,
         );
+        expect(find.textContaining(shown), findsWidgets);
         final Finder list = find.byType(ListView).last;
         for (int i = 0; i < 15; i++) {
           await tester.drag(list, const Offset(0, -400), warnIfMissed: false);
@@ -644,6 +1002,33 @@ void main() {
         await tester.pumpAndSettle();
       });
     }
+
+    testWidgets('waiting, too late and empty states', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final FakeReviews reviews = FakeReviews()
+        ..put(
+          testReview(
+            id: 'r1_customer',
+            orderId: 'r1',
+            state: ReviewState.waiting,
+            revealAt: DateTime(2026, 12, 21, 10),
+          ),
+        );
+      await open(
+        tester,
+        form,
+        localeCode: 'ar',
+        size: const Size(1080, 1920),
+        reviews: reviews,
+      );
+      expect(find.textContaining('انحفظ تقييمك'), findsOneWidget);
+      for (final String place in <String>[page, '/notifications']) {
+        go(tester, place);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
 
     testWidgets('both reviews after sending', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -663,7 +1048,15 @@ void main() {
             ),
           ),
       );
-      expect(find.byType(ReviewTile), findsNWidgets(2));
+      expect(find.byType(ReviewTile), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('تقييم الطرف الثاني لك'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewTile), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   });

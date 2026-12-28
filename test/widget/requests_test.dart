@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_orders.dart';
+import '../helpers/fake_phase8.dart';
 import '../helpers/fake_requests.dart';
 import '../helpers/fakes.dart';
 import '../helpers/sample_trip_repository.dart';
@@ -53,6 +54,7 @@ void main() {
     FakeAuthRepository? auth,
     FakeProfileRepository? profiles,
     FakeOrders? orders,
+    FakePush? push,
   }) async {
     await pumpBilmarraApp(
       tester,
@@ -63,6 +65,7 @@ void main() {
       auth: auth,
       profiles: profiles,
       orders: orders,
+      push: push,
     );
     await passSplash(tester);
   }
@@ -178,6 +181,21 @@ void main() {
         find.text('No phone numbers, emails, links or social media names.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the first request is when we ask about phone notifications', (
+      WidgetTester tester,
+    ) async {
+      final FakePush push = FakePush();
+      await start(tester, requests: FakeRequestsRepository(), push: push);
+      await go(tester, '/trips/sample_trip_1/request');
+      await fillForm(tester);
+      expect(find.text('Get news on your phone?'), findsNothing);
+      await confirmAllowedAndSend(tester);
+      expect(find.text('Get news on your phone?'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(push.calls, isEmpty);
     });
 
     testWidgets('a valid form sends once and opens the new request', (

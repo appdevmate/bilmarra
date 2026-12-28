@@ -2,7 +2,9 @@ import 'dart:async';
 
 import '../helpers/sample_trip_repository.dart';
 
+import 'package:bilmarra/core/push/push_service.dart';
 import 'package:bilmarra/features/trips/data/trip_draft_store.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bilmarra/features/trips/domain/place.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:bilmarra/features/trips/domain/trip_action_failure.dart';
@@ -14,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/fake_phase8.dart';
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
 import 'trip_wizard_test.dart' show openWizard, tapNext, walkToFeeStep;
@@ -157,6 +160,30 @@ void main() {
       ),
       findsWidgets,
     );
+  });
+
+  testWidgets('asks about phone notifications after a new trip, not an edit', (
+    WidgetTester tester,
+  ) async {
+    await openWizard(tester, push: FakePush());
+    await walkToReview(tester);
+    await tester.tap(find.text('Publish trip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Get news on your phone?'), findsOneWidget);
+    // Closed without an answer: an edit does not ask.
+    ProviderScope.containerOf(tester.element(find.byType(AlertDialog)))
+        .listen(pushAskProvider, (_, _) => fail('asked after an edit'));
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    // The "published" message covers the button for a few seconds.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit trip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trip updated.'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('a slow publish shows progress and cannot be sent twice', (

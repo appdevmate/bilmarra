@@ -16,11 +16,13 @@ abstract interface class NotificationsRepository {
 }
 
 /// Entry -> [AppNotification]. Null for a type this app does not know (a
-/// newer backend). Pure: unit tested.
+/// newer backend). [pending]: a write of this phone is on its way; the only
+/// thing the app writes is "read". Pure: unit tested.
 AppNotification? notificationFromFirestore(
   String id,
-  Map<String, dynamic> data,
-) {
+  Map<String, dynamic> data, {
+  bool pending = false,
+}) {
   final NotificationType? type = NotificationType.fromWire(data['type']);
   if (type == null) return null;
   final Object? params = data['params'];
@@ -44,7 +46,7 @@ AppNotification? notificationFromFirestore(
     deadlineAt: deadline is num
         ? DateTime.fromMillisecondsSinceEpoch(deadline.toInt())
         : null,
-    isRead: data['readAt'] != null,
+    isRead: pending || data['readAt'] != null,
   );
 }
 
@@ -66,20 +68,40 @@ class FirestoreNotificationsRepository implements NotificationsRepository {
       .map(
         (QuerySnapshot<Map<String, dynamic>> s) => <AppNotification>[
           for (final QueryDocumentSnapshot<Map<String, dynamic>> d in s.docs)
-            ?notificationFromFirestore(d.id, d.data()),
+            ?notificationFromFirestore(
+              d.id,
+              d.data(),
+              pending: d.metadata.hasPendingWrites,
+            ),
         ],
       );
 
   @override
   Future<void> markRead(List<String> ids) async {
     if (ids.isEmpty) return;
+    DocumentReference<Map<String, dynamic>> ref(String id) =>
+        _db.collection('notifications').doc(id);
+    final Map<String, Object?> read = <String, Object?>{
+      'readAt': FieldValue.serverTimestamp(),
+    };
     final WriteBatch batch = _db.batch();
     for (final String id in ids) {
-      batch.update(_db.collection('notifications').doc(id), <String, Object?>{
-        'readAt': FieldValue.serverTimestamp(),
-      });
+      batch.update(ref(id), read);
     }
-    await batch.commit();
+    try {
+      await batch.commit();
+    } on FirebaseException catch (e) {
+      if (ids.length == 1 ||
+          (e.code != 'permission-denied' && e.code != 'not-found')) {
+        rethrow;
+      }
+      // One entry was read elsewhere or removed: that refuses the whole
+      // batch. The others still count.
+      await Future.wait(<Future<void>>[
+        for (final String id in ids)
+          ref(id).update(read).onError<FirebaseException>((_, _) {}),
+      ]);
+    }
   }
 
   @override

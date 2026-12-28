@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,11 +35,19 @@ class _NotificationSettingsScreenState
     setState(() => _saving = next);
     try {
       await ref.read(notificationActionsProvider).savePrefs(next);
-    } on Object {
+    } on Object catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                e is TimeoutException
+                    ? l10n.savedWhenOnline
+                    : l10n.errorGeneric,
+              ),
+            ),
+          );
       }
     } finally {
       if (mounted) setState(() => _saving = null);
@@ -69,17 +79,19 @@ class _NotificationSettingsScreenState
               )
             : null,
       ),
-      body: switch (stored) {
-        AsyncData(:final NotificationPrefs value) => _list(
-          l10n,
-          _saving ?? value,
-          busy,
-        ),
-        AsyncError() => ErrorView(
-          onRetry: () => ref.invalidate(notificationPrefsProvider),
-        ),
-        _ => const LoadingView(),
-      },
+      body: SafeArea(
+        child: switch (stored) {
+          AsyncData(:final NotificationPrefs value) => _list(
+            l10n,
+            _saving ?? value,
+            busy,
+          ),
+          AsyncError() => ErrorView(
+            onRetry: () => ref.invalidate(notificationPrefsProvider),
+          ),
+          _ => const LoadingView(),
+        },
+      ),
     );
   }
 

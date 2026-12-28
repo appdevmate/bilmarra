@@ -599,6 +599,7 @@
   "moreOptions": "More options",
   "ok": "OK",
   "reportAlready": "You already reported this trip. Thank you.",
+  "reportAlreadyThis": "You already reported this. Thank you.",
   "reportChooseReason": "Choose a reason.",
   "reportNoteLabel": "More details (optional)",
   "reportReasonContact": "Shares phone or contact details",
@@ -705,7 +706,7 @@
       }
     }
   },
-  "ratingWithCount": "Rating {rating} ({count, plural, =1{1 review} other{{count} reviews}})",
+  "ratingWithCount": "Rating {rating} ({count, plural, =1{from 1 person} other{from {count} people}})",
   "@ratingWithCount": {
     "placeholders": {
       "rating": {
@@ -1576,7 +1577,7 @@
   },
   "reviewTitle": "Review",
   "reviewsTitle": "Reviews",
-  "reviewsMine": "My reviews",
+  "reviewsMine": "My public profile and reviews",
   "reviewAskTitle": "How did it go?",
   "reviewAskPerson": "How was it with {name}?",
   "@reviewAskPerson": {
@@ -1596,6 +1597,7 @@
   },
   "reviewLeave": "Leave a review",
   "reviewSee": "See reviews",
+  "reviewSeeMine": "See my review",
   "reviewSaved": "Your review is saved. It appears when both of you have written, or on {date}.",
   "@reviewSaved": {
     "placeholders": {
@@ -1606,7 +1608,14 @@
   },
   "reviewSavedShort": "Your review is saved.",
   "reviewPublished": "Both reviews are published.",
-  "reviewHiddenHint": "Nobody sees your review before then. You can't change it after you send it.",
+  "reviewHiddenHint": "Nobody sees your review until you have both written one, or until {date}. You can't change it after you send it.",
+  "@reviewHiddenHint": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "reviewScoreName": "{score, select, communication{Communication} reliability{Reliability} timeliness{On time} overall{Overall} other{Score}}",
   "@reviewScoreName": {
     "placeholders": {
@@ -1640,7 +1649,7 @@
   "reviewSend": "Send review",
   "reviewYours": "Your review",
   "reviewTheirs": "Their review of you",
-  "reviewTheirsNone": "The other person did not write a review.",
+  "reviewTheirsNone": "There is no review from the other person to show.",
   "reviewTimeOver": "The time to review is over.",
   "reviewNotYet": "You can review after the order is completed.",
   "reviewHiddenByTeam": "Our team hid this review.",
@@ -1670,14 +1679,7 @@
   "customerRatingNone": "New customer",
   "trustedTraveler": "Trusted traveler",
   "trustedTravelerBody": "This traveler delivered to at least 5 different customers, has good ratings, and has a verified email and phone. It is not an identity check.",
-  "viewProfileOf": "See the profile of {name}",
-  "@viewProfileOf": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "savedWhenOnline": "No connection. It will be saved when you are online again.",
   "notificationsEmpty": "No notifications yet",
   "notificationsEmptyBody": "News about your trips, requests and reviews shows here.",
   "notificationsKept": "Notifications stay here for 30 days.",
@@ -1701,7 +1703,7 @@
     }
   },
   "notificationSettingsTitle": "Notification settings",
-  "notificationSettingsBody": "Choose what we may send to your phone. The list in the app always shows everything.",
+  "notificationSettingsBody": "Choose what we may send to your phone. News about your requests and reviews always shows in the app.",
   "notificationGroup": "{group, select, orders{Requests and orders} messages{Messages} reviews{Reviews and invites} tripAlerts{New trips to saved places} other{Other}}",
   "@notificationGroup": {
     "placeholders": {
@@ -1710,7 +1712,7 @@
       }
     }
   },
-  "notificationGroupHint": "{group, select, orders{Offers, steps, meeting points and time limits} messages{New chat messages} reviews{New reviews and friends who joined} tripAlerts{At most 1 a day for each place} other{}}",
+  "notificationGroupHint": "{group, select, orders{Offers, steps, meeting points and time limits} messages{New chat messages. In the app you see them in the chat.} reviews{New reviews and friends who joined} tripAlerts{For places in your favorites. At most 1 a day for each place. When off, they do not show in the app either.} other{}}",
   "@notificationGroupHint": {
     "placeholders": {
       "group": {
@@ -1750,7 +1752,7 @@
       }
     }
   },
-  "notificationBody": "{type, select, newRequest{Someone wants you to bring an item.} newOffer{You have a new offer to answer.} offerAccepted{The traveler will bring your item.} confirmOrder{Your offer was accepted. Confirm that you will bring the item.} requestRejected{You can ask another traveler.} requestClosed{This request was closed.} requestExpired{The time to answer is over.} orderConfirmed{The traveler will bring your item.} itemPurchased{The traveler bought your item.} travelerArriving{Check your item, then show your code.} delivered{Is everything fine? Confirm or report a problem.} customerConfirmed{The customer confirmed the delivery.} orderExpired{The time limit passed.} orderOnHold{Open the order to see what you can do.} problemOpened{Open the order to add your side.} problemUpdate{There is news about a problem on this order.} meetingSuggested{A meeting point was suggested. Do you agree?} meetingAgreed{You both agreed on the meeting point.} tripStarting{The trip starts in less than 1 hour.} offerReminder{You have less than 2 hours to answer.} orderReminder{This order needs a step from you.} leaveReview{Leave a review. You have 7 days.} newReview{You have a new review.} friendJoined{Someone joined with your invite code.} tripAlert{There is a new trip to a place you saved.} other{}}",
+  "notificationBody": "{type, select, newRequest{Someone wants you to bring an item.} newOffer{You have a new offer to answer.} offerAccepted{The traveler will bring your item.} confirmOrder{Your offer was accepted. Confirm that you will bring the item.} requestRejected{You can ask another traveler.} requestClosed{This request was closed.} requestExpired{The time to answer is over.} orderConfirmed{The traveler will bring your item.} itemPurchased{The traveler bought your item.} travelerArriving{Check your item, then show your code.} delivered{Is everything fine? Confirm or report a problem.} customerConfirmed{The customer confirmed the delivery.} orderExpired{The time limit passed.} orderOnHold{Open the order to see what you can do.} problemOpened{Open the order to add your side.} problemUpdate{There is news about a problem on this order.} meetingSuggested{A meeting point was suggested. Do you agree?} meetingAgreed{You both agreed on the meeting point.} tripStarting{The trip starts in less than 1 hour.} offerReminder{This offer is waiting for your answer.} orderReminder{This order needs a step from you.} leaveReview{You can review for 7 days after the order is completed.} newReview{You have a new review.} friendJoined{Someone joined with your invite code.} tripAlert{There is a new trip to a place you saved.} other{}}",
   "@notificationBody": {
     "placeholders": {
       "type": {

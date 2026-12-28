@@ -95,11 +95,13 @@ class FirebasePushClient implements PushClient {
 
   @override
   Future<void> register() async {
-    // iOS: Apple's own token must be there first. It can take a moment;
-    // the next start tries again.
-    if (defaultTargetPlatform == TargetPlatform.iOS &&
-        await _fcm.getAPNSToken() == null) {
-      return;
+    // iOS: Apple's own token must be there first. Right after the question
+    // it can take a few seconds; the next start tries again.
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      for (int i = 0; await _fcm.getAPNSToken() == null; i++) {
+        if (i == 5) return;
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
     }
     await _fcm.register();
   }

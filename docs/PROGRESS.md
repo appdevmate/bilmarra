@@ -1,9 +1,13 @@
 # Bilmarra progress
 
 ## Current phase
-Phase 8 (reviews and notifications): PLAN v2 written and company-reviewed on
-28 Dec 2026 (docs/plans/phase-8-plan.md). Waiting for the owner's OK.
-Nothing is built yet. Branch `claude/project-thread-f0sm5z`.
+Phase 8 (reviews and notifications): BUILT on 28 Dec 2026 on the Firebase
+Emulator Suite. Owner approved plan v2 on 28 Dec 2026 (BLM-D-0018): D1
+reviews open 7 days, hidden until both wrote; D2 trusted traveler badge; D3
+no names or items on a locked screen, trip alerts off at the start; D4 push
+built now and tested later; D5 invite code without reward. Company review:
+see below. Waiting for the owner phone check (BLM-T-0089). Real push is NOT
+tested. Branch `claude/project-thread-f0sm5z`.
 
 Phase 7 (orders and delivery): BUILT and company-reviewed on 22 Dec 2026,
 on the Firebase Emulator Suite. Owner approved plan v2.1 on 22 Dec 2026
@@ -65,6 +69,43 @@ plan on 15 Dec 2026 (D1 email + phone + Google + Apple, D2 browse without an
 account, D3 phone needed before the first trip or request).
 Owner emulator check PASSED on 15 Dec 2026 (see below). Phase 2 is DONE.
 Phase 1: DONE (owner emulator check passed 15 Dec 2026).
+
+## Done (Phase 8)
+- Backend: `submitReview`, `moderateReview` (admin, no screen until Phase 9),
+  ratings (one person counts once), trusted badge, `notify()` in the same
+  transaction as every change, push triggers with a test sender,
+  `registerDevice` / `unregisterDevice`, reminders 2 hours before a limit,
+  trip alerts, invite codes, new rules, account deletion of all new data.
+- App: review form and reviews on profiles, report a review, badge,
+  notification list with bell and unread number, banner, switches, push
+  client (off on the emulators), question about phone notifications after
+  the first request or trip, invite page, invite code at sign-up.
+- Arabic name of the badge: "مسافر مجرّب" (designer's proposal; the owner can
+  change it).
+- Bugs found by the new tests and fixed: scrolled-away fields of "Complete
+  your profile" were not checked (BLM-T-0088); the question about phone
+  notifications closed together with the form and was never seen.
+
+## Phase 8 exit check (SPEC 29) and what was not tested
+- Tested on the emulators: reviews, ratings, badge, notification list,
+  reminders, alerts, invites, and the exact push messages in two languages.
+- NOT tested: real push, the phone's own permission question, a tap on a
+  real push, `FcmPushSender`, `FirebasePushClient`, an Android or iOS build
+  with the new push code, and the real scheduler.
+- Leftover (Low): the review page does not read the order again when the 7
+  days end while it is open; it closes by the phone's clock, and the server
+  refuses late reviews.
+
+## Company review, Phase 8
+Round 1: security APPROVE (5 low findings); code review, architect, designer
+and QA asked for changes. All fixed or listed. Round 2: in progress.
+
+## Last check run, Phase 8 (28 Dec 2026, cloud machine)
+- `dart format`: 213 files, 0 changed. `flutter analyze`: No issues found.
+- `flutter test`: 621 tests. The full run gave 620 passed and 1 failed (an old
+  expected text); that test file was fixed and then passed (39 of 39).
+- Backend: lint clean, 657 of 657 passed (12 files).
+- End to end with functions: 23 of 23 passed (6 files).
 
 ## Done (Phase 7)
 - Backend (functions/src/orders.ts, order_moves.ts, order_writes.ts,
@@ -563,7 +604,9 @@ mobile-security-specialist (plan v2).
   2026-12-15-draft. Legal review needed before release.
 - Sample trips, travelers, places and areas: seeded by `functions/scripts` (test copy in `test/helpers/sample_data.dart`).
 - Google Places search: not connected (sample place list).
-- Notifications icon: shows "Coming soon".
+- Phase 8 push: a labelled test sender writes the exact messages to
+  `push_log` and sends nothing. In the app `NoPushClient` is used and
+  Settings says phone notifications are not connected.
 
 ## Not in Phase 1
 Firebase, sign-in, Cloud Functions, maps, flavors (dev/staging/prod).
@@ -738,6 +781,8 @@ Later (each needs the owner's OK first):
   Apple sign-in (Apple Developer account).
 - App Check: register apps (Play Integrity, App Attest), then enforce for
   Firestore and Storage in the console.
+- Real push (BLM-T-0090): a real Firebase project; for iPhone also an Apple
+  Developer account, an APNs key, the push entitlement and a Mac.
 - Turn on email-enumeration protection in Firebase Auth.
 - Storage rules: first deploy grants the Storage-to-Firestore permission.
 - Arabic text for the iOS photo and camera permission messages (InfoPlist.strings).

@@ -8,7 +8,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/theme_mode_controller.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../reviews/presentation/review_widgets.dart';
+import '../../../shared/widgets/trust_widgets.dart';
 import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
 import '../application/profile_providers.dart';
 import '../application/view_mode_controller.dart';
@@ -218,7 +218,10 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      if (profile.isTrustedTraveler) const TrustedBadge(),
+                      if (profile.isTrustedTraveler) ...const <Widget>[
+                        TrustedBadge(),
+                        SizedBox(width: 4),
+                      ],
                       VerificationBadge(level: profile.verificationLevel),
                     ],
                   ),

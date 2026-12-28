@@ -8,6 +8,16 @@ String? go(SessionStatus s, String location, {bool verify = false}) =>
 
 void main() {
   group('signed out', () {
+    test('sign-in keeps the query of a known page', () {
+      expect(
+        authRedirect(
+          SessionStatus.signedOut,
+          Uri.parse('/travelers/x?as=customer'),
+        ),
+        AppRoutes.withFrom(AppRoutes.signIn, '/travelers/x?as=customer'),
+      );
+    });
+
     test('can browse public tabs', () {
       for (final String p in <String>[
         AppRoutes.home,

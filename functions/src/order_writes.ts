@@ -320,8 +320,10 @@ export function writeMove(tx: Transaction, orderId: string, prepared: PreparedMo
   // ---- notifications (ADR 0012): the version makes the id
   const actorRole =
     input.actorUid === null ? null : input.actorUid === order.customerId ? "customer" : input.actorUid === order.travelerId ? "traveler" : null;
-  for (const n of orderMoveNotifications({ from, to, byRole: input.byRole, actorRole })) {
+  for (const n of orderMoveNotifications({ from, to, byRole: input.byRole, actorRole, withdrawn: input.resolution === "withdrawn" })) {
     if (input.silentFor === n.role) continue;
+    // Nobody left to review.
+    if (n.type === "leave_review" && prepared.profiles.length < 2) continue;
     notify(tx, {
       id: `order_${orderId}_${version}_${n.role}_${n.type}`,
       uid: String(n.role === "customer" ? order.customerId : order.travelerId),

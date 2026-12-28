@@ -60,11 +60,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(notificationActionsProvider).markAllRead();
-    } on Object {
+    } on Object catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                e is TimeoutException
+                    ? l10n.savedWhenOnline
+                    : l10n.errorGeneric,
+              ),
+            ),
+          );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -89,52 +97,55 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ),
         ],
       ),
-      body: switch (list) {
-        AsyncData(value: final List<AppNotification> items)
-            when items.isEmpty =>
-          SingleChildScrollView(
-            child: EmptyView(
-              icon: Icons.notifications_none,
-              title: l10n.notificationsEmpty,
-              message: l10n.notificationsEmptyBody,
+      body: SafeArea(
+        child: switch (list) {
+          AsyncData(value: final List<AppNotification> items)
+              when items.isEmpty =>
+            SingleChildScrollView(
+              child: EmptyView(
+                icon: Icons.notifications_none,
+                title: l10n.notificationsEmpty,
+                message: l10n.notificationsEmptyBody,
+              ),
             ),
+          AsyncData(value: final List<AppNotification> items) =>
+            ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: items.length + 2,
+              itemBuilder: (BuildContext context, int i) {
+                if (i == 0) {
+                  return unread
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: BusyButton(
+                            label: l10n.notificationsMarkAll,
+                            outlined: true,
+                            busy: _busy,
+                            onPressed: _markAll,
+                          ),
+                        )
+                      : const SizedBox.shrink();
+                }
+                if (i == items.length + 1) {
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      l10n.notificationsKept,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  );
+                }
+                final AppNotification n = items[i - 1];
+                return _Tile(key: ValueKey<String>(n.id), notification: n);
+              },
+            ),
+          AsyncError() => ErrorView(
+            onRetry: () => ref.invalidate(notificationsProvider),
           ),
-        AsyncData(value: final List<AppNotification> items) => ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: items.length + 2,
-          itemBuilder: (BuildContext context, int i) {
-            if (i == 0) {
-              return unread
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: BusyButton(
-                        label: l10n.notificationsMarkAll,
-                        outlined: true,
-                        busy: _busy,
-                        onPressed: _markAll,
-                      ),
-                    )
-                  : const SizedBox.shrink();
-            }
-            if (i == items.length + 1) {
-              return Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  l10n.notificationsKept,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              );
-            }
-            final AppNotification n = items[i - 1];
-            return _Tile(key: ValueKey<String>(n.id), notification: n);
-          },
-        ),
-        AsyncError() => ErrorView(
-          onRetry: () => ref.invalidate(notificationsProvider),
-        ),
-        _ => const LoadingView(),
-      },
+          _ => const LoadingView(),
+        },
+      ),
     );
   }
 }

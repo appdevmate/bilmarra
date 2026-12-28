@@ -11,7 +11,7 @@ import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../authentication/application/auth_providers.dart';
 import '../../authentication/domain/auth_user.dart';
-import '../../notifications/presentation/app_notifications.dart';
+import '../../../core/push/push_service.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/data/photo_processor.dart';
 import '../../profile/domain/policy.dart';

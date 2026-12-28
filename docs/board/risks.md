@@ -33,3 +33,4 @@
 | BLM-R-0028 | Friends with many accounts can trade reviews | False trust | mobile-security-specialist | One person counts once; the badge counts only people with a verified phone; admin tools in Phase 9 | Open (plan) |
 | BLM-R-0029 | Trip alerts for a very popular place cost many writes | Cost | firebase-backend-engineer | At most 500 people per trip, 1 alert a day per place, 5 a day per person | Open (plan) |
 | BLM-R-0030 | Every signed-in user can read users.isSuspended | A suspension can be seen, which weakens the neutral reasons | mobile-security-specialist | Move to a server-only document (Phase 10) | Open |
+| BLM-R-0031 | An inviter with a changed app can compare the time the number of joined friends grows with new profiles, and guess who joined | Privacy (low) | mobile-security-specialist | The app shows only a number, never names | Open (accepted by security review, Low) |

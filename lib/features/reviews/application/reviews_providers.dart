@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
 import '../../profile/application/profile_providers.dart';
-import '../../requests/domain/item_request.dart' show RequestRole;
+import '../../requests/application/requests_providers.dart';
+import '../../requests/domain/item_request.dart';
 import '../data/reviews_repository.dart';
 import '../domain/review.dart';
 
@@ -48,6 +49,16 @@ final otherReviewProvider = StreamProvider.autoDispose
           );
     });
 
+/// The other person of the order deleted their account: no review can be sent.
+final otherPersonGoneProvider = Provider.autoDispose
+    .family<bool, OrderReviewKey>((ref, OrderReviewKey key) {
+      final ItemRequest? r = ref.watch(requestProvider(key.orderId)).value;
+      if (r == null) return false;
+      return key.me == RequestRole.customer
+          ? r.trip.traveler.deleted
+          : r.customer.deleted;
+    });
+
 /// Sends a review. Never disposed, so the pages refresh even when the form
 /// has closed.
 class ReviewActions {
@@ -74,15 +85,19 @@ typedef ReviewListKey = ({String uid, RequestRole role});
 class ReviewListState {
   const ReviewListState({
     required this.items,
-    required this.hasMore,
+    this.next,
     this.loadingMore = false,
     this.moreFailed = false,
   });
 
   final List<Review> items;
-  final bool hasMore;
+
+  /// Where the next page starts. Null: this was the last page.
+  final Object? next;
   final bool loadingMore;
   final bool moreFailed;
+
+  bool get hasMore => next != null;
 }
 
 /// Published reviews about one person, page by page.
@@ -94,32 +109,33 @@ class ReviewListController extends AsyncNotifier<ReviewListState> {
   @override
   Future<ReviewListState> build() async {
     ref.watch(currentUidProvider);
-    final List<Review> page = await ref
+    final ReviewPage page = await ref
         .watch(reviewsRepositoryProvider)
         .reviewsAbout(key.uid, key.role);
-    return ReviewListState(
-      items: page,
-      hasMore: page.length >= ReviewRules.pageSize,
-    );
+    return ReviewListState(items: page.items, next: page.next);
   }
 
   Future<void> loadMore() async {
     final ReviewListState? now = state.value;
     if (now == null || !now.hasMore || now.loadingMore) return;
     state = AsyncData<ReviewListState>(
-      ReviewListState(items: now.items, hasMore: true, loadingMore: true),
+      ReviewListState(items: now.items, next: now.next, loadingMore: true),
     );
     ReviewListState next;
     try {
-      final List<Review> page = await ref
+      final ReviewPage page = await ref
           .read(reviewsRepositoryProvider)
-          .reviewsAbout(key.uid, key.role, after: now.items.last);
+          .reviewsAbout(key.uid, key.role, after: now.next);
       next = ReviewListState(
-        items: <Review>[...now.items, ...page],
-        hasMore: page.length >= ReviewRules.pageSize,
+        items: <Review>[...now.items, ...page.items],
+        next: page.next,
       );
     } on Object {
-      next = ReviewListState(items: now.items, hasMore: true, moreFailed: true);
+      next = ReviewListState(
+        items: now.items,
+        next: now.next,
+        moreFailed: true,
+      );
     }
     // The list may have been refreshed, or the page closed, meanwhile.
     if (ref.mounted && (state.value?.loadingMore ?? false)) {

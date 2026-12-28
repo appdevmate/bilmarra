@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/config/clock_provider.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/trust_widgets.dart';
 import '../../orders/application/orders_providers.dart' show momentProvider;
 import '../../orders/domain/order.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
@@ -40,7 +40,7 @@ class StarRow extends StatelessWidget {
             Icon(
               i <= count ? Icons.star_rounded : Icons.star_outline_rounded,
               size: size,
-              color: i <= count ? AppColors.accent : colors.outline,
+              color: i <= count ? starColor(context) : colors.outline,
             ),
         ],
       ),
@@ -75,7 +75,12 @@ class StarInput extends StatelessWidget {
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
-          ExcludeSemantics(child: Text(name, style: theme.textTheme.bodyLarge)),
+          ExcludeSemantics(
+            child: Text(
+              value == 0 ? name : l10n.joinDot(name, l10n.reviewStars(value)),
+              style: theme.textTheme.bodyLarge,
+            ),
+          ),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -99,7 +104,7 @@ class StarInput extends StatelessWidget {
                             : Icons.star_outline_rounded,
                         size: 32,
                         color: i <= value
-                            ? AppColors.accent
+                            ? starColor(context)
                             : theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -108,48 +113,6 @@ class StarInput extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// "Trusted traveler" (SPEC 6, Level 3): a small mark, or a label that
-/// explains itself when tapped. The backend decides who has it.
-class TrustedBadge extends StatelessWidget {
-  const TrustedBadge({this.withLabel = false, super.key});
-
-  final bool withLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    if (!withLabel) {
-      return Tooltip(
-        message: l10n.trustedTraveler,
-        child: Semantics(
-          label: l10n.trustedTraveler,
-          excludeSemantics: true,
-          child: Icon(Icons.workspace_premium, color: colors.primary, size: 22),
-        ),
-      );
-    }
-    return ActionChip(
-      avatar: Icon(Icons.workspace_premium, color: colors.primary),
-      label: Text(l10n.trustedTraveler),
-      onPressed: () => showDialog<void>(
-        context: context,
-        builder: (BuildContext dialog) => AlertDialog(
-          icon: Icon(Icons.workspace_premium, color: colors.primary),
-          title: Text(l10n.trustedTraveler),
-          content: SingleChildScrollView(child: Text(l10n.trustedTravelerBody)),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialog).pop(),
-              child: Text(l10n.ok),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -242,12 +205,15 @@ class OrderReviewCard extends ConsumerWidget {
     final OrderReviewKey key = (orderId: order.id, me: role);
     final AsyncValue<Review?> mine = ref.watch(myReviewProvider(key));
     final bool theirs = ref.watch(otherReviewProvider(key)).value != null;
+    final bool gone = ref.watch(
+      otherPersonGoneProvider((orderId: order.id, me: role)),
+    );
     void go() => context.push(AppRoutes.orderReview(order.id));
 
     final (String text, String? button, bool main) = switch (mine) {
       AsyncData(value: final Review r) when r.state == ReviewState.waiting => (
         l10n.reviewSaved(Formatters.date(context, r.revealAt ?? until)),
-        null,
+        l10n.reviewSeeMine,
         false,
       ),
       AsyncData(value: Review()) => (
@@ -255,8 +221,13 @@ class OrderReviewCard extends ConsumerWidget {
         l10n.reviewSee,
         false,
       ),
+      AsyncData() when open && gone => (
+        l10n.reviewFailure(ReviewFailureCode.otherUnavailable.name),
+        null,
+        false,
+      ),
       AsyncData() when open => (
-        l10n.reviewUntil(Formatters.date(context, until)),
+        l10n.reviewUntil(Formatters.dayTime(context, until)),
         l10n.reviewLeave,
         true,
       ),
@@ -278,13 +249,13 @@ class OrderReviewCard extends ConsumerWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                const Icon(Icons.star_rounded, color: AppColors.accent),
+                Icon(Icons.star_rounded, color: starColor(context)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Semantics(
                     header: true,
                     child: Text(
-                      l10n.reviewAskTitle,
+                      main ? l10n.reviewAskTitle : l10n.reviewTitle,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),

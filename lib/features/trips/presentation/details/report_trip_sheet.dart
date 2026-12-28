@@ -113,7 +113,8 @@ class _ReportTripSheetState extends ConsumerState<ReportTripSheet> {
       setState(() {
         _busy = false;
         _error = switch (e.failure) {
-          ReportFailure.alreadyReported => l10n.reportAlready,
+          ReportFailure.alreadyReported =>
+            widget.send == null ? l10n.reportAlready : l10n.reportAlreadyThis,
           ReportFailure.tooManyRequests => l10n.authErrorTooManyRequests,
           ReportFailure.network => l10n.authErrorNetwork,
           ReportFailure.notFound =>

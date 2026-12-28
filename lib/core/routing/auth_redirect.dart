@@ -31,7 +31,11 @@ String? authRedirect(
       return AppRoutes.isProtected(path) ? AppRoutes.home : null;
     case SessionStatus.signedOut:
       if (AppRoutes.isProtected(path)) {
-        return AppRoutes.withFrom(AppRoutes.signIn, path);
+        // With the query (`?as=customer`), when the page is a known one.
+        return AppRoutes.withFrom(
+          AppRoutes.signIn,
+          AppRoutes.safeReturnPath(uri.toString()) ?? path,
+        );
       }
       if (onProfileSetup) return AppRoutes.withFrom(AppRoutes.signIn, from);
       return null;

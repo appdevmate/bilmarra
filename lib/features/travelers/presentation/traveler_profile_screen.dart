@@ -13,7 +13,7 @@ import '../../profile/domain/user_profile.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../../requests/domain/item_request.dart' show RequestRole;
 import '../../reviews/application/reviews_providers.dart';
-import '../../reviews/presentation/review_widgets.dart';
+import '../../../shared/widgets/trust_widgets.dart';
 import '../../reviews/presentation/reviews_section.dart';
 import '../../trips/application/trips_providers.dart';
 import '../../trips/domain/trip.dart';
@@ -74,6 +74,15 @@ class _Body extends ConsumerWidget {
     final AsyncValue<List<Trip>> trips = ref.watch(
       travelerTripsProvider(profile.uid),
     );
+    // People come here for the reviews of a customer, and for their own.
+    final bool reviewsFirst = me || asCustomer;
+    final List<Widget> reviews = <Widget>[
+      const SizedBox(height: 24),
+      ReviewsSection(
+        uid: profile.uid,
+        initialRole: asCustomer ? RequestRole.customer : RequestRole.traveler,
+      ),
+    ];
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(reviewListProvider);
@@ -161,6 +170,7 @@ class _Body extends ConsumerWidget {
               ),
             ),
           ],
+          if (reviewsFirst) ...reviews,
           const SizedBox(height: 24),
           Semantics(
             header: true,
@@ -202,13 +212,7 @@ class _Body extends ConsumerWidget {
             ],
             _ => <Widget>[const LoadingView()],
           },
-          const SizedBox(height: 24),
-          ReviewsSection(
-            uid: profile.uid,
-            initialRole: asCustomer
-                ? RequestRole.customer
-                : RequestRole.traveler,
-          ),
+          if (!reviewsFirst) ...reviews,
         ],
       ),
     );

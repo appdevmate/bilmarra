@@ -244,7 +244,7 @@ Account deletion (new collections):
 
 No notification is created for a person without a profile.
 
-Limits per person per day (Proposal): submitReview 20, registerDevice 30,
+Limits per person per day (Proposal): submitReview 20, registerDevice 60 (was 30, see ADR 0012),
 getInviteCode 20, reviews reports inside the existing 10 an hour.
 
 ## 9. App

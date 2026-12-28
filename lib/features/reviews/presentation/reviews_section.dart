@@ -13,6 +13,24 @@ import '../application/reviews_providers.dart';
 import '../domain/review.dart';
 import 'review_widgets.dart';
 
+/// Reports a published review to our team.
+Future<void> reportReview(BuildContext context, WidgetRef ref, Review r) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  final bool? sent = await showReportSheet(
+    context,
+    title: l10n.reviewReport,
+    body: l10n.reviewReportBody,
+    send: (ReportReason reason, String? note) =>
+        ref.read(reportRepositoryProvider).reportReview(r.id, reason, note),
+  );
+  if (sent ?? false) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.reportSent)));
+  }
+}
+
 /// Published reviews about a person, as a traveler or as a customer, page by
 /// page (SPEC 17). Part of the profile page.
 class ReviewsSection extends ConsumerStatefulWidget {
@@ -31,23 +49,6 @@ class ReviewsSection extends ConsumerStatefulWidget {
 
 class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
   late RequestRole _role = widget.initialRole;
-
-  Future<void> _report(Review r) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final bool? sent = await showReportSheet(
-      context,
-      title: l10n.reviewReport,
-      body: l10n.reviewReportBody,
-      send: (ReportReason reason, String? note) =>
-          ref.read(reportRepositoryProvider).reportReview(r.id, reason, note),
-    );
-    if (sent ?? false) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.reportSent)));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +86,8 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
         ),
         const SizedBox(height: 8),
         ...switch (list) {
-          AsyncData(value: final ReviewListState s) when s.items.isEmpty =>
+          AsyncData(value: final ReviewListState s)
+              when s.items.isEmpty && !s.hasMore =>
             <Widget>[
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -97,7 +99,9 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
             for (final Review r in s.items)
               ReviewTile(
                 review: r,
-                onReport: r.fromUid == me ? null : () => _report(r),
+                onReport: r.fromUid == me
+                    ? null
+                    : () => reportReview(context, ref, r),
               ),
             if (s.moreFailed) InlineError(l10n.reviewsMoreFailed),
             if (s.hasMore)

@@ -16,9 +16,23 @@ from the thing that happened (order version, offer id, ...), so a repeat
 never makes a second entry. `orderMoveNotifications` in
 `functions/src/notify.ts` is the table for order moves.
 
+| Order move | Who hears it |
+|---|---|
+| Traveler confirms, buys, or is ready to hand over | the customer |
+| Shopping starts | nobody |
+| Customer confirms receipt | the traveler |
+| Delivered | the customer |
+| Completed | both: "leave a review" (not when the other account is gone) |
+| Cancelled by one person | the other person |
+| Time limit passed, trip cancelled, team decision | both |
+| Problem opened or taken back by one person | the other person |
+| Put on hold by the system | both |
+
+`functions/test/orders.test.ts` holds the exact list for every status.
+
 ### A trigger sends the push
 `onNotificationCreated` and `onMessageCreated` claim the send in
-`push_claims`, check the person, the switch and the phones again, and send
+`push_claims` (hashed id), check the person, the switch and the phones again, and send
 in the person's language. Entries older than 1 hour are not sent. Chat
 messages send a push only; the chat badge already counts them. An entry for
 a person without a profile is deleted by the trigger.
@@ -31,9 +45,16 @@ block and a normal close look the same.
 ### Phones
 `push_devices/{sha256(installation id)}`: one phone belongs to one account.
 FCM registration tokens are deprecated, so the Firebase Installation ID is
-used. Sign-out removes the phone on the server and turns push off on the
-phone; if that fails, the phone part is tried again at the next start or
-before the next person signs in.
+used. An account can register or remove phones 60 times a day (one shared
+limit; the plan said 30, but every sign-out and sign-in uses two). Sign-out removes the phone on the server and turns push off on the
+phone. The app remembers whose pushes this phone gets (`pushFor`), so if
+that fails or the app closes, it is tried again at the next start or before
+the next person signs in.
+
+### Time jobs
+`notificationLifecycle` runs every 15 minutes: reminders, publishing of
+reviews, clean-up. It is separate from `tripLifecycle`, so a slow job of one
+kind cannot stop the other. Trip alerts are sent by a trigger.
 
 ### Test sender
 On the emulator `EmulatorPushSender` writes the exact message to `push_log`

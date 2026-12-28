@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/clock_provider.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/push/push_service.dart';
@@ -12,19 +13,6 @@ import '../../../core/routing/app_routes.dart';
 import '../../profile/application/profile_providers.dart';
 import '../application/notifications_providers.dart';
 import '../domain/app_notification.dart';
-
-/// Set after the first request or trip: a good moment to ask about phone
-/// notifications (never at the first start).
-class PushAskController extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void ask() => state++;
-}
-
-final pushAskProvider = NotifierProvider<PushAskController, int>(
-  PushAskController.new,
-);
 
 /// The notification work that belongs to no page (Phase 8, ADR 0012):
 /// - a small banner when an entry arrives while the app is open;
@@ -52,6 +40,9 @@ class _AppNotificationsState extends ConsumerState<AppNotifications> {
   /// The newest entry already seen in this session. Null: nothing loaded
   /// yet, so the first list never shows a banner.
   DateTime? _newest;
+
+  /// Older entries show no banner (like the push, which is not sent then).
+  static const Duration _fresh = Duration(hours: 1);
   bool _opening = false;
 
   @override
@@ -65,7 +56,8 @@ class _AppNotificationsState extends ConsumerState<AppNotifications> {
         final String? uid = ref.read(currentUidProvider);
         if (s == SessionStatus.ready && uid != null) {
           unawaited(push.onSessionReady(uid));
-        } else if (s == SessionStatus.signedOut) {
+        } else if (s == SessionStatus.signedOut ||
+            s == SessionStatus.needsProfile) {
           unawaited(push.onSignedOut());
         }
         _openTarget();
@@ -101,6 +93,9 @@ class _AppNotificationsState extends ConsumerState<AppNotifications> {
     if (before == null || list.isEmpty) return;
     final AppNotification n = list.first;
     if (n.isRead || !n.createdAt.isAfter(before)) return;
+    // The first list can be the empty one saved on the phone: what comes
+    // after it is not always new.
+    if (ref.read(clockProvider)().difference(n.createdAt) > _fresh) return;
     final String? path = _path;
     final String? route = n.route;
     // Already looking at it.
@@ -138,7 +133,11 @@ class _AppNotificationsState extends ConsumerState<AppNotifications> {
     final String? path = _path;
     if (path == null || path == AppRoutes.splash) return;
     final SessionStatus status = ref.read(sessionStatusProvider);
-    if (status == SessionStatus.loading) return;
+    // Without a profile (no connection) the guard would send it to Home.
+    if (status == SessionStatus.loading ||
+        status == SessionStatus.unavailable) {
+      return;
+    }
     _opening = true;
     // Not while the router or a provider is still changing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -158,17 +157,26 @@ class _AppNotificationsState extends ConsumerState<AppNotifications> {
 
   Future<void> _ask() async {
     final PushService push = ref.read(pushServiceProvider);
-    if (!await push.shouldAsk() || !mounted) return;
+    if (!await push.shouldAsk()) return;
+    // The form that asked opens its result page now. A dialog opened on the
+    // old page would close with it: wait until the new page is there.
+    for (int i = 0; i < 3; i++) {
+      WidgetsBinding.instance.scheduleFrame();
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted) return;
     final BuildContext? context =
         _router.routerDelegate.navigatorKey.currentContext;
     if (context == null || !context.mounted) return;
     final AppLocalizations l10n = _l10n;
     final bool? yes = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext dialog) => AlertDialog(
+        scrollable: true,
         icon: const Icon(Icons.notifications_active_outlined),
         title: Text(l10n.notificationsAskTitle),
-        content: SingleChildScrollView(child: Text(l10n.notificationsAskBody)),
+        content: Text(l10n.notificationsAskBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(false),
@@ -181,7 +189,8 @@ class _AppNotificationsState extends ConsumerState<AppNotifications> {
         ],
       ),
     );
-    await push.answer(yes: yes ?? false);
+    // Closed without an answer (its page went away): ask another time.
+    if (yes != null) await push.answer(yes: yes);
   }
 
   @override

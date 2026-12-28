@@ -354,6 +354,7 @@ ItemRequest testRequest({
   OrderStatus? orderStatus,
   bool isSample = false,
   DateTime? departure,
+  bool travelerDeleted = false,
 }) {
   final DateTime now = DateTime(2026, 12, 14, 10);
   return ItemRequest(
@@ -385,7 +386,9 @@ ItemRequest testRequest({
     offerCount: offerCount,
     trip: RequestTripSummary(
       placeId: placeId,
-      traveler: const PersonSummary(displayName: 'Mariam'),
+      traveler: travelerDeleted
+          ? const PersonSummary(displayName: null, deleted: true)
+          : const PersonSummary(displayName: 'Mariam'),
       placeName: const LocalizedText(ar: 'فيلاجيو', en: 'Villaggio Mall'),
       category: TripCategory.malls,
       departureAt: departure,

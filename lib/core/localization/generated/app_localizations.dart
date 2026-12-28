@@ -2267,6 +2267,12 @@ abstract class AppLocalizations {
   /// **'You already reported this trip. Thank you.'**
   String get reportAlready;
 
+  /// No description provided for @reportAlreadyThis.
+  ///
+  /// In en, this message translates to:
+  /// **'You already reported this. Thank you.'**
+  String get reportAlreadyThis;
+
   /// No description provided for @reportChooseReason.
   ///
   /// In en, this message translates to:
@@ -2576,7 +2582,7 @@ abstract class AppLocalizations {
   /// No description provided for @ratingWithCount.
   ///
   /// In en, this message translates to:
-  /// **'Rating {rating} ({count, plural, =1{1 review} other{{count} reviews}})'**
+  /// **'Rating {rating} ({count, plural, =1{from 1 person} other{from {count} people}})'**
   String ratingWithCount(String rating, int count);
 
   /// No description provided for @searchNoPlaceTrips.
@@ -4730,7 +4736,7 @@ abstract class AppLocalizations {
   /// No description provided for @reviewsMine.
   ///
   /// In en, this message translates to:
-  /// **'My reviews'**
+  /// **'My public profile and reviews'**
   String get reviewsMine;
 
   /// No description provided for @reviewAskTitle.
@@ -4763,6 +4769,12 @@ abstract class AppLocalizations {
   /// **'See reviews'**
   String get reviewSee;
 
+  /// No description provided for @reviewSeeMine.
+  ///
+  /// In en, this message translates to:
+  /// **'See my review'**
+  String get reviewSeeMine;
+
   /// No description provided for @reviewSaved.
   ///
   /// In en, this message translates to:
@@ -4784,8 +4796,8 @@ abstract class AppLocalizations {
   /// No description provided for @reviewHiddenHint.
   ///
   /// In en, this message translates to:
-  /// **'Nobody sees your review before then. You can\'t change it after you send it.'**
-  String get reviewHiddenHint;
+  /// **'Nobody sees your review until you have both written one, or until {date}. You can\'t change it after you send it.'**
+  String reviewHiddenHint(String date);
 
   /// No description provided for @reviewScoreName.
   ///
@@ -4844,7 +4856,7 @@ abstract class AppLocalizations {
   /// No description provided for @reviewTheirsNone.
   ///
   /// In en, this message translates to:
-  /// **'The other person did not write a review.'**
+  /// **'There is no review from the other person to show.'**
   String get reviewTheirsNone;
 
   /// No description provided for @reviewTimeOver.
@@ -4937,11 +4949,11 @@ abstract class AppLocalizations {
   /// **'This traveler delivered to at least 5 different customers, has good ratings, and has a verified email and phone. It is not an identity check.'**
   String get trustedTravelerBody;
 
-  /// No description provided for @viewProfileOf.
+  /// No description provided for @savedWhenOnline.
   ///
   /// In en, this message translates to:
-  /// **'See the profile of {name}'**
-  String viewProfileOf(String name);
+  /// **'No connection. It will be saved when you are online again.'**
+  String get savedWhenOnline;
 
   /// No description provided for @notificationsEmpty.
   ///
@@ -5000,7 +5012,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsBody.
   ///
   /// In en, this message translates to:
-  /// **'Choose what we may send to your phone. The list in the app always shows everything.'**
+  /// **'Choose what we may send to your phone. News about your requests and reviews always shows in the app.'**
   String get notificationSettingsBody;
 
   /// No description provided for @notificationGroup.
@@ -5012,7 +5024,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationGroupHint.
   ///
   /// In en, this message translates to:
-  /// **'{group, select, orders{Offers, steps, meeting points and time limits} messages{New chat messages} reviews{New reviews and friends who joined} tripAlerts{At most 1 a day for each place} other{}}'**
+  /// **'{group, select, orders{Offers, steps, meeting points and time limits} messages{New chat messages. In the app you see them in the chat.} reviews{New reviews and friends who joined} tripAlerts{For places in your favorites. At most 1 a day for each place. When off, they do not show in the app either.} other{}}'**
   String notificationGroupHint(String group);
 
   /// No description provided for @notificationsNotConnected.
@@ -5126,7 +5138,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationBody.
   ///
   /// In en, this message translates to:
-  /// **'{type, select, newRequest{Someone wants you to bring an item.} newOffer{You have a new offer to answer.} offerAccepted{The traveler will bring your item.} confirmOrder{Your offer was accepted. Confirm that you will bring the item.} requestRejected{You can ask another traveler.} requestClosed{This request was closed.} requestExpired{The time to answer is over.} orderConfirmed{The traveler will bring your item.} itemPurchased{The traveler bought your item.} travelerArriving{Check your item, then show your code.} delivered{Is everything fine? Confirm or report a problem.} customerConfirmed{The customer confirmed the delivery.} orderExpired{The time limit passed.} orderOnHold{Open the order to see what you can do.} problemOpened{Open the order to add your side.} problemUpdate{There is news about a problem on this order.} meetingSuggested{A meeting point was suggested. Do you agree?} meetingAgreed{You both agreed on the meeting point.} tripStarting{The trip starts in less than 1 hour.} offerReminder{You have less than 2 hours to answer.} orderReminder{This order needs a step from you.} leaveReview{Leave a review. You have 7 days.} newReview{You have a new review.} friendJoined{Someone joined with your invite code.} tripAlert{There is a new trip to a place you saved.} other{}}'**
+  /// **'{type, select, newRequest{Someone wants you to bring an item.} newOffer{You have a new offer to answer.} offerAccepted{The traveler will bring your item.} confirmOrder{Your offer was accepted. Confirm that you will bring the item.} requestRejected{You can ask another traveler.} requestClosed{This request was closed.} requestExpired{The time to answer is over.} orderConfirmed{The traveler will bring your item.} itemPurchased{The traveler bought your item.} travelerArriving{Check your item, then show your code.} delivered{Is everything fine? Confirm or report a problem.} customerConfirmed{The customer confirmed the delivery.} orderExpired{The time limit passed.} orderOnHold{Open the order to see what you can do.} problemOpened{Open the order to add your side.} problemUpdate{There is news about a problem on this order.} meetingSuggested{A meeting point was suggested. Do you agree?} meetingAgreed{You both agreed on the meeting point.} tripStarting{The trip starts in less than 1 hour.} offerReminder{This offer is waiting for your answer.} orderReminder{This order needs a step from you.} leaveReview{You can review for 7 days after the order is completed.} newReview{You have a new review.} friendJoined{Someone joined with your invite code.} tripAlert{There is a new trip to a place you saved.} other{}}'**
   String notificationBody(String type);
 }
 

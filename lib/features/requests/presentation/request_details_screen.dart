@@ -15,7 +15,7 @@ import '../../orders/presentation/order_actions_bar.dart';
 import '../../orders/presentation/order_panel.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
-import '../../reviews/presentation/review_widgets.dart';
+import '../../../shared/widgets/trust_widgets.dart';
 import '../../trips/presentation/trip_labels.dart';
 import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
 import '../application/requests_providers.dart';

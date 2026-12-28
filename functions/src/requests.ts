@@ -53,7 +53,7 @@ import {
 import { blockRef, closeChat, conversationRef, newConversation } from "./conversations";
 import { adminAuth, bucket, db } from "./firebase";
 import { NotificationType, notify } from "./notify";
-import { SystemEvent, isFinalOrder } from "./order_moves";
+import { ORDER_STATUSES, SystemEvent, isFinalOrder } from "./order_moves";
 import { SYSTEM_CLOSE_REASON, applySystemEvent, createOrder, orderRef } from "./order_writes";
 import { UPLOAD_PREFIXES, clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { isVisibleStatus, toDate } from "./public_trip";
@@ -1008,6 +1008,8 @@ export async function syncTripRequests(tripId: string): Promise<number> {
 
 // ------------------------------------------------- profile -> requests sync
 
+const RUNNING_ORDER_STATUSES = ORDER_STATUSES.filter((s) => !isFinalOrder(s));
+
 const SUMMARY_FIELDS = [
   "displayName",
   "photoPath",
@@ -1038,13 +1040,14 @@ export async function syncUserRequests(
 
   const firestore = db();
   for (const field of ["customerId", "travelerId"] as const) {
-    const snap = await firestore
-      .collection("trip_requests")
-      .where(field, "==", uid)
-      .where("status", "in", [...LIVE_REQUEST_STATUSES])
-      .get();
-    for (const doc of snap.docs) {
-      if (isFinalOrder(doc.get("orderStatus"))) continue;
+    // Two queries, so finished orders (they stay "quote_accepted") are never
+    // read: a person can have thousands of them.
+    const mine = firestore.collection("trip_requests").where(field, "==", uid);
+    const [open, running] = await Promise.all([
+      mine.where("status", "in", [...OPEN_REQUEST_STATUSES]).get(),
+      mine.where("orderStatus", "in", RUNNING_ORDER_STATUSES).get(),
+    ]);
+    for (const doc of [...open.docs, ...running.docs]) {
       const done = await firestore.runTransaction(async (tx) => {
         const fresh = await tx.get(doc.ref);
         const data = fresh.data();

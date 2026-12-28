@@ -148,8 +148,11 @@ export const onUserPrivateWritten = onDocumentWritten("user_private/{uid}", asyn
   await syncAlertFlag(event.params.uid, event.data?.before?.data(), event.data?.after?.data());
 });
 
+/** The default of 60 seconds is too short for a job with many documents. */
+const jobOptions = { timeZone: "Asia/Qatar", timeoutSeconds: 540 } as const;
+
 /** Once a day: the trusted traveler badge (time-based conditions). */
-export const dailyTrust = onSchedule({ schedule: "every day 03:00", timeZone: "Asia/Qatar" }, async () => {
+export const dailyTrust = onSchedule({ ...jobOptions, schedule: "every day 03:00" }, async () => {
   await runDailyTrust();
 });
 
@@ -159,16 +162,13 @@ export const dailyTrust = onSchedule({ schedule: "every day 03:00", timeZone: "A
  * `npm --prefix functions run tick` while the emulators run.
  */
 export const tripLifecycle = onSchedule(
-  { schedule: "every 15 minutes", timeZone: "Asia/Qatar" },
-  () =>
-    runJobs([
-      () => runTripLifecycle(),
-      () => runRequestLifecycle(),
-      () => runOrderLifecycle(),
-      () => runReviewPublishing(),
-      () => runReminders(),
-      () => runNotificationCleanup(),
-    ]),
+  { ...jobOptions, schedule: "every 15 minutes" },
+  () => runJobs([() => runTripLifecycle(), () => runRequestLifecycle(), () => runOrderLifecycle()]),
+);
+
+/** Phase 8: apart from tripLifecycle, so a long run there delays no reminder. */
+export const notificationLifecycle = onSchedule({ ...jobOptions, schedule: "every 15 minutes" }, () =>
+  runJobs([() => runReminders(), () => runReviewPublishing(), () => runNotificationCleanup()]),
 );
 
 /**

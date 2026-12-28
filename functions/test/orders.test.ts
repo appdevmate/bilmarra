@@ -961,6 +961,19 @@ describe("block, suspension, account deletion and trip cancel at every status", 
     await syncUserRequests("cust", before, { ...before, isSuspended: true });
   };
 
+  const expectedNews = (event: string, status: OrderStatus): string[] => {
+    const early = BEFORE_PURCHASE.includes(status);
+    const late = AFTER_PURCHASE.includes(status);
+    if (event === "trip" || event === "tripGone") return early ? ["cust:request_closed"] : [];
+    if (event === "deletion" || event === "travelerDeletion") {
+      if (!early && !late && status !== "disputed") return [];
+      return [event === "deletion" ? "trav:request_closed" : "cust:request_closed"];
+    }
+    if (!early && !late) return [];
+    const type = early ? "request_closed" : "order_on_hold";
+    return event === "block" ? [`cust:${type}`] : [`cust:${type}`, `trav:${type}`];
+  };
+
   it.each(ORDER_STATUSES)("from %s", async (status) => {
     for (const event of ["block", "suspension", "deletion", "travelerDeletion", "trip", "tripGone"] as const) {
       await clearAll();
@@ -975,6 +988,8 @@ describe("block, suspension, account deletion and trip cancel at every status", 
       await force(id, status);
       const before = await order(id);
       const placesBefore = await places(tripId);
+      const old = await db().collection("notifications").get();
+      await Promise.all(old.docs.map((d) => d.ref.delete()));
       if (event === "block") await blockUserHandler(call("trav", { requestId: id }), at(5));
       if (event === "suspension") await suspend();
       if (event === "deletion") await deleteMyAccountHandler(call("cust"));
@@ -988,6 +1003,11 @@ describe("block, suspension, account deletion and trip cancel at every status", 
         await syncTripRequests(tripId);
       }
       const label = `${event} at ${status}`;
+      // Who hears about it: never the person who did it, and nothing when the
+      // order stays as it is (docs/order-state-machine.md).
+      const news = expectedNews(event, status);
+      const list = (await db().collection("notifications").get()).docs.map((d) => `${d.get("uid")}:${d.get("type")}`).sort();
+      expect([label, list]).toEqual([label, news]);
       const tripEvent = event === "trip" || event === "tripGone";
       const deletion = event === "deletion" || event === "travelerDeletion";
       const tripIsGone = event === "tripGone" || event === "travelerDeletion";

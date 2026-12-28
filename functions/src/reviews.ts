@@ -274,6 +274,12 @@ export async function runReviewPublishing(
           const fresh = await tx.get(doc.ref);
           const data = fresh.data();
           if (!data || data.state !== "waiting") return false;
+          // The writer's account is gone (its deletion may still be running).
+          const writer = await tx.get(db().collection("users").doc(String(data.fromUid)));
+          if (!writer.exists) {
+            tx.delete(doc.ref);
+            return false;
+          }
           const vote = await prepareVote(tx, data, doc.id, { add: true, publishedAt: now });
           if (!vote.profileExists) {
             tx.delete(doc.ref); // about a person who deleted their account
@@ -426,14 +432,19 @@ export async function deleteReviewData(uid: string, pageSize = 200): Promise<voi
     if (kept === undefined) await doc.ref.update({ goneAs: id });
   }
   for await (const doc of pages(reviews().where("fromUid", "==", uid), pageSize)) {
-    if (doc.get("state") === "waiting") {
-      await doc.ref.delete();
-      continue;
-    }
-    await doc.ref.update({
-      fromUid: alias(doc.get("toUid"), doc.get("toRole")),
-      fromSummary: { displayName: null, photoPath: null, deleted: true },
-      text: null,
+    // Read again: the job may have published it a moment ago.
+    await firestore.runTransaction(async (tx) => {
+      const review = (await tx.get(doc.ref)).data();
+      if (review?.fromUid !== uid) return;
+      if (review.state === "waiting") {
+        tx.delete(doc.ref);
+        return;
+      }
+      tx.update(doc.ref, {
+        fromUid: alias(review.toUid, review.toRole),
+        fromSummary: { displayName: null, photoPath: null, deleted: true },
+        text: null,
+      });
     });
   }
   for await (const doc of pages(firestore.collection("rating_votes").where("fromUid", "==", uid), pageSize)) {
@@ -441,7 +452,8 @@ export async function deleteReviewData(uid: string, pageSize = 200): Promise<voi
       const vote = (await tx.get(doc.ref)).data();
       if (!vote) return;
       const { goneAs, ...rest } = vote;
-      const id = String(goneAs);
+      // Missing when the vote was made after the first loop.
+      const id = typeof goneAs === "string" ? goneAs : alias(vote.toUid, vote.toRole);
       tx.set(voteRef(String(vote.toUid), vote.toRole as ReviewRole, id), { ...rest, fromUid: id });
       tx.delete(doc.ref);
     });

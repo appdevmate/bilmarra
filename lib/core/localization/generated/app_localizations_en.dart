@@ -1237,6 +1237,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportAlready => 'You already reported this trip. Thank you.';
 
   @override
+  String get reportAlreadyThis => 'You already reported this. Thank you.';
+
+  @override
   String get reportChooseReason => 'Choose a reason.';
 
   @override
@@ -1423,8 +1426,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count reviews',
-      one: '1 review',
+      other: 'from $count people',
+      one: 'from 1 person',
     );
     return 'Rating $rating ($_temp0)';
   }
@@ -2918,7 +2921,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewsTitle => 'Reviews';
 
   @override
-  String get reviewsMine => 'My reviews';
+  String get reviewsMine => 'My public profile and reviews';
 
   @override
   String get reviewAskTitle => 'How did it go?';
@@ -2940,6 +2943,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSee => 'See reviews';
 
   @override
+  String get reviewSeeMine => 'See my review';
+
+  @override
   String reviewSaved(String date) {
     return 'Your review is saved. It appears when both of you have written, or on $date.';
   }
@@ -2951,8 +2957,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewPublished => 'Both reviews are published.';
 
   @override
-  String get reviewHiddenHint =>
-      'Nobody sees your review before then. You can\'t change it after you send it.';
+  String reviewHiddenHint(String date) {
+    return 'Nobody sees your review until you have both written one, or until $date. You can\'t change it after you send it.';
+  }
 
   @override
   String reviewScoreName(String score) {
@@ -2996,7 +3003,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewTheirs => 'Their review of you';
 
   @override
-  String get reviewTheirsNone => 'The other person did not write a review.';
+  String get reviewTheirsNone =>
+      'There is no review from the other person to show.';
 
   @override
   String get reviewTimeOver => 'The time to review is over.';
@@ -3061,9 +3069,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'This traveler delivered to at least 5 different customers, has good ratings, and has a verified email and phone. It is not an identity check.';
 
   @override
-  String viewProfileOf(String name) {
-    return 'See the profile of $name';
-  }
+  String get savedWhenOnline =>
+      'No connection. It will be saved when you are online again.';
 
   @override
   String get notificationsEmpty => 'No notifications yet';
@@ -3106,7 +3113,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationSettingsBody =>
-      'Choose what we may send to your phone. The list in the app always shows everything.';
+      'Choose what we may send to your phone. News about your requests and reviews always shows in the app.';
 
   @override
   String notificationGroup(String group) {
@@ -3124,9 +3131,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String notificationGroupHint(String group) {
     String _temp0 = intl.Intl.selectLogic(group, {
       'orders': 'Offers, steps, meeting points and time limits',
-      'messages': 'New chat messages',
+      'messages': 'New chat messages. In the app you see them in the chat.',
       'reviews': 'New reviews and friends who joined',
-      'tripAlerts': 'At most 1 a day for each place',
+      'tripAlerts': 'For places in your favorites. At most 1 a day for each place. When off, they do not show in the app either.',
       'other': '',
     });
     return '$_temp0';
@@ -3255,9 +3262,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'meetingSuggested': 'A meeting point was suggested. Do you agree?',
       'meetingAgreed': 'You both agreed on the meeting point.',
       'tripStarting': 'The trip starts in less than 1 hour.',
-      'offerReminder': 'You have less than 2 hours to answer.',
+      'offerReminder': 'This offer is waiting for your answer.',
       'orderReminder': 'This order needs a step from you.',
-      'leaveReview': 'Leave a review. You have 7 days.',
+      'leaveReview': 'You can review for 7 days after the order is completed.',
       'newReview': 'You have a new review.',
       'friendJoined': 'Someone joined with your invite code.',
       'tripAlert': 'There is a new trip to a place you saved.',

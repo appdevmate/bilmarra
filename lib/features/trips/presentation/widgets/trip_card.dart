@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../reviews/presentation/review_widgets.dart';
+import '../../../../shared/widgets/trust_widgets.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/utils/formatters.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../application/trips_providers.dart';
@@ -164,7 +163,10 @@ class _TravelerRow extends StatelessWidget {
             ],
           ),
         ),
-        if (traveler.isTrusted) const TrustedBadge(),
+        if (traveler.isTrusted) ...const <Widget>[
+          TrustedBadge(),
+          SizedBox(width: 4),
+        ],
         VerificationBadge(level: traveler.verificationLevel),
       ],
     );
@@ -182,7 +184,7 @@ class RatingLine extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Row(
       children: <Widget>[
-        const Icon(Icons.star_rounded, size: 16, color: AppColors.accent),
+        Icon(Icons.star_rounded, size: 16, color: starColor(context)),
         const SizedBox(width: 2),
         Flexible(
           child: Text(

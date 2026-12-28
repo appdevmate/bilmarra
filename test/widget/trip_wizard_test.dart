@@ -8,6 +8,7 @@ import 'package:bilmarra/features/trips/presentation/wizard/trip_wizard_screen.d
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_phase8.dart';
 import '../helpers/test_app.dart';
 
 Future<void> openWizard(
@@ -17,6 +18,7 @@ Future<void> openWizard(
   SampleTripRepository? repository,
   MyTripsRepository? myTrips,
   double textScale = 1,
+  FakePush? push,
 }) async {
   await pumpBilmarraApp(
     tester,
@@ -26,6 +28,7 @@ Future<void> openWizard(
     prefs: prefs,
     repository: repository,
     myTrips: myTrips,
+    push: push,
   );
   if (textScale != 1) {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;

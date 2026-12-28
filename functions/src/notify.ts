@@ -107,9 +107,11 @@ export interface OrderMoveInfo {
   byRole: Party | "system" | "admin";
   /** The person who caused a system move (block): gets no entry. */
   actorRole: Party | null;
+  /** The person took their problem back (M16). */
+  withdrawn?: boolean;
 }
 
-/** Who hears about an order move, and what. Pure; the table of ADR 0012. */
+/** Who hears about an order move, and what. Pure; the table is in ADR 0012. */
 export function orderMoveNotifications(m: OrderMoveInfo): { role: Party; type: NotificationType }[] {
   const both = (type: NotificationType): { role: Party; type: NotificationType }[] =>
     (["customer", "traveler"] as const).filter((r) => r !== m.actorRole).map((role) => ({ role, type }));
@@ -117,6 +119,8 @@ export function orderMoveNotifications(m: OrderMoveInfo): { role: Party; type: N
   const other = (type: NotificationType): { role: Party; type: NotificationType }[] =>
     party ? [{ role: OTHER[party], type }] : both(type);
 
+  // First: M16 returns to the status before the problem, whatever it was.
+  if (m.withdrawn) return other("problem_update");
   if (m.to === "completed") {
     return [...(m.byRole === "admin" ? both("problem_update") : []), ...both("leave_review")];
   }
@@ -124,7 +128,6 @@ export function orderMoveNotifications(m: OrderMoveInfo): { role: Party; type: N
   if (m.to === "cancelled") return m.byRole === "admin" ? both("problem_update") : other("request_closed");
   if (m.to === "expired") return both("order_expired");
   if (m.to === "customer_confirmed") return [{ role: "traveler", type: "customer_confirmed" }];
-  if (m.from === "disputed") return other("problem_update"); // taken back
   switch (m.to) {
     case "traveler_accepted":
       return [{ role: "customer", type: "order_confirmed" }];

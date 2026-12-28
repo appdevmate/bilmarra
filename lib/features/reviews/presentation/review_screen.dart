@@ -17,6 +17,7 @@ import '../../requests/domain/request_form.dart' show RequestValidator;
 import '../application/reviews_providers.dart';
 import '../domain/review.dart';
 import 'review_widgets.dart';
+import 'reviews_section.dart' show reportReview;
 
 /// Review the other person of a completed order, or read both reviews
 /// (Phase 8, SPEC 17). Only the two people of the order can open it.
@@ -89,7 +90,18 @@ class _Body extends ConsumerWidget {
     }
     ref.watch(momentProvider(until));
     final bool open = ref.watch(clockProvider)().isBefore(until);
+    final bool gone = ref.watch(otherPersonGoneProvider(key));
     return switch (ref.watch(myReviewProvider(key))) {
+      AsyncData(value: null) when open && gone => SingleChildScrollView(
+        child: EmptyView(
+          icon: Icons.person_off_outlined,
+          title: l10n.reviewFailure(ReviewFailureCode.otherUnavailable.name),
+          action: FilledButton(
+            onPressed: () => backToOrder(context, order.id),
+            child: Text(l10n.orderBack),
+          ),
+        ),
+      ),
       AsyncData(:final Review? value) when value == null && open => _ReviewForm(
         order: order,
         role: role,
@@ -165,7 +177,10 @@ class _Written extends ConsumerWidget {
         if (!waiting) ...<Widget>[
           title(l10n.reviewTheirs),
           switch (other) {
-            AsyncData(value: final Review r) => ReviewTile(review: r),
+            AsyncData(value: final Review r) => ReviewTile(
+              review: r,
+              onReport: () => reportReview(context, ref, r),
+            ),
             AsyncData() => Padding(
               padding: const EdgeInsetsDirectional.only(top: 8),
               child: Text(l10n.reviewTheirsNone),
@@ -274,7 +289,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(l10n.reviewUntil(Formatters.date(context, widget.until))),
+        Text(l10n.reviewUntil(Formatters.dayTime(context, widget.until))),
         const SizedBox(height: 16),
         for (final ReviewScore s in ReviewScore.values)
           StarInput(
@@ -304,7 +319,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         ),
         const SizedBox(height: 8),
         Text(
-          l10n.reviewHiddenHint,
+          l10n.reviewHiddenHint(Formatters.date(context, widget.until)),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         InlineError(_error),

@@ -62,6 +62,7 @@ import {
   syncUserRequests,
 } from "../src/requests";
 import {
+  deleteReviewData,
   moderateReviewHandler,
   parseReviewInput,
   runReviewPublishing,
@@ -69,7 +70,7 @@ import {
   syncReviewSummaries,
 } from "../src/reviews";
 import { cancelTripHandler, publishTripHandler } from "../src/trips";
-import { TrustFacts, evaluateTrust, isTrusted, runDailyTrust } from "../src/trust";
+import { TrustFacts, evaluateTrust, isTrusted, runDailyTrust, trustOnProfileChange } from "../src/trust";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -302,11 +303,15 @@ describe("reviews (D1)", () => {
     await hide(false);
     expect(await get("users/trav")).toMatchObject({ ratingAvg: 1, ratingCount: 1 });
     expect(await all("admin_audit_logs")).toHaveLength(3);
+    await completed("w1");
+    await review("cust", "w1");
+    await expectCode(hide(true, "w1_customer"), "not-found", "review-not-found");
   });
 
   it("checks the input", () => {
     const ok = { orderId: "o1", scores: stars(5), text: " Nice  person " };
     expect(parseReviewInput(ok).text).toBe("Nice person");
+    expect(parseReviewInput({ ...ok, text: "x".repeat(500) }).text).toHaveLength(500);
     for (const bad of [
       { ...ok, scores: { ...stars(5), overall: 0 } },
       { ...ok, scores: { ...stars(5), overall: 6 } },
@@ -406,6 +411,18 @@ describe("trusted traveler (D2)", () => {
     expect((await all("audit_log")).filter((a) => a.type === "trust")).toMatchObject([{ uid: "trav", to: true }]);
   });
 
+  it("a changed rating gives it at once, a suspension takes it; a new name does nothing", async () => {
+    await deliveries(["a", "b", "c", "d", "e"]);
+    const now = (await get("users/trav"))!;
+    await trustOnProfileChange("trav", { ...now, displayName: "Old" }, now, NOW);
+    expect((await get("users/trav"))!.isTrustedTraveler).toBeUndefined();
+    await trustOnProfileChange("trav", { ...now, ratingCount: 4 }, now, NOW);
+    expect((await get("users/trav"))!.isTrustedTraveler).toBe(true);
+    await db().doc("users/trav").update({ isSuspended: true });
+    await trustOnProfileChange("trav", now, { ...now, isSuspended: true }, NOW);
+    expect((await get("users/trav"))!.isTrustedTraveler).toBe(false);
+  });
+
   it("email-only, suspended and deleted customers do not count", async () => {
     await deliveries(["a", "b", "c", "d", "e"]);
     await db().doc("users/a").update({ verificationLevel: 0 });
@@ -434,11 +451,13 @@ describe("trusted traveler (D2)", () => {
   });
 
   it("completing an order counts the pair, once per customer", async () => {
-    const { id } = await agreed();
-    await advance(id, "traveler_accepted", "item_purchased");
-    await confirmReceiptHandler(call("cust", { orderId: id, fromStatus: "item_purchased" }), at(4));
-    await runOrderLifecycle(at(29));
-    expect(await status(id)).toBe("completed");
+    for (let i = 0; i < 2; i++) {
+      const { id } = await agreed();
+      await advance(id, "traveler_accepted", "item_purchased");
+      await confirmReceiptHandler(call("cust", { orderId: id, fromStatus: "item_purchased" }), at(4));
+      await runOrderLifecycle(at(29));
+      expect(await status(id)).toBe("completed");
+    }
     expect((await all("trust_pairs")).map((p) => p.id)).toEqual(["trav_cust"]);
   });
 });
@@ -551,6 +570,86 @@ describe("list entries: the right person, the right type", () => {
     expect(await inbox("trav")).toEqual(["leave_review", "problem_update"]);
   });
 
+  it.each(["customer", "traveler"] as const)("a problem after \"I got it\", taken back by the %s", async (who) => {
+    const { id } = await agreed();
+    await advance(id, "traveler_accepted", "item_purchased");
+    await confirmReceiptHandler(call("cust", { orderId: id, fromStatus: "item_purchased" }), at(4));
+    const [me, other] = who === "customer" ? ["cust", "trav"] : ["trav", "cust"];
+    await openDisputeHandler(call(me, { orderId: id, fromStatus: "customer_confirmed", reason: "other", note: null }), at(5));
+    const disputeId = String((await get(`orders/${id}`))!.dispute.id);
+    await clearInbox();
+    await withdrawDisputeHandler(call(me, { orderId: id, disputeId }), at(5));
+    expect(await status(id)).toBe("customer_confirmed");
+    expect(await inbox(me)).toEqual([]);
+    expect(await inbox(other)).toEqual(["problem_update"]);
+  });
+
+  it("a missed time limit tells both: ended before the purchase, on hold after it", async () => {
+    const { id: a } = await agreed();
+    await clearInbox();
+    await runOrderLifecycle(at(24 * 10));
+    expect(await status(a)).toBe("expired");
+    expect([await inbox("cust"), await inbox("trav")]).toEqual([["order_expired"], ["order_expired"]]);
+    const { id: b } = await agreed();
+    await advance(b, "traveler_accepted", "item_purchased");
+    await clearInbox();
+    await runOrderLifecycle(at(24 * 10));
+    expect(await status(b)).toBe("disputed");
+    expect([await inbox("cust"), await inbox("trav")]).toEqual([["order_on_hold"], ["order_on_hold"]]);
+  });
+
+  it("a block after the purchase: only the other person, and it looks like a missed limit", async () => {
+    const held = async (work: (id: string) => Promise<unknown>): Promise<unknown> => {
+      const { id } = await agreed();
+      await advance(id, "traveler_accepted", "item_purchased");
+      await clearInbox();
+      await work(id);
+      const mine = (await all("notifications")).filter((n) => n.uid === "cust");
+      expect(mine).toHaveLength(1);
+      return { ...mine[0], id: null, createdAt: null, params: Object.keys(mine[0].params as object) };
+    };
+    const late = await held(() => runOrderLifecycle(at(24 * 10)));
+    const block = await held((id) => blockUserHandler(call("trav", { requestId: id }), at(5)));
+    expect(await inbox("trav")).toEqual([]);
+    expect(block).toEqual(late);
+    expect(block).toMatchObject({ type: "order_on_hold" });
+  });
+
+  it("an admin cancels the order: both hear it", async () => {
+    const { id } = await agreed();
+    await advance(id, "traveler_accepted", "item_purchased");
+    await openDisputeHandler(call("cust", { orderId: id, fromStatus: "item_purchased", reason: "no_show", note: null }), at(4));
+    const disputeId = String((await get(`orders/${id}`))!.dispute.id);
+    await clearInbox();
+    await resolveDisputeHandler(call("boss", { orderId: id, disputeId, result: "cancelled" }, { admin: true }), at(6));
+    expect([await inbox("cust"), await inbox("trav")]).toEqual([["problem_update"], ["problem_update"]]);
+  });
+
+  it("nobody is asked to review a person who deleted the account", async () => {
+    const { id } = await agreed();
+    await advance(id, "traveler_accepted", "item_purchased");
+    await confirmReceiptHandler(call("cust", { orderId: id, fromStatus: "item_purchased" }), at(4));
+    await db().doc("users/cust").delete();
+    await clearInbox();
+    await runOrderLifecycle(at(29));
+    expect(await status(id)).toBe("completed");
+    expect(await all("notifications")).toEqual([]);
+  });
+
+  it("a block and a cancel of an open request look the same too", async () => {
+    const entry = async (work: (id: string) => Promise<unknown>): Promise<unknown> => {
+      const id = await ask(await publish());
+      await clearInbox();
+      await work(id);
+      const list = await all("notifications");
+      expect(list).toHaveLength(1);
+      return { ...list[0], id: null, createdAt: null, params: Object.keys(list[0].params as object) };
+    };
+    const cancel = await entry((id) => cancelRequestHandler(call("cust", { requestId: id }), at(1)));
+    const block = await entry((id) => blockUserHandler(call("cust", { requestId: id }), at(1)));
+    expect(block).toEqual(cancel);
+  });
+
   it("a block and a normal cancel look the same to the other person", async () => {
     const entry = async (work: (id: string) => Promise<unknown>): Promise<unknown> => {
       const { id } = await agreed();
@@ -598,9 +697,15 @@ describe("list entries: the right person, the right type", () => {
   it("every order move gives at most one entry of a type per person", () => {
     for (const move of ORDER_MOVES) {
       for (const from of move.from) {
-        for (const to of move.to) {
+        // M16 goes back to the status before the problem.
+        const targets = move.to.flatMap((to) =>
+          (to as string) === "previous" ? ["item_purchased", "ready_for_handover", "delivered", "customer_confirmed"] : [to],
+        );
+        for (const to of targets) {
           for (const byRole of move.who) {
-            const list = orderMoveNotifications({ from, to, byRole, actorRole: null } as OrderMoveInfo);
+            const withdrawn = move.id === "M16";
+            const list = orderMoveNotifications({ from, to, byRole, actorRole: null, withdrawn } as OrderMoveInfo);
+            if (withdrawn) expect(list.map((n) => n.type)).toEqual(["problem_update"]);
             const keys = list.map((n) => `${n.role}_${n.type}`);
             expect(new Set(keys).size).toBe(keys.length);
             // A person who acts is never told about their own step.
@@ -849,11 +954,15 @@ describe("reminders", () => {
         deadlineAt: Timestamp.fromDate(at(1 + i / 10)), createdAt: Timestamp.fromDate(at(-50)),
       });
     }
-    // An id that cannot be a list entry: a slash makes the write fail.
-    await db().doc("orders/o0").update({ status: "quote_accepted", createdAt: "broken", travelerId: null, customerId: null });
-    const r = await runReminders(NOW, 2);
-    expect(r.orders + r.failed).toBe(5);
-    expect((await inbox("trav")).length).toBeGreaterThanOrEqual(4);
+    // A slash in an id makes the read of the offer fail.
+    for (const [id, openOfferId] of [["r0", "a/b"], ["r1", "good"]]) {
+      await db().doc(`trip_requests/${id}`).set({
+        customerId: "cust", travelerId: "trav", status: "negotiating", openOfferId, openOfferBy: "customer",
+        openOfferExpiresAt: Timestamp.fromDate(at(1)),
+      });
+    }
+    expect(await runReminders(NOW, 2)).toMatchObject({ orders: 5, offers: 1, failed: 1 });
+    expect(await inbox("trav")).toEqual(["offer_reminder", ...Array.from({ length: 5 }, () => "order_reminder")]);
   });
 
   it("clean-up: old entries, phones and claims go, new ones stay", async () => {
@@ -911,6 +1020,29 @@ describe("trip alerts (22-C)", () => {
       places: Array.from({ length: ALERT_LIMITS.perDay }, (_, i) => `p${i}`),
     });
     expect(await sendTripAlerts(await publish(), NOW)).toBe(0);
+  });
+
+  it("at most a fixed number of people per trip", async () => {
+    for (const uid of ["cust", "cust2"]) {
+      await db().doc(`user_private/${uid}`).update({ notificationPrefs: on });
+      await save(uid);
+    }
+    expect(await sendTripAlerts(await publish(), NOW, 1)).toBe(1);
+  });
+
+  it("at night an alert stays in the list without a push", async () => {
+    process.env.FUNCTIONS_EMULATOR = "true";
+    await db().doc("user_private/cust").update({ notificationPrefs: on });
+    const sender = new FakeSender();
+    for (const [id, when] of [["night", "2027-01-10T20:00:00Z"], ["noon", "2027-01-10T09:00:00Z"]]) {
+      await db().doc(`notifications/${id}`).set({
+        uid: "cust", type: "trip_alert", group: "tripAlerts", params: { tripId: "t" }, readAt: null,
+        createdAt: Timestamp.fromDate(new Date(when)),
+      });
+      expect(await pushNotification(id, sender, new Date(when))).toBe(id === "noon");
+      expect(await get(`notifications/${id}`)).toBeDefined();
+    }
+    expect(sender.sent).toHaveLength(1);
   });
 
   it("no push at night in Qatar (22:00 to 08:00)", () => {
@@ -971,6 +1103,41 @@ describe("invites (D5)", () => {
 // ======================================================= account deletion
 
 describe("account deletion (plan section 8 table)", () => {
+  it("the job never publishes a review whose writer is gone; a late vote gets the same random id", async () => {
+    await completed("w1");
+    await review("cust", "w1");
+    await db().doc("users/cust").delete();
+    expect(await runReviewPublishing(at(24 * 8))).toMatchObject({ published: 0, failed: 0 });
+    expect(await all("reviews")).toEqual([]);
+
+    // Two published reviews of one pair; the vote has no id yet.
+    await db().doc("users/cust2").set(profile("cust2"));
+    for (const [i, o] of ["p1", "p2"].entries()) {
+      await completed(o, "cust2");
+      await review("cust2", o, 4 + i, at(i + 1));
+      await review("trav", o, 5, at(i + 1));
+    }
+    await db().doc("users/cust2").delete();
+    await deleteReviewData("cust2");
+    const ids = (await all("reviews")).map((r) => String(r.fromUid));
+    const votes = await all("rating_votes");
+    expect(new Set([...ids, ...votes.map((v) => String(v.fromUid))]).size).toBe(1);
+    expect(ids[0]).toMatch(/^gone_/);
+    expect(JSON.stringify(votes)).not.toContain("undefined");
+    expect(await get("users/trav")).toMatchObject({ ratingAvg: 5, ratingCount: 1 });
+  });
+
+  it("a deletion that stopped half way ends with the same id", async () => {
+    await completed("p1");
+    await review("cust", "p1", 4);
+    await review("trav", "p1", 5);
+    await db().doc("rating_votes/trav_traveler_cust").update({ goneAs: "gone_first" });
+    await db().doc("users/cust").delete();
+    await deleteReviewData("cust");
+    expect((await all("reviews")).map((r) => r.fromUid)).toEqual(["gone_first"]);
+    expect((await all("rating_votes")).map((v) => v.id)).toEqual(["trav_traveler_gone_first"]);
+  });
+
   it("removes or clears everything of Phase 8", async () => {
     await completed("o1");
     await review("cust", "o1", 2, at(1), "My words");

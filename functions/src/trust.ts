@@ -153,12 +153,13 @@ export async function runDailyTrust(now: Date = new Date(), pageSize = 200): Pro
     let query = db().collection("traveler_stats").orderBy(FieldPath.documentId()).limit(pageSize);
     if (last) query = query.startAfter(last);
     const page = await query.get();
-    for (const doc of page.docs) {
-      try {
-        if ((await evaluateTrust(doc.id, now)) !== null) result.changed++;
-      } catch (error) {
-        result.failed++;
-        logger.error("trust check failed", { error: String(error) });
+    for (let i = 0; i < page.docs.length; i += 20) {
+      const answers = await Promise.allSettled(page.docs.slice(i, i + 20).map((d) => evaluateTrust(d.id, now)));
+      for (const a of answers) {
+        if (a.status === "rejected") {
+          result.failed++;
+          logger.error("trust check failed", { error: String(a.reason) });
+        } else if (a.value !== null) result.changed++;
       }
     }
     if (page.size < pageSize) break;
