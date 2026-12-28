@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bilmarra/core/preferences/preferences_provider.dart';
 import 'package:bilmarra/core/errors/app_failure.dart';
 import 'package:bilmarra/features/authentication/domain/auth_user.dart';
@@ -74,6 +75,13 @@ void main() {
       expect(fakes.auth.calls, contains('signOut'));
       expect(find.text('Guest'), findsOneWidget);
       expect(find.text('Sign in or create an account'), findsOneWidget);
+      // The next account on this phone starts as a customer.
+      expect(prefs.getString(ViewModeController.prefKey), isNull);
+      expect(
+        ProviderScope.containerOf(tester.element(find.text('Guest')))
+            .read(viewModeControllerProvider),
+        ViewMode.customer,
+      );
     },
   );
 

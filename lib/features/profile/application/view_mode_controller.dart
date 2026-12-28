@@ -21,6 +21,13 @@ class ViewModeController extends Notifier<ViewMode> {
     state = mode;
     await ref.read(sharedPreferencesProvider).setString(prefKey, mode.name);
   }
+
+  /// Forgets the choice (sign-out), so the next account on this phone starts
+  /// as a customer.
+  Future<void> reset() async {
+    state = ViewMode.customer;
+    await ref.read(sharedPreferencesProvider).remove(prefKey);
+  }
 }
 
 final viewModeControllerProvider =

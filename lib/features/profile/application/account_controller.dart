@@ -1,11 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/preferences/preferences_provider.dart';
 import '../../authentication/application/auth_providers.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../../authentication/domain/auth_user.dart';
 import 'profile_providers.dart';
-import 'view_mode_controller.dart';
 
 /// True while the account is being deleted. The session status reports
 /// "loading" meanwhile, so the router does not react to the profile
@@ -29,8 +27,8 @@ class AccountController {
 
   final Ref _ref;
 
-  /// Deletes the account on the backend, clears this user's device data
-  /// (view mode) and signs out. Language and theme are device settings and
+  /// Deletes the account on the backend and signs out, which also clears
+  /// this user's device data. Language and theme are device settings and
   /// stay. Throws AppFailure (for example "sign in again first").
   Future<void> deleteAccount() async {
     final AccountDeletionInProgress flag = _ref.read(
@@ -39,10 +37,6 @@ class AccountController {
     flag.set(true);
     try {
       await _ref.read(profileRepositoryProvider).deleteMyAccount();
-      await _ref
-          .read(sharedPreferencesProvider)
-          .remove(ViewModeController.prefKey);
-      _ref.invalidate(viewModeControllerProvider);
       final AuthRepository auth = _ref.read(authRepositoryProvider);
       await _ref.read(signOutControllerProvider).signOut();
       // Keep the flag until the app has seen the sign-out, so the router

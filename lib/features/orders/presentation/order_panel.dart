@@ -298,14 +298,15 @@ class _MeetingCardState extends ConsumerState<_MeetingCard> {
               if (m.meetAt != null)
                 Text(Formatters.dayTime(context, m.meetAt!)),
               if (m.note != null) Text(l10n.orderMeetingNoteLine(m.note!)),
-              Text(
-                m.agreed
-                    ? l10n.orderMeetingAgreed
-                    : m.byRole == widget.role
-                    ? l10n.orderMeetingWaiting
-                    : l10n.orderMeetingAsk,
-                style: theme.textTheme.bodySmall,
-              ),
+              if (m.agreed)
+                Semantics(liveRegion: true, child: const _AgreedLabel())
+              else
+                Text(
+                  m.byRole == widget.role
+                      ? l10n.orderMeetingWaiting
+                      : l10n.orderMeetingAsk,
+                  style: theme.textTheme.bodySmall,
+                ),
             ],
             // Not at the customer's own address.
             if (m?.address == null)
@@ -379,6 +380,46 @@ class _StepRow extends StatelessWidget {
                         style: theme.textTheme.bodySmall,
                       ),
                   ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "You both agreed.": a filled label with a check mark, so it stands out
+/// from the details above it.
+class _AgreedLabel extends StatelessWidget {
+  const _AgreedLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color color = theme.colorScheme.onPrimaryContainer;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: <Widget>[
+              Icon(Icons.check_circle, color: color),
+              Flexible(
+                child: Text(
+                  AppLocalizations.of(context).orderMeetingAgreed,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

@@ -788,6 +788,19 @@ void main() {
       await tap(tester, find.widgetWithText(FilledButton, 'Agree'));
       expect(orders.calls, <String>['agreeMeeting:3']);
       expect(find.text('You both agreed.'), findsOneWidget);
+      // A label with a check mark, not small text (owner's phone check).
+      expect(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text('You both agreed.'),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+          matching: find.byIcon(Icons.check_circle),
+        ),
+        findsOneWidget,
+      );
       expect(find.widgetWithText(FilledButton, 'Agree'), findsNothing);
     });
 
@@ -1005,6 +1018,28 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('The traveler reported a problem.'), findsOneWidget);
+    });
+
+    testWidgets('the reporter is not told that they added a side', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        order: testOrder(
+          status: OrderStatus.disputed,
+          dispute: const OrderDispute(
+            id: 'd',
+            openedBy: RequestRole.customer,
+            reason: DisputeReason.payment,
+            fromStatus: OrderStatus.delivered,
+            customerAnswered: true,
+          ),
+        ),
+        location: '$page/problem',
+      );
+      expect(find.text('You reported a problem.'), findsOneWidget);
+      expect(find.text('You added your side.'), findsNothing);
+      expect(find.text('The problem is solved'), findsOneWidget);
     });
 
     testWidgets('the other person adds their side once', (tester) async {

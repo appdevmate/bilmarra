@@ -244,7 +244,9 @@ class _OpenProblemState extends ConsumerState<_OpenProblem> {
           ),
         const SizedBox(height: 12),
         Text(l10n.orderProblemWait),
-        if (d.answeredBy(widget.role)) Text(l10n.orderProblemSideAdded),
+        // Reporting is not "adding a side": only the other person does that.
+        if (d.openedBy != widget.role && d.answeredBy(widget.role))
+          Text(l10n.orderProblemSideAdded),
         if (d.openedBy != other && d.answeredBy(other))
           Text(l10n.orderProblemOtherAdded),
         if (widget.can.canWithdraw) ...<Widget>[

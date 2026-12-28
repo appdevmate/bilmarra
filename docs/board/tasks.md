@@ -84,3 +84,4 @@
 | BLM-T-0079 | Phase 7 tests: table-generated moves, rules, e2e, unit, widget (en, ar, 2x) | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Approved (22 Dec, round 2) |
 | BLM-T-0080 | Phase 7 owner phone check with two accounts | Owner | - | In Progress |
 | BLM-T-0081 | Phase 7 small leftovers: keep a typed note when the other person reports first; firestore index exemptions for orders; Arabic 200 % test for two more questions; system events with traveler deletion at every status and a removed trip | senior-flutter-developer, firebase-backend-engineer | code-review-specialist | Backlog |
+| BLM-T-0082 | Phase 7 phone check fixes: "You both agreed." as a green label with a check mark; view choice (customer/traveler) forgotten at sign-out; the reporter no longer sees "You added your side." | senior-flutter-developer | code-review-specialist, mobile-product-designer (both APPROVE) | Approved |

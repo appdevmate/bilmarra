@@ -12,6 +12,7 @@ import 'core/theme/theme_mode_controller.dart';
 import 'features/authentication/application/auth_providers.dart';
 import 'features/authentication/data/auth_repository.dart';
 import 'features/profile/application/profile_providers.dart';
+import 'features/profile/application/view_mode_controller.dart';
 import 'features/trips/application/trips_providers.dart';
 
 class BilmarraApp extends ConsumerStatefulWidget {
@@ -52,12 +53,13 @@ class _BilmarraAppState extends ConsumerState<BilmarraApp> {
     super.dispose();
   }
 
-  /// Recent searches, the chosen home area and the unfinished trip are
-  /// personal: cleared on sign-out and after account deletion (which signs
-  /// the user out). The data Firestore saved goes too.
+  /// Recent searches, the chosen home area, the customer/traveler view and
+  /// the unfinished trip are personal: cleared on sign-out and after account
+  /// deletion (which signs the user out). The data Firestore saved goes too.
   void _clearPersonalData(String uid) {
     ref.read(recentSearchesProvider.notifier).clear();
     ref.read(homeAreaProvider.notifier).reset();
+    ref.read(viewModeControllerProvider.notifier).reset();
     ref.read(tripDraftStoreProvider).clear(uid);
     unawaited(ref.read(signOutControllerProvider).onSessionEnded());
   }

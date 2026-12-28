@@ -113,7 +113,16 @@ Not tested here (manual or later):
 - `npm --prefix functions run lint` and `build`: clean.
 - Backend emulator tests: 550 passed. End-to-end: 22 passed.
 
-## Owner check, Phase 7: WAITING
+## Owner check, Phase 7: IN PROGRESS (28 Dec 2026)
+
+- Worked on the phone so far: change accounts without closing the app,
+  request, accept, shop, buy, meeting point, delivery code (wrong and
+  right), report a problem and take it back.
+- Fixed (BLM-T-0082): "You both agreed." was hard to see; a new account
+  kept the old customer/traveler choice; the reporter saw "You added your
+  side.". 539 app tests pass; the 2 changed test files were run again after
+  the review fixes (122 pass). code-review-specialist and
+  mobile-product-designer: APPROVE.
 Two accounts (Traveler, Customer): new trip and request, agree the fee,
 confirm, shop, buy, meeting point, code, "I got it"; one order with a
 problem that is taken back; sign out and sign in again without closing the
