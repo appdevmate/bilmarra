@@ -1,6 +1,10 @@
 # Bilmarra progress
 
 ## Current phase
+Phase 8 (reviews and notifications): PLAN v2 written and company-reviewed on
+28 Dec 2026 (docs/plans/phase-8-plan.md). Waiting for the owner's OK.
+Nothing is built yet. Branch `claude/project-thread-f0sm5z`.
+
 Phase 7 (orders and delivery): BUILT and company-reviewed on 22 Dec 2026,
 on the Firebase Emulator Suite. Owner approved plan v2.1 on 22 Dec 2026
 (BLM-D-0017): D1 time limits (confirm 12 hours, buy 12 hours after the trip

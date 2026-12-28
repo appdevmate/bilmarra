@@ -29,3 +29,7 @@
 | BLM-R-0024 | No admin screen until Phase 9: an order on hold that nobody takes back stays on hold | Stuck orders | product-manager | No real users before Phase 9; resolveDispute callable exists from Phase 7 | Open (plan) |
 | BLM-R-0025 | No push until Phase 8: people see "your turn" only when they open the app | Orders expire by the 12-hour limit | product-manager | Push in Phase 8 | Open (plan) |
 | BLM-R-0026 | Two friends can make fake orders to raise the completed orders number | False trust | mobile-security-specialist | Shown only in Phase 7; handle repeat pairs in Phase 8 before it counts for trust levels | Open (plan) |
+| BLM-R-0027 | Real push is untested until a real Firebase project exists (no FCM emulator) | Push bugs found late | mobile-integrations-specialist | Exact messages tested with a labelled test sender; phone test after the owner approves a project | Open (plan) |
+| BLM-R-0028 | Friends with many accounts can trade reviews | False trust | mobile-security-specialist | One person counts once; the badge counts only people with a verified phone; admin tools in Phase 9 | Open (plan) |
+| BLM-R-0029 | Trip alerts for a very popular place cost many writes | Cost | firebase-backend-engineer | At most 500 people per trip, 1 alert a day per place, 5 a day per person | Open (plan) |
+| BLM-R-0030 | Every signed-in user can read users.isSuspended | A suspension can be seen, which weakens the neutral reasons | mobile-security-specialist | Move to a server-only document (Phase 10) | Open |
