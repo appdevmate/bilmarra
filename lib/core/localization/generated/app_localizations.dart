@@ -2480,7 +2480,7 @@ abstract class AppLocalizations {
   /// No description provided for @travelerProfileTitle.
   ///
   /// In en, this message translates to:
-  /// **'Traveler'**
+  /// **'Profile'**
   String get travelerProfileTitle;
 
   /// No description provided for @travelerUpcomingTrips.
@@ -4714,6 +4714,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{code, select, changed{This order just changed. Please look again.} notAllowed{This step is not possible now.} late{The time for this step is over.} tripClosed{The trip was cancelled.} tripNotStarted{You can do this from 1 hour before the trip starts.} meetingClosed{The meeting point can\'t be changed now.} addressNotAllowed{The customer can type an address after the item is bought.} notReady{The traveler is not at the meeting point yet.} codeLocked{No more codes for this order. If you have the item, tap “I got it”.} codeInText{Do not write your delivery code here. Show it only when you have the item.} otherAnswered{The other person added their side, so our team decides now.} alreadyAnswered{You already added your side.} disputesLimit{You already reported 2 problems on this order.} cannotWithdraw{You can\'t take this back now. Our team decides.} contactInfo{No phone numbers, emails or links here.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This order is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
   String orderFailure(String code);
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get reviewTitle;
+
+  /// No description provided for @reviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get reviewsTitle;
+
+  /// No description provided for @reviewsMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My reviews'**
+  String get reviewsMine;
+
+  /// No description provided for @reviewAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it go?'**
+  String get reviewAskTitle;
+
+  /// No description provided for @reviewAskPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'How was it with {name}?'**
+  String reviewAskPerson(String name);
+
+  /// No description provided for @reviewUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'You can review until {date}.'**
+  String reviewUntil(String date);
+
+  /// No description provided for @reviewLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave a review'**
+  String get reviewLeave;
+
+  /// No description provided for @reviewSee.
+  ///
+  /// In en, this message translates to:
+  /// **'See reviews'**
+  String get reviewSee;
+
+  /// No description provided for @reviewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review is saved. It appears when both of you have written, or on {date}.'**
+  String reviewSaved(String date);
+
+  /// No description provided for @reviewSavedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review is saved.'**
+  String get reviewSavedShort;
+
+  /// No description provided for @reviewPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Both reviews are published.'**
+  String get reviewPublished;
+
+  /// No description provided for @reviewHiddenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody sees your review before then. You can\'t change it after you send it.'**
+  String get reviewHiddenHint;
+
+  /// No description provided for @reviewScoreName.
+  ///
+  /// In en, this message translates to:
+  /// **'{score, select, communication{Communication} reliability{Reliability} timeliness{On time} overall{Overall} other{Score}}'**
+  String reviewScoreName(String score);
+
+  /// No description provided for @reviewStars.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 5'**
+  String reviewStars(int count);
+
+  /// No description provided for @reviewStarsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {count} of 5'**
+  String reviewStarsFor(String name, int count);
+
+  /// No description provided for @reviewStarsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose stars for all four lines.'**
+  String get reviewStarsNeeded;
+
+  /// No description provided for @reviewText.
+  ///
+  /// In en, this message translates to:
+  /// **'A few words (optional)'**
+  String get reviewText;
+
+  /// No description provided for @reviewTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone with an account can read this. No phone numbers or links.'**
+  String get reviewTextHint;
+
+  /// No description provided for @reviewSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send review'**
+  String get reviewSend;
+
+  /// No description provided for @reviewYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review'**
+  String get reviewYours;
+
+  /// No description provided for @reviewTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Their review of you'**
+  String get reviewTheirs;
+
+  /// No description provided for @reviewTheirsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person did not write a review.'**
+  String get reviewTheirsNone;
+
+  /// No description provided for @reviewTimeOver.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to review is over.'**
+  String get reviewTimeOver;
+
+  /// No description provided for @reviewNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'You can review after the order is completed.'**
+  String get reviewNotYet;
+
+  /// No description provided for @reviewHiddenByTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team hid this review.'**
+  String get reviewHiddenByTeam;
+
+  /// No description provided for @reviewFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'{code, select, notCompleted{You can review after the order is completed.} closed{The time to review is over.} alreadyReviewed{You already reviewed this order.} otherUnavailable{This person no longer has an account.} contactInfo{No phone numbers, emails, links or social media names.} suspended{Your account cannot do this now.} rateLimited{Too many tries. Wait a little and try again.} network{No connection. Check the internet and try again.} other{Something went wrong. Please try again.}}'**
+  String reviewFailure(String code);
+
+  /// No description provided for @reviewsAsTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'As a traveler'**
+  String get reviewsAsTraveler;
+
+  /// No description provided for @reviewsAsCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'As a customer'**
+  String get reviewsAsCustomer;
+
+  /// No description provided for @reviewsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet.'**
+  String get reviewsEmpty;
+
+  /// No description provided for @reviewsMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more reviews.'**
+  String get reviewsMoreFailed;
+
+  /// No description provided for @reviewReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this review'**
+  String get reviewReport;
+
+  /// No description provided for @reviewReportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what is wrong with it. The writer does not see who reported it.'**
+  String get reviewReportBody;
+
+  /// No description provided for @reportGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not available any more.'**
+  String get reportGone;
+
+  /// No description provided for @customerRatingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'As a customer: {rating}'**
+  String customerRatingLine(String rating);
+
+  /// No description provided for @customerRatingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'New customer'**
+  String get customerRatingNone;
+
+  /// No description provided for @trustedTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted traveler'**
+  String get trustedTraveler;
+
+  /// No description provided for @trustedTravelerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This traveler delivered to at least 5 different customers, has good ratings, and has a verified email and phone. It is not an identity check.'**
+  String get trustedTravelerBody;
+
+  /// No description provided for @viewProfileOf.
+  ///
+  /// In en, this message translates to:
+  /// **'See the profile of {name}'**
+  String viewProfileOf(String name);
+
+  /// No description provided for @notificationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get notificationsEmpty;
+
+  /// No description provided for @notificationsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'News about your trips, requests and reviews shows here.'**
+  String get notificationsEmptyBody;
+
+  /// No description provided for @notificationsKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications stay here for 30 days.'**
+  String get notificationsKept;
+
+  /// No description provided for @notificationsMarkAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notificationsMarkAll;
+
+  /// No description provided for @notificationsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Notifications} =1{Notifications, 1 unread} other{Notifications, {count} unread}}'**
+  String notificationsUnread(int count);
+
+  /// No description provided for @notificationUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get notificationUnread;
+
+  /// No description provided for @notificationOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get notificationOpen;
+
+  /// No description provided for @notificationBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before {time}'**
+  String notificationBefore(String time);
+
+  /// No description provided for @notificationSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings'**
+  String get notificationSettingsTitle;
+
+  /// No description provided for @notificationSettingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what we may send to your phone. The list in the app always shows everything.'**
+  String get notificationSettingsBody;
+
+  /// No description provided for @notificationGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'{group, select, orders{Requests and orders} messages{Messages} reviews{Reviews and invites} tripAlerts{New trips to saved places} other{Other}}'**
+  String notificationGroup(String group);
+
+  /// No description provided for @notificationGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{group, select, orders{Offers, steps, meeting points and time limits} messages{New chat messages} reviews{New reviews and friends who joined} tripAlerts{At most 1 a day for each place} other{}}'**
+  String notificationGroupHint(String group);
+
+  /// No description provided for @notificationsNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone notifications are not connected yet (test version). You see new notifications inside the app.'**
+  String get notificationsNotConnected;
+
+  /// No description provided for @notificationsPhoneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone notifications are off. You can turn them on in the settings of your phone.'**
+  String get notificationsPhoneOff;
+
+  /// No description provided for @notificationsAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get news on your phone?'**
+  String get notificationsAskTitle;
+
+  /// No description provided for @notificationsAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We tell you about answers, new messages and time limits. We never show names or items on the locked screen. The app works without it too.'**
+  String get notificationsAskBody;
+
+  /// No description provided for @notificationsTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get notificationsTurnOn;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a friend'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this code to a friend. They type it when they make their profile.'**
+  String get inviteBody;
+
+  /// No description provided for @inviteNoReward.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no reward. You help more people find trips.'**
+  String get inviteNoReward;
+
+  /// No description provided for @inviteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code'**
+  String get inviteCodeLabel;
+
+  /// No description provided for @inviteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get inviteCopy;
+
+  /// No description provided for @inviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied.'**
+  String get inviteCopied;
+
+  /// No description provided for @inviteJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No friends joined yet.} =1{1 friend joined.} other{{count} friends joined.}}'**
+  String inviteJoined(int count);
+
+  /// No description provided for @inviteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites are off now.'**
+  String get inviteOff;
+
+  /// No description provided for @inviteCodeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code (optional)'**
+  String get inviteCodeField;
+
+  /// No description provided for @inviteCodeHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'8 letters and numbers from a friend'**
+  String get inviteCodeHelper;
+
+  /// No description provided for @inviteCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not look like a code. Check it or leave it empty.'**
+  String get inviteCodeInvalid;
+
+  /// No description provided for @inviteCodeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile is ready. We did not find the invite code.'**
+  String get inviteCodeUnknown;
+
+  /// No description provided for @notificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, newRequest{New request} newOffer{New fee offer} offerAccepted{Request accepted} confirmOrder{Please confirm} requestRejected{Request not accepted} requestClosed{Request closed} requestExpired{Request ended} orderConfirmed{Order confirmed} itemPurchased{Item bought} travelerArriving{The traveler is here} delivered{Delivered} customerConfirmed{The customer got the item} orderExpired{Order ended} orderOnHold{Order on hold} problemOpened{A problem was reported} problemUpdate{Problem update} meetingSuggested{Meeting point} meetingAgreed{Meeting point agreed} tripStarting{Trip starting soon} offerReminder{Offer ends soon} orderReminder{Time is running out} leaveReview{How did it go?} newReview{New review} friendJoined{A friend joined} tripAlert{New trip} other{Notification}}'**
+  String notificationTitle(String type);
+
+  /// No description provided for @notificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, newRequest{Someone wants you to bring an item.} newOffer{You have a new offer to answer.} offerAccepted{The traveler will bring your item.} confirmOrder{Your offer was accepted. Confirm that you will bring the item.} requestRejected{You can ask another traveler.} requestClosed{This request was closed.} requestExpired{The time to answer is over.} orderConfirmed{The traveler will bring your item.} itemPurchased{The traveler bought your item.} travelerArriving{Check your item, then show your code.} delivered{Is everything fine? Confirm or report a problem.} customerConfirmed{The customer confirmed the delivery.} orderExpired{The time limit passed.} orderOnHold{Open the order to see what you can do.} problemOpened{Open the order to add your side.} problemUpdate{There is news about a problem on this order.} meetingSuggested{A meeting point was suggested. Do you agree?} meetingAgreed{You both agreed on the meeting point.} tripStarting{The trip starts in less than 1 hour.} offerReminder{You have less than 2 hours to answer.} orderReminder{This order needs a step from you.} leaveReview{Leave a review. You have 7 days.} newReview{You have a new review.} friendJoined{Someone joined with your invite code.} tripAlert{There is a new trip to a place you saved.} other{}}'**
+  String notificationBody(String type);
 }
 
 class _AppLocalizationsDelegate

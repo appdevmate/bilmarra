@@ -9,6 +9,7 @@ import '../../../shared/widgets/bilmarra_logo.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../favorites/application/favorites_providers.dart';
 import '../../favorites/domain/favorites.dart';
+import '../../notifications/presentation/notification_bell.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/domain/qatar_area.dart';
 import '../../profile/domain/user_profile.dart';
@@ -230,13 +231,7 @@ class _HomeHeader extends ConsumerWidget {
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: l10n.homeNotifications,
-                onPressed: () => ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(SnackBar(content: Text(l10n.comingSoon))),
-                icon: const Icon(Icons.notifications_none),
-              ),
+              const NotificationBell(),
               Semantics(
                 button: true,
                 label: l10n.navProfile,

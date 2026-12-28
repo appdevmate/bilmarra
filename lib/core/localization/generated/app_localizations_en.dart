@@ -1345,7 +1345,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get travelerNotFound => 'This profile is not available.';
 
   @override
-  String get travelerProfileTitle => 'Traveler';
+  String get travelerProfileTitle => 'Profile';
 
   @override
   String get travelerUpcomingTrips => 'Upcoming trips';
@@ -2907,6 +2907,361 @@ class AppLocalizationsEn extends AppLocalizations {
       'signInRequired': 'Please sign in again.',
       'network': 'No connection. Check your internet and try again.',
       'other': 'Something went wrong. Please try again.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewTitle => 'Review';
+
+  @override
+  String get reviewsTitle => 'Reviews';
+
+  @override
+  String get reviewsMine => 'My reviews';
+
+  @override
+  String get reviewAskTitle => 'How did it go?';
+
+  @override
+  String reviewAskPerson(String name) {
+    return 'How was it with $name?';
+  }
+
+  @override
+  String reviewUntil(String date) {
+    return 'You can review until $date.';
+  }
+
+  @override
+  String get reviewLeave => 'Leave a review';
+
+  @override
+  String get reviewSee => 'See reviews';
+
+  @override
+  String reviewSaved(String date) {
+    return 'Your review is saved. It appears when both of you have written, or on $date.';
+  }
+
+  @override
+  String get reviewSavedShort => 'Your review is saved.';
+
+  @override
+  String get reviewPublished => 'Both reviews are published.';
+
+  @override
+  String get reviewHiddenHint =>
+      'Nobody sees your review before then. You can\'t change it after you send it.';
+
+  @override
+  String reviewScoreName(String score) {
+    String _temp0 = intl.Intl.selectLogic(score, {
+      'communication': 'Communication',
+      'reliability': 'Reliability',
+      'timeliness': 'On time',
+      'overall': 'Overall',
+      'other': 'Score',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String reviewStars(int count) {
+    return '$count of 5';
+  }
+
+  @override
+  String reviewStarsFor(String name, int count) {
+    return '$name: $count of 5';
+  }
+
+  @override
+  String get reviewStarsNeeded => 'Choose stars for all four lines.';
+
+  @override
+  String get reviewText => 'A few words (optional)';
+
+  @override
+  String get reviewTextHint =>
+      'Everyone with an account can read this. No phone numbers or links.';
+
+  @override
+  String get reviewSend => 'Send review';
+
+  @override
+  String get reviewYours => 'Your review';
+
+  @override
+  String get reviewTheirs => 'Their review of you';
+
+  @override
+  String get reviewTheirsNone => 'The other person did not write a review.';
+
+  @override
+  String get reviewTimeOver => 'The time to review is over.';
+
+  @override
+  String get reviewNotYet => 'You can review after the order is completed.';
+
+  @override
+  String get reviewHiddenByTeam => 'Our team hid this review.';
+
+  @override
+  String reviewFailure(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'notCompleted': 'You can review after the order is completed.',
+      'closed': 'The time to review is over.',
+      'alreadyReviewed': 'You already reviewed this order.',
+      'otherUnavailable': 'This person no longer has an account.',
+      'contactInfo': 'No phone numbers, emails, links or social media names.',
+      'suspended': 'Your account cannot do this now.',
+      'rateLimited': 'Too many tries. Wait a little and try again.',
+      'network': 'No connection. Check the internet and try again.',
+      'other': 'Something went wrong. Please try again.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewsAsTraveler => 'As a traveler';
+
+  @override
+  String get reviewsAsCustomer => 'As a customer';
+
+  @override
+  String get reviewsEmpty => 'No reviews yet.';
+
+  @override
+  String get reviewsMoreFailed => 'Could not load more reviews.';
+
+  @override
+  String get reviewReport => 'Report this review';
+
+  @override
+  String get reviewReportBody =>
+      'Tell us what is wrong with it. The writer does not see who reported it.';
+
+  @override
+  String get reportGone => 'This is not available any more.';
+
+  @override
+  String customerRatingLine(String rating) {
+    return 'As a customer: $rating';
+  }
+
+  @override
+  String get customerRatingNone => 'New customer';
+
+  @override
+  String get trustedTraveler => 'Trusted traveler';
+
+  @override
+  String get trustedTravelerBody =>
+      'This traveler delivered to at least 5 different customers, has good ratings, and has a verified email and phone. It is not an identity check.';
+
+  @override
+  String viewProfileOf(String name) {
+    return 'See the profile of $name';
+  }
+
+  @override
+  String get notificationsEmpty => 'No notifications yet';
+
+  @override
+  String get notificationsEmptyBody =>
+      'News about your trips, requests and reviews shows here.';
+
+  @override
+  String get notificationsKept => 'Notifications stay here for 30 days.';
+
+  @override
+  String get notificationsMarkAll => 'Mark all as read';
+
+  @override
+  String notificationsUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notifications, $count unread',
+      one: 'Notifications, 1 unread',
+      zero: 'Notifications',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationUnread => 'Unread';
+
+  @override
+  String get notificationOpen => 'Open';
+
+  @override
+  String notificationBefore(String time) {
+    return 'Before $time';
+  }
+
+  @override
+  String get notificationSettingsTitle => 'Notification settings';
+
+  @override
+  String get notificationSettingsBody =>
+      'Choose what we may send to your phone. The list in the app always shows everything.';
+
+  @override
+  String notificationGroup(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'orders': 'Requests and orders',
+      'messages': 'Messages',
+      'reviews': 'Reviews and invites',
+      'tripAlerts': 'New trips to saved places',
+      'other': 'Other',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String notificationGroupHint(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'orders': 'Offers, steps, meeting points and time limits',
+      'messages': 'New chat messages',
+      'reviews': 'New reviews and friends who joined',
+      'tripAlerts': 'At most 1 a day for each place',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationsNotConnected =>
+      'Phone notifications are not connected yet (test version). You see new notifications inside the app.';
+
+  @override
+  String get notificationsPhoneOff =>
+      'Phone notifications are off. You can turn them on in the settings of your phone.';
+
+  @override
+  String get notificationsAskTitle => 'Get news on your phone?';
+
+  @override
+  String get notificationsAskBody =>
+      'We tell you about answers, new messages and time limits. We never show names or items on the locked screen. The app works without it too.';
+
+  @override
+  String get notificationsTurnOn => 'Turn on';
+
+  @override
+  String get inviteTitle => 'Invite a friend';
+
+  @override
+  String get inviteBody =>
+      'Give this code to a friend. They type it when they make their profile.';
+
+  @override
+  String get inviteNoReward =>
+      'There is no reward. You help more people find trips.';
+
+  @override
+  String get inviteCodeLabel => 'Your code';
+
+  @override
+  String get inviteCopy => 'Copy code';
+
+  @override
+  String get inviteCopied => 'Code copied.';
+
+  @override
+  String inviteJoined(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count friends joined.',
+      one: '1 friend joined.',
+      zero: 'No friends joined yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteOff => 'Invites are off now.';
+
+  @override
+  String get inviteCodeField => 'Invite code (optional)';
+
+  @override
+  String get inviteCodeHelper => '8 letters and numbers from a friend';
+
+  @override
+  String get inviteCodeInvalid =>
+      'This does not look like a code. Check it or leave it empty.';
+
+  @override
+  String get inviteCodeUnknown =>
+      'Your profile is ready. We did not find the invite code.';
+
+  @override
+  String notificationTitle(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'newRequest': 'New request',
+      'newOffer': 'New fee offer',
+      'offerAccepted': 'Request accepted',
+      'confirmOrder': 'Please confirm',
+      'requestRejected': 'Request not accepted',
+      'requestClosed': 'Request closed',
+      'requestExpired': 'Request ended',
+      'orderConfirmed': 'Order confirmed',
+      'itemPurchased': 'Item bought',
+      'travelerArriving': 'The traveler is here',
+      'delivered': 'Delivered',
+      'customerConfirmed': 'The customer got the item',
+      'orderExpired': 'Order ended',
+      'orderOnHold': 'Order on hold',
+      'problemOpened': 'A problem was reported',
+      'problemUpdate': 'Problem update',
+      'meetingSuggested': 'Meeting point',
+      'meetingAgreed': 'Meeting point agreed',
+      'tripStarting': 'Trip starting soon',
+      'offerReminder': 'Offer ends soon',
+      'orderReminder': 'Time is running out',
+      'leaveReview': 'How did it go?',
+      'newReview': 'New review',
+      'friendJoined': 'A friend joined',
+      'tripAlert': 'New trip',
+      'other': 'Notification',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String notificationBody(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'newRequest': 'Someone wants you to bring an item.',
+      'newOffer': 'You have a new offer to answer.',
+      'offerAccepted': 'The traveler will bring your item.',
+      'confirmOrder':
+          'Your offer was accepted. Confirm that you will bring the item.',
+      'requestRejected': 'You can ask another traveler.',
+      'requestClosed': 'This request was closed.',
+      'requestExpired': 'The time to answer is over.',
+      'orderConfirmed': 'The traveler will bring your item.',
+      'itemPurchased': 'The traveler bought your item.',
+      'travelerArriving': 'Check your item, then show your code.',
+      'delivered': 'Is everything fine? Confirm or report a problem.',
+      'customerConfirmed': 'The customer confirmed the delivery.',
+      'orderExpired': 'The time limit passed.',
+      'orderOnHold': 'Open the order to see what you can do.',
+      'problemOpened': 'Open the order to add your side.',
+      'problemUpdate': 'There is news about a problem on this order.',
+      'meetingSuggested': 'A meeting point was suggested. Do you agree?',
+      'meetingAgreed': 'You both agreed on the meeting point.',
+      'tripStarting': 'The trip starts in less than 1 hour.',
+      'offerReminder': 'You have less than 2 hours to answer.',
+      'orderReminder': 'This order needs a step from you.',
+      'leaveReview': 'Leave a review. You have 7 days.',
+      'newReview': 'You have a new review.',
+      'friendJoined': 'Someone joined with your invite code.',
+      'tripAlert': 'There is a new trip to a place you saved.',
+      'other': '',
     });
     return '$_temp0';
   }

@@ -14,14 +14,34 @@ import 'order_widgets.dart';
 /// Report a problem, or see the open one (owner decision D4): the order is
 /// on hold until the person who reported it takes it back, the customer
 /// says "I got it", or an admin decides (Phase 9).
-class OrderProblemScreen extends StatelessWidget {
+class OrderProblemScreen extends StatefulWidget {
   const OrderProblemScreen({required this.orderId, super.key});
 
   final String orderId;
 
   @override
+  State<OrderProblemScreen> createState() => _OrderProblemScreenState();
+}
+
+/// What the user typed. The page keeps it: when the other person reports
+/// first, the form moves to "add your side" and the words stay (BLM-T-0081).
+class _ProblemDraft {
+  final TextEditingController note = TextEditingController();
+  DisputeReason? reason;
+}
+
+class _OrderProblemScreenState extends State<OrderProblemScreen> {
+  final _ProblemDraft _draft = _ProblemDraft();
+
+  @override
+  void dispose() {
+    _draft.note.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => OrderStepScreen(
-    orderId: orderId,
+    orderId: widget.orderId,
     title: AppLocalizations.of(context).orderProblemTitle,
     isOpen: (Order o, OrderOptions can) =>
         o.dispute != null || can.canReportProblem,
@@ -38,35 +58,37 @@ class OrderProblemScreen extends StatelessWidget {
     builder: (Order o, RequestRole role, OrderOptions can) => o.dispute == null
         ? ListView(
             padding: const EdgeInsets.all(16),
-            children: <Widget>[_ProblemForm(order: o, role: role)],
+            children: <Widget>[
+              _ProblemForm(order: o, role: role, draft: _draft),
+            ],
           )
-        : _OpenProblem(order: o, role: role, can: can),
+        : _OpenProblem(order: o, role: role, can: can, draft: _draft),
   );
 }
 
 /// Reason and note: to report a problem, or (when one is open) to add this
 /// person's side.
 class _ProblemForm extends ConsumerStatefulWidget {
-  const _ProblemForm({required this.order, required this.role});
+  const _ProblemForm({
+    required this.order,
+    required this.role,
+    required this.draft,
+  });
 
   final Order order;
   final RequestRole role;
+  final _ProblemDraft draft;
 
   @override
   ConsumerState<_ProblemForm> createState() => _ProblemFormState();
 }
 
 class _ProblemFormState extends ConsumerState<_ProblemForm> {
-  final TextEditingController _note = TextEditingController();
-  DisputeReason? _reason;
   bool _busy = false;
   String? _error;
 
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
+  TextEditingController get _note => widget.draft.note;
+  DisputeReason? get _reason => widget.draft.reason;
 
   Future<void> _send() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -123,7 +145,8 @@ class _ProblemFormState extends ConsumerState<_ProblemForm> {
         ),
         RadioGroup<DisputeReason>(
           groupValue: _reason,
-          onChanged: (DisputeReason? v) => setState(() => _reason = v),
+          onChanged: (DisputeReason? v) =>
+              setState(() => widget.draft.reason = v),
           child: Column(
             children: <Widget>[
               for (final DisputeReason r in reasons)
@@ -160,11 +183,13 @@ class _OpenProblem extends ConsumerStatefulWidget {
     required this.order,
     required this.role,
     required this.can,
+    required this.draft,
   });
 
   final Order order;
   final RequestRole role;
   final OrderOptions can;
+  final _ProblemDraft draft;
 
   @override
   ConsumerState<_OpenProblem> createState() => _OpenProblemState();
@@ -276,7 +301,11 @@ class _OpenProblemState extends ConsumerState<_OpenProblem> {
             ),
           ),
           const SizedBox(height: 4),
-          _ProblemForm(order: widget.order, role: widget.role),
+          _ProblemForm(
+            order: widget.order,
+            role: widget.role,
+            draft: widget.draft,
+          ),
         ],
       ],
     );

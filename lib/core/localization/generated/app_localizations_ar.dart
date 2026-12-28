@@ -1343,7 +1343,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get travelerNotFound => 'هذا الملف غير متاح.';
 
   @override
-  String get travelerProfileTitle => 'المسافر';
+  String get travelerProfileTitle => 'الملف الشخصي';
 
   @override
   String get travelerUpcomingTrips => 'الرحلات القادمة';
@@ -2893,6 +2893,359 @@ class AppLocalizationsAr extends AppLocalizations {
       'signInRequired': 'سجّل دخولك مرة ثانية.',
       'network': 'ما في اتصال. تأكد من الإنترنت وجرّب مرة ثانية.',
       'other': 'صار خطأ. جرّب مرة ثانية.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewTitle => 'التقييم';
+
+  @override
+  String get reviewsTitle => 'التقييمات';
+
+  @override
+  String get reviewsMine => 'تقييماتي';
+
+  @override
+  String get reviewAskTitle => 'كيف كانت التجربة؟';
+
+  @override
+  String reviewAskPerson(String name) {
+    return 'كيف كانت تجربتك مع $name؟';
+  }
+
+  @override
+  String reviewUntil(String date) {
+    return 'تقدر تقيّم لين $date.';
+  }
+
+  @override
+  String get reviewLeave => 'اكتب تقييمك';
+
+  @override
+  String get reviewSee => 'شوف التقييمات';
+
+  @override
+  String reviewSaved(String date) {
+    return 'انحفظ تقييمك. بيظهر إذا كتبتوا الاثنين، أو يوم $date.';
+  }
+
+  @override
+  String get reviewSavedShort => 'انحفظ تقييمك.';
+
+  @override
+  String get reviewPublished => 'انتشر التقييمين.';
+
+  @override
+  String get reviewHiddenHint =>
+      'محد يشوف تقييمك قبلها. ما تقدر تغيّره بعد الإرسال.';
+
+  @override
+  String reviewScoreName(String score) {
+    String _temp0 = intl.Intl.selectLogic(score, {
+      'communication': 'التواصل',
+      'reliability': 'الالتزام',
+      'timeliness': 'الوقت',
+      'overall': 'التقييم العام',
+      'other': 'التقييم',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String reviewStars(int count) {
+    return '$count من 5';
+  }
+
+  @override
+  String reviewStarsFor(String name, int count) {
+    return '$name: $count من 5';
+  }
+
+  @override
+  String get reviewStarsNeeded => 'اختر النجوم للأربعة كلهم.';
+
+  @override
+  String get reviewText => 'كم كلمة (اختياري)';
+
+  @override
+  String get reviewTextHint =>
+      'أي شخص عنده حساب يقدر يقراه. بدون أرقام جوال أو روابط.';
+
+  @override
+  String get reviewSend => 'أرسل التقييم';
+
+  @override
+  String get reviewYours => 'تقييمك';
+
+  @override
+  String get reviewTheirs => 'تقييمه لك';
+
+  @override
+  String get reviewTheirsNone => 'الطرف الثاني ما كتب تقييم.';
+
+  @override
+  String get reviewTimeOver => 'انتهى وقت التقييم.';
+
+  @override
+  String get reviewNotYet => 'تقدر تقيّم بعد ما يكتمل الطلب.';
+
+  @override
+  String get reviewHiddenByTeam => 'فريقنا أخفى هذا التقييم.';
+
+  @override
+  String reviewFailure(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'notCompleted': 'تقدر تقيّم بعد ما يكتمل الطلب.',
+      'closed': 'انتهى وقت التقييم.',
+      'alreadyReviewed': 'قيّمت هذا الطلب من قبل.',
+      'otherUnavailable': 'هذا الشخص ما عاد عنده حساب.',
+      'contactInfo': 'بدون أرقام جوال أو إيميلات أو روابط أو حسابات تواصل.',
+      'suspended': 'حسابك ما يقدر يسوي هذا الحين.',
+      'rateLimited': 'محاولات وايد. انتظر شوي وحاول مرة ثانية.',
+      'network': 'ما فيه اتصال. تأكد من الإنترنت وحاول مرة ثانية.',
+      'other': 'صار خطأ. حاول مرة ثانية.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewsAsTraveler => 'كمسافر';
+
+  @override
+  String get reviewsAsCustomer => 'كعميل';
+
+  @override
+  String get reviewsEmpty => 'ما فيه تقييمات للحين.';
+
+  @override
+  String get reviewsMoreFailed => 'ما قدرنا نحمّل تقييمات أكثر.';
+
+  @override
+  String get reviewReport => 'بلّغ عن هذا التقييم';
+
+  @override
+  String get reviewReportBody =>
+      'قل لنا وش المشكلة فيه. الكاتب ما يشوف من بلّغ.';
+
+  @override
+  String get reportGone => 'هذا ما عاد متاح.';
+
+  @override
+  String customerRatingLine(String rating) {
+    return 'كعميل: $rating';
+  }
+
+  @override
+  String get customerRatingNone => 'عميل جديد';
+
+  @override
+  String get trustedTraveler => 'مسافر موثوق';
+
+  @override
+  String get trustedTravelerBody =>
+      'هذا المسافر سلّم لـ 5 عملاء مختلفين على الأقل، وتقييماته زينة، وإيميله وجواله موثّقين. هذا مو تحقق من الهوية.';
+
+  @override
+  String viewProfileOf(String name) {
+    return 'شوف ملف $name';
+  }
+
+  @override
+  String get notificationsEmpty => 'ما فيه إشعارات للحين';
+
+  @override
+  String get notificationsEmptyBody =>
+      'أخبار رحلاتك وطلباتك وتقييماتك تظهر هنا.';
+
+  @override
+  String get notificationsKept => 'الإشعارات تبقى هنا 30 يوم.';
+
+  @override
+  String get notificationsMarkAll => 'خلّها كلها مقروءة';
+
+  @override
+  String notificationsUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'الإشعارات، $count غير مقروءة',
+      two: 'الإشعارات، اثنين غير مقروءة',
+      one: 'الإشعارات، واحد غير مقروء',
+      zero: 'الإشعارات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationUnread => 'غير مقروء';
+
+  @override
+  String get notificationOpen => 'افتح';
+
+  @override
+  String notificationBefore(String time) {
+    return 'قبل $time';
+  }
+
+  @override
+  String get notificationSettingsTitle => 'إعدادات الإشعارات';
+
+  @override
+  String get notificationSettingsBody =>
+      'اختر وش نرسل لجوالك. القائمة داخل التطبيق دايم تعرض كل شي.';
+
+  @override
+  String notificationGroup(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'orders': 'الطلبات',
+      'messages': 'الرسائل',
+      'reviews': 'التقييمات والدعوات',
+      'tripAlerts': 'رحلات جديدة لأماكنك المحفوظة',
+      'other': 'غيرها',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String notificationGroupHint(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'orders': 'العروض والخطوات ونقاط اللقاء والمهل',
+      'messages': 'رسائل المحادثة الجديدة',
+      'reviews': 'التقييمات الجديدة والأصدقاء اللي انضموا',
+      'tripAlerts': 'مرة في اليوم لكل مكان بالكثير',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationsNotConnected =>
+      'إشعارات الجوال مو مربوطة للحين (نسخة تجريبية). تشوف الإشعارات الجديدة داخل التطبيق.';
+
+  @override
+  String get notificationsPhoneOff =>
+      'إشعارات الجوال مقفلة. تقدر تشغّلها من إعدادات جوالك.';
+
+  @override
+  String get notificationsAskTitle => 'تبي توصلك الأخبار على جوالك؟';
+
+  @override
+  String get notificationsAskBody =>
+      'نخبرك عن الردود والرسائل الجديدة والمهل. ما نعرض أسماء ولا أغراض على الشاشة المقفلة. والتطبيق يشتغل بدونها بعد.';
+
+  @override
+  String get notificationsTurnOn => 'شغّلها';
+
+  @override
+  String get inviteTitle => 'ادعُ صديق';
+
+  @override
+  String get inviteBody => 'عط هذا الرمز لصديقك. يكتبه لما يسوي ملفه.';
+
+  @override
+  String get inviteNoReward => 'ما فيه مكافأة. تساعد ناس أكثر يلقون رحلات.';
+
+  @override
+  String get inviteCodeLabel => 'رمزك';
+
+  @override
+  String get inviteCopy => 'انسخ الرمز';
+
+  @override
+  String get inviteCopied => 'انتسخ الرمز.';
+
+  @override
+  String inviteJoined(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'انضم $count صديق.',
+      few: 'انضم $count أصدقاء.',
+      two: 'انضم صديقين.',
+      one: 'انضم صديق واحد.',
+      zero: 'ما انضم أحد للحين.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteOff => 'الدعوات مقفلة الحين.';
+
+  @override
+  String get inviteCodeField => 'رمز الدعوة (اختياري)';
+
+  @override
+  String get inviteCodeHelper => '8 حروف وأرقام من صديقك';
+
+  @override
+  String get inviteCodeInvalid => 'هذا ما يشبه رمز. تأكد منه أو خلّه فاضي.';
+
+  @override
+  String get inviteCodeUnknown => 'ملفك جاهز. ما لقينا رمز الدعوة.';
+
+  @override
+  String notificationTitle(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'newRequest': 'طلب جديد',
+      'newOffer': 'عرض أجرة جديد',
+      'offerAccepted': 'انقبل طلبك',
+      'confirmOrder': 'أكّد لو سمحت',
+      'requestRejected': 'ما انقبل الطلب',
+      'requestClosed': 'انقفل الطلب',
+      'requestExpired': 'انتهى الطلب',
+      'orderConfirmed': 'تأكد الطلب',
+      'itemPurchased': 'انشرى الغرض',
+      'travelerArriving': 'وصل المسافر',
+      'delivered': 'تم التسليم',
+      'customerConfirmed': 'العميل استلم الغرض',
+      'orderExpired': 'انتهى الطلب',
+      'orderOnHold': 'الطلب معلّق',
+      'problemOpened': 'فيه بلاغ عن مشكلة',
+      'problemUpdate': 'جديد بخصوص المشكلة',
+      'meetingSuggested': 'نقطة اللقاء',
+      'meetingAgreed': 'تم الاتفاق على نقطة اللقاء',
+      'tripStarting': 'الرحلة قربت',
+      'offerReminder': 'العرض قرّب ينتهي',
+      'orderReminder': 'الوقت قرّب يخلص',
+      'leaveReview': 'كيف كانت التجربة؟',
+      'newReview': 'تقييم جديد',
+      'friendJoined': 'انضم صديق',
+      'tripAlert': 'رحلة جديدة',
+      'other': 'إشعار',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String notificationBody(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'newRequest': 'شخص يبيك تجيب له غرض.',
+      'newOffer': 'عندك عرض جديد ينتظر ردك.',
+      'offerAccepted': 'المسافر بيجيب غرضك.',
+      'confirmOrder': 'انقبل عرضك. أكّد إنك بتجيب الغرض.',
+      'requestRejected': 'تقدر تطلب من مسافر ثاني.',
+      'requestClosed': 'هذا الطلب انقفل.',
+      'requestExpired': 'انتهى وقت الرد.',
+      'orderConfirmed': 'المسافر بيجيب غرضك.',
+      'itemPurchased': 'المسافر شرى غرضك.',
+      'travelerArriving': 'شيّك على غرضك وبعدين اعرض الرمز.',
+      'delivered': 'كل شي تمام؟ أكّد أو بلّغ عن مشكلة.',
+      'customerConfirmed': 'العميل أكّد الاستلام.',
+      'orderExpired': 'انتهت المهلة.',
+      'orderOnHold': 'افتح الطلب وشوف وش تقدر تسوي.',
+      'problemOpened': 'افتح الطلب واكتب روايتك.',
+      'problemUpdate': 'فيه جديد عن مشكلة في هذا الطلب.',
+      'meetingSuggested': 'فيه اقتراح لنقطة اللقاء. موافق؟',
+      'meetingAgreed': 'اتفقتوا الاثنين على نقطة اللقاء.',
+      'tripStarting': 'الرحلة تبدأ خلال أقل من ساعة.',
+      'offerReminder': 'باقي أقل من ساعتين للرد.',
+      'orderReminder': 'هذا الطلب ينتظر خطوة منك.',
+      'leaveReview': 'اكتب تقييمك. عندك 7 أيام.',
+      'newReview': 'عندك تقييم جديد.',
+      'friendJoined': 'شخص انضم برمز دعوتك.',
+      'tripAlert': 'فيه رحلة جديدة لمكان حفظته.',
+      'other': '',
     });
     return '$_temp0';
   }

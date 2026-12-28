@@ -19,7 +19,11 @@ abstract final class AppRoutes {
 
   static String tripDetails(String tripId) => '$trips/$tripId';
   static String tripEdit(String tripId) => '$trips/$tripId/edit';
-  static String traveler(String uid) => '$travelersBase/$uid';
+
+  /// A person's public profile. [asCustomer] opens their reviews as a
+  /// customer first.
+  static String traveler(String uid, {bool asCustomer = false}) =>
+      '$travelersBase/$uid${asCustomer ? '?as=customer' : ''}';
 
   // Requests (Phase 5).
   static String tripRequest(String tripId) => '$trips/$tripId/request';
@@ -38,6 +42,13 @@ abstract final class AppRoutes {
   static String orderProblem(String orderId) =>
       '$orders/requests/$orderId/problem';
   static const String blockedPeople = '/profile/blocked';
+
+  // Reviews, notifications and invites (Phase 8).
+  static String orderReview(String orderId) =>
+      '$orders/requests/$orderId/review';
+  static const String notifications = '/notifications';
+  static const String notificationSettings = '/profile/notifications';
+  static const String invite = '/profile/invite';
 
   // Sign-in and account (Phase 2).
   static const String signIn = '/sign-in';
@@ -78,6 +89,9 @@ abstract final class AppRoutes {
     changePassword,
     favorites,
     blockedPeople,
+    notifications,
+    notificationSettings,
+    invite,
   };
 
   /// Firestore-style document ids in paths (letters, digits, _ and -).
@@ -95,9 +109,11 @@ abstract final class AppRoutes {
     r'^/orders/requests/[A-Za-z0-9_-]{1,128}$',
   );
 
-  /// Chat (Phase 6) and the order steps (Phase 7) of a request.
+  /// Chat (Phase 6), the order steps (Phase 7) and the review (Phase 8) of a
+  /// request.
   static final RegExp _requestStepPath = RegExp(
-    r'^/orders/requests/[A-Za-z0-9_-]{1,128}/(chat|handover|meeting|problem)$',
+    r'^/orders/requests/[A-Za-z0-9_-]{1,128}'
+    r'/(chat|handover|meeting|problem|review)$',
   );
 
   /// True when [path] needs a signed-in user with a profile. Matches route
@@ -127,6 +143,9 @@ abstract final class AppRoutes {
     favorites,
     search,
     blockedPeople,
+    notifications,
+    notificationSettings,
+    invite,
   };
 
   /// Where a guest goes to sign in, coming back to [from] afterwards.

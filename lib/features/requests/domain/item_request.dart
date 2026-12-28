@@ -65,12 +65,28 @@ class PersonSummary {
     this.displayName,
     this.photoPath,
     this.verificationLevel = 0,
+    this.isTrusted = false,
+    this.ratingAvg = 0,
+    this.ratingCount = 0,
+    this.customerRatingAvg = 0,
+    this.customerRatingCount = 0,
     this.deleted = false,
   });
 
   final String? displayName;
   final String? photoPath;
   final int verificationLevel;
+
+  /// "Trusted traveler" badge (Phase 8).
+  final bool isTrusted;
+
+  /// As a traveler.
+  final double ratingAvg;
+  final int ratingCount;
+
+  /// As a customer.
+  final double customerRatingAvg;
+  final int customerRatingCount;
   final bool deleted;
 }
 

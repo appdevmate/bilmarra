@@ -11,6 +11,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
 import 'features/authentication/application/auth_providers.dart';
 import 'features/authentication/data/auth_repository.dart';
+import 'features/notifications/presentation/app_notifications.dart';
 import 'features/profile/application/profile_providers.dart';
 import 'features/profile/application/view_mode_controller.dart';
 import 'features/trips/application/trips_providers.dart';
@@ -105,19 +106,22 @@ class _BilmarraAppState extends ConsumerState<BilmarraApp> {
   Widget build(BuildContext context) {
     final GoRouter router = ref.watch(routerProvider);
     final Locale? locale = ref.watch(localeControllerProvider);
-    return MaterialApp.router(
-      scaffoldMessengerKey: _messenger,
-      onGenerateTitle: (BuildContext context) =>
-          AppLocalizations.of(context).appName,
-      debugShowCheckedModeBanner: false,
-      routerConfig: router,
-      // Before the user picks a language, Arabic is the default.
-      locale: locale ?? kSupportedLocales.first,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ref.watch(themeModeControllerProvider),
+    return AppNotifications(
+      messenger: _messenger,
+      child: MaterialApp.router(
+        scaffoldMessengerKey: _messenger,
+        onGenerateTitle: (BuildContext context) =>
+            AppLocalizations.of(context).appName,
+        debugShowCheckedModeBanner: false,
+        routerConfig: router,
+        // Before the user picks a language, Arabic is the default.
+        locale: locale ?? kSupportedLocales.first,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: ref.watch(themeModeControllerProvider),
+      ),
     );
   }
 }

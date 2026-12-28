@@ -173,6 +173,17 @@ void main() {
       expect(AppRoutes.safeReturnPath('/trips/../profile'), AppRoutes.profile);
       expect(AppRoutes.safeReturnPath('/trips/../../etc'), isNull);
       expect(AppRoutes.safeReturnPath('/travelers/'), isNull);
+      // Phase 8 pages: for signed-in users, and a push may open them.
+      for (final String page in <String>[
+        AppRoutes.notifications,
+        AppRoutes.notificationSettings,
+        AppRoutes.invite,
+        AppRoutes.orderReview('r1'),
+      ]) {
+        expect(AppRoutes.isProtected(page), isTrue, reason: page);
+        expect(AppRoutes.safeReturnPath(page), page);
+      }
+      expect(AppRoutes.safeReturnPath('/orders/requests/r1/admin'), isNull);
       expect(AppRoutes.safeReturnPath('https://evil.example/trips/x'), isNull);
       expect(AppRoutes.safeReturnPath('/trips/ok_id-1'), '/trips/ok_id-1');
     });

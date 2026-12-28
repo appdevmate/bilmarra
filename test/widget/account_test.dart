@@ -120,6 +120,9 @@ void main() {
     );
     await tapText(tester, 'Save');
     expect(fakes.profiles.profileOf(kTestUser.uid)!.displayName, 'Sara K.');
+    // The profile list is long: its header is above.
+    await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
     expect(find.text('Sara K.'), findsOneWidget);
   });
 

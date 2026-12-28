@@ -962,7 +962,7 @@ describe("block, suspension, account deletion and trip cancel at every status", 
   };
 
   it.each(ORDER_STATUSES)("from %s", async (status) => {
-    for (const event of ["block", "suspension", "deletion", "trip"] as const) {
+    for (const event of ["block", "suspension", "deletion", "travelerDeletion", "trip", "tripGone"] as const) {
       await clearAll();
       for (const [uid, phone] of [["trav", "+97455500001"], ["cust", "+97455500002"]]) {
         await adminAuth().createUser({ uid, email: `${uid}@example.com`, phoneNumber: phone });
@@ -982,36 +982,45 @@ describe("block, suspension, account deletion and trip cancel at every status", 
         await db().doc(`trips/${tripId}`).update({ status: "cancelled" });
         await syncTripRequests(tripId);
       }
+      if (event === "travelerDeletion") await deleteMyAccountHandler(call("trav"));
+      if (event === "tripGone") {
+        await db().doc(`trips/${tripId}`).delete();
+        await syncTripRequests(tripId);
+      }
       const label = `${event} at ${status}`;
+      const tripEvent = event === "trip" || event === "tripGone";
+      const deletion = event === "deletion" || event === "travelerDeletion";
+      const tripIsGone = event === "tripGone" || event === "travelerDeletion";
+      expect([label, (await db().doc(`trips/${tripId}`).get()).exists]).toEqual([label, !tripIsGone]);
       const after = await order(id);
       const final = isFinalOrder(status);
       const beforePurchase = BEFORE_PURCHASE.includes(status);
       let expected: OrderStatus = status;
       if (beforePurchase) expected = "cancelled";
-      else if (event === "deletion" && (AFTER_PURCHASE.includes(status) || status === "disputed")) expected = "cancelled";
-      else if (event !== "trip" && AFTER_PURCHASE.includes(status)) expected = "disputed";
+      else if (deletion && (AFTER_PURCHASE.includes(status) || status === "disputed")) expected = "cancelled";
+      else if (!tripEvent && AFTER_PURCHASE.includes(status)) expected = "disputed";
       expect([label, after.status]).toEqual([label, expected]);
       if (final) {
         expect([label, after]).toEqual([label, before]);
-        expect(await places(tripId)).toBe(placesBefore);
+        if (!tripIsGone) expect(await places(tripId)).toBe(placesBefore);
       }
-      if (!final && (event !== "trip" || beforePurchase)) {
+      if (!final && (!tripEvent || beforePurchase)) {
         // Nothing private is left for the other person.
         expect([label, after.meetingPoint]).toEqual([label, null]);
         expect((await conv(id)).state).toBe("read_only");
         expect((await db().collection(`conversations/${id}/shared_phones`).get()).size).toBe(0);
       }
-      if (event === "trip" && !beforePurchase && !final) {
+      if (tripEvent && !beforePurchase && !final) {
         // "Stay" changes nothing: the two people finish the handover.
         expect([label, after.version, after.meetingPoint]).toEqual([label, before.version, before.meetingPoint]);
         expect((await conv(id)).state).toBe("open");
       }
       // The place comes back exactly when the order is cancelled now.
-      expect([label, placesBefore - (await places(tripId))]).toEqual([label, !final && expected === "cancelled" ? 1 : 0]);
+      if (!tripIsGone) expect([label, placesBefore - (await places(tripId))]).toEqual([label, !final && expected === "cancelled" ? 1 : 0]);
       if (event === "block" || event === "suspension") {
         expect(JSON.stringify([after, await events(id), await requestOf(id)])).not.toMatch(/block|suspen/);
       }
-      if (event === "deletion" && !final && !beforePurchase) {
+      if (deletion && !final && !beforePurchase) {
         // A problem cannot be hidden by deleting the account.
         const text = HANDED_OVER.includes(status)
           ? JSON.stringify((await secrets(id))?.savedEvidence)

@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Firebase (sign-in, data, photos) needs the network. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Phone notifications (Phase 8). Android 13 and newer ask the user. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="Bilmarra"
         android:localeConfig="@xml/locales_config"
@@ -30,6 +32,21 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Push (Phase 8, ADR 0012): nothing is registered before the user is
+             signed in and agrees; the Firebase Installation ID is used instead
+             of the deprecated registration token. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="bilmarra_updates" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

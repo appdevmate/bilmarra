@@ -12,6 +12,10 @@ import '../../features/authentication/presentation/phone_auth_screen.dart';
 import '../../features/authentication/presentation/sign_in_screen.dart';
 import '../../features/authentication/presentation/verify_email_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/invites/presentation/invite_screen.dart';
+import '../../features/notifications/presentation/notification_settings_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/reviews/presentation/review_screen.dart';
 import '../../features/onboarding/application/onboarding_controller.dart';
 import '../../features/onboarding/presentation/language_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
@@ -138,8 +142,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '${AppRoutes.travelersBase}/:uid',
         parentNavigatorKey: rootKey,
-        builder: (_, GoRouterState state) =>
-            TravelerProfileScreen(uid: state.pathParameters['uid']!),
+        builder: (_, GoRouterState state) => TravelerProfileScreen(
+          uid: state.pathParameters['uid']!,
+          asCustomer: state.uri.queryParameters['as'] == 'customer',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        parentNavigatorKey: rootKey,
+        builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(
         path: AppRoutes.tripWizard,
@@ -258,6 +269,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                           orderId: state.pathParameters['requestId']!,
                         ),
                       ),
+                      // Review of a completed order (Phase 8).
+                      GoRoute(
+                        path: 'review',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, GoRouterState state) => ReviewScreen(
+                          orderId: state.pathParameters['requestId']!,
+                        ),
+                      ),
                       GoRoute(
                         path: 'problem',
                         parentNavigatorKey: rootKey,
@@ -286,6 +305,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'favorites',
                     parentNavigatorKey: rootKey,
                     builder: (_, _) => const FavoritesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'notifications',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const NotificationSettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'invite',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const InviteScreen(),
                   ),
                   GoRoute(
                     path: 'blocked',

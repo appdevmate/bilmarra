@@ -37,6 +37,31 @@ Future<void> fillProfile(
 }
 
 void main() {
+  testWidgets('complete profile: fields scrolled away are checked too', (
+    WidgetTester tester,
+  ) async {
+    final FakeAuthRepository auth = FakeAuthRepository(signedIn: kTestUser);
+    final FakeProfileRepository profiles = FakeProfileRepository()
+      ..currentUid = kTestUser.uid;
+    await pumpBilmarraApp(
+      tester,
+      auth: auth,
+      profiles: profiles,
+      size: const Size(1080, 1400),
+    );
+    await passSplash(tester);
+    expect(find.byType(CompleteProfileScreen), findsOneWidget);
+    await tapText(tester, 'I am 18 years old or older.');
+    await tapText(
+      tester,
+      'I accept the Terms of Service, Privacy Policy and Community Guidelines.',
+    );
+    await tapText(tester, 'Save and continue');
+    expect(tester.takeException(), isNull);
+    expect(profiles.calls, isNot(contains('createProfile')));
+    expect(find.text('Required'), findsNWidgets(2));
+  });
+
   testWidgets('guests browse freely; protected tabs ask to sign in', (
     WidgetTester tester,
   ) async {

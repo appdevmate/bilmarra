@@ -1010,6 +1010,8 @@ void main() {
         order: testOrder(status: OrderStatus.itemPurchased),
         location: '$page/problem',
       );
+      await tap(tester, find.byType(RadioListTile<DisputeReason>).first);
+      await tester.enterText(find.byType(TextField), 'The box is open');
       orders.put(
         testOrder(
           status: OrderStatus.disputed,
@@ -1018,6 +1020,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('The traveler reported a problem.'), findsOneWidget);
+      // My words and my reason are still there, now as my side (BLM-T-0081).
+      expect(find.text('The box is open'), findsOneWidget);
+      await tap(tester, find.widgetWithText(FilledButton, 'Send'));
+      expect(orders.calls.last, startsWith('addStatement:'));
+      expect(orders.calls.last, endsWith(':The box is open'));
     });
 
     testWidgets('the reporter is not told that they added a side', (
@@ -1271,6 +1278,32 @@ void main() {
         testOrder(status: OrderStatus.itemPurchased),
         '$page/problem',
       );
+    });
+
+    testWidgets('question: take the problem back', (tester) async {
+      await check(
+        tester,
+        testOrder(
+          status: OrderStatus.disputed,
+          dispute: const OrderDispute(
+            id: 'd',
+            openedBy: RequestRole.customer,
+            fromStatus: OrderStatus.itemPurchased,
+          ),
+        ),
+        '$page/problem',
+      );
+      await tap(tester, find.byType(FilledButton));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('question: report a problem from the order page', (
+      tester,
+    ) async {
+      await check(tester, testOrder(status: OrderStatus.delivered), page);
+      await tap(tester, find.byTooltip('خيارات أكثر'));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('open problem', (tester) async {

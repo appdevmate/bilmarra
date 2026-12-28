@@ -289,6 +289,7 @@ Order copyOrder(
   version: version ?? o.version,
   tripDepartureAt: o.tripDepartureAt,
   deadlineAt: o.deadlineAt,
+  closedAt: o.closedAt,
   meetingPoint: meetingPoint ?? o.meetingPoint,
   dispute: clearDispute ? null : dispute ?? o.dispute,
   customerDisputes: o.customerDisputes,
@@ -303,6 +304,7 @@ Order testOrder({
   DeliveryMethod delivery = DeliveryMethod.meetPublic,
   DateTime? deadline,
   DateTime? departure,
+  DateTime? closedAt,
   MeetingPoint? meetingPoint,
   OrderDispute? dispute,
   int customerDisputes = 0,
@@ -317,6 +319,7 @@ Order testOrder({
   status: status,
   version: 1,
   tripDepartureAt: departure,
+  closedAt: closedAt ?? (status.isFinal ? FakeOrders.now : null),
   deadlineAt:
       deadline ??
       (status.isFinal || status == OrderStatus.disputed

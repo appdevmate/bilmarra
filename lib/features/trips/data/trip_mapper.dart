@@ -100,6 +100,7 @@ Trip? tripFromFirestore(
       ratingCount: _int(summary['ratingCount']),
       verificationLevel: _int(summary['verificationLevel']),
       photoPath: summary['photoPath'] as String?,
+      isTrusted: summary['isTrustedTraveler'] == true,
       isCurrentUser: currentUid != null && currentUid == travelerId,
     ),
     destination: Place(

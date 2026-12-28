@@ -265,6 +265,9 @@ class FakeProfileRepository implements ProfileRepository {
   /// uid used by [createProfile] (the fake has no auth token).
   String? currentUid;
 
+  /// The only invite code this fake backend knows.
+  String inviteCode = 'ABCD2345';
+
   /// Level returned by createProfile / refreshVerification.
   int level = 0;
 
@@ -287,6 +290,9 @@ class FakeProfileRepository implements ProfileRepository {
     int ratingCount = 0,
     int level = 0,
     int completedOrders = 0,
+    double customerRatingAvg = 0,
+    int customerRatingCount = 0,
+    bool trusted = false,
   }) {
     _public[uid] = PublicProfile(
       uid: uid,
@@ -296,6 +302,9 @@ class FakeProfileRepository implements ProfileRepository {
       ratingAvg: ratingAvg,
       ratingCount: ratingCount,
       completedOrders: completedOrders,
+      customerRatingAvg: customerRatingAvg,
+      customerRatingCount: customerRatingCount,
+      isTrustedTraveler: trusted,
     );
     _notify();
   }
@@ -323,7 +332,7 @@ class FakeProfileRepository implements ProfileRepository {
       PolicyVersions.fallback;
 
   @override
-  Future<int> createProfile(NewProfile profile) async {
+  Future<bool> createProfile(NewProfile profile) async {
     calls.add('createProfile');
     _maybeFail();
     final String uid = currentUid!;
@@ -349,7 +358,7 @@ class FakeProfileRepository implements ProfileRepository {
       ageConfirmed18: true,
     );
     _notify();
-    return level;
+    return profile.inviteCode == null || profile.inviteCode == inviteCode;
   }
 
   @override
@@ -536,4 +545,11 @@ class FakeReportRepository implements ReportRepository {
     }
     reports.add('$tripId:${reason.id}:${note ?? ''}');
   }
+
+  @override
+  Future<void> reportReview(
+    String reviewId,
+    ReportReason reason,
+    String? note,
+  ) => reportTrip(reviewId, reason, note);
 }

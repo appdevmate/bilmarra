@@ -11,6 +11,10 @@ import '../../favorites/presentation/favorite_button.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/domain/user_profile.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
+import '../../requests/domain/item_request.dart' show RequestRole;
+import '../../reviews/application/reviews_providers.dart';
+import '../../reviews/presentation/review_widgets.dart';
+import '../../reviews/presentation/reviews_section.dart';
 import '../../trips/application/trips_providers.dart';
 import '../../trips/domain/trip.dart';
 import '../../trips/presentation/widgets/trip_card.dart';
@@ -19,9 +23,16 @@ import '../../trips/presentation/widgets/trip_card.dart';
 /// firestore.rules). Shows name, photo, badge, rating, area and upcoming
 /// trips. Never phone, email or an exact location.
 class TravelerProfileScreen extends ConsumerWidget {
-  const TravelerProfileScreen({required this.uid, super.key});
+  const TravelerProfileScreen({
+    required this.uid,
+    this.asCustomer = false,
+    super.key,
+  });
 
   final String uid;
+
+  /// Shows the reviews as a customer first (opened from a request).
+  final bool asCustomer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,6 +45,7 @@ class TravelerProfileScreen extends ConsumerWidget {
       body: switch (profile) {
         AsyncData(value: final PublicProfile p) when !p.isSuspended => _Body(
           profile: p,
+          asCustomer: asCustomer,
         ),
         AsyncData() => EmptyView(
           icon: Icons.person_off_outlined,
@@ -49,9 +61,10 @@ class TravelerProfileScreen extends ConsumerWidget {
 }
 
 class _Body extends ConsumerWidget {
-  const _Body({required this.profile});
+  const _Body({required this.profile, required this.asCustomer});
 
   final PublicProfile profile;
+  final bool asCustomer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,7 +75,10 @@ class _Body extends ConsumerWidget {
       travelerTripsProvider(profile.uid),
     );
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(travelerTripsProvider(profile.uid).future),
+      onRefresh: () {
+        ref.invalidate(reviewListProvider);
+        return ref.refresh(travelerTripsProvider(profile.uid).future);
+      },
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
@@ -109,10 +125,27 @@ class _Body extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
+            l10n.customerRatingLine(
+              profile.customerRatingCount == 0
+                  ? l10n.reviewsEmpty
+                  : l10n.ratingWithCount(
+                      Formatters.decimal(context, profile.customerRatingAvg),
+                      profile.customerRatingCount,
+                    ),
+            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
             l10n.orderCompletedCount(profile.completedOrders),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium,
           ),
+          if (profile.isTrustedTraveler) ...<Widget>[
+            const SizedBox(height: 8),
+            const Center(child: TrustedBadge(withLabel: true)),
+          ],
           if (profile.bio != null &&
               profile.bio!.trim().isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),
@@ -169,6 +202,13 @@ class _Body extends ConsumerWidget {
             ],
             _ => <Widget>[const LoadingView()],
           },
+          const SizedBox(height: 24),
+          ReviewsSection(
+            uid: profile.uid,
+            initialRole: asCustomer
+                ? RequestRole.customer
+                : RequestRole.traveler,
+          ),
         ],
       ),
     );

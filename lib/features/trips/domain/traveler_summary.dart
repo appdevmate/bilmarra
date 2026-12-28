@@ -7,6 +7,7 @@ class TravelerSummary {
     required this.ratingCount,
     required this.verificationLevel,
     this.photoPath,
+    this.isTrusted = false,
     this.isCurrentUser = false,
   });
 
@@ -24,9 +25,12 @@ class TravelerSummary {
   final double rating;
   final int ratingCount;
 
-  /// 0 = not verified, 1 = email and phone, 2 = identity, 3 = trusted.
-  /// Set only by the backend (from Phase 2).
+  /// 0 = not verified, 1 = email and phone, 2 = identity. Set only by the
+  /// backend (from Phase 2).
   final int verificationLevel;
+
+  /// "Trusted traveler" badge (Phase 8). Worked out by the backend.
+  final bool isTrusted;
 
   /// One or two letters for the avatar. Works for Arabic and English names.
   String get initials {

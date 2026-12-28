@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/firebase/firebase_providers.dart';
 import '../../../core/firebase/local_cleanup.dart';
 import '../../../core/preferences/preferences_provider.dart';
+import '../../../core/push/push_service.dart';
 import '../data/auth_repository.dart';
 import '../data/firebase_auth_repository.dart';
 import '../domain/auth_user.dart';
@@ -46,11 +47,13 @@ class SignOutController {
     _ref.read(localDataCleanerProvider),
   );
 
-  /// Clears the saved data first, while the old listeners still belong to
+  /// Takes this phone off the account's push list and clears the saved data
+  /// first, while the old listeners still belong to
   /// the leaving user, then signs out. A cleaning problem never keeps
   /// someone signed in: it is tried again when the session has ended, and
   /// at the next start.
   Future<void> signOut() async {
+    await _ref.read(pushServiceProvider).beforeSignOut();
     _cleaned = await _clean();
     try {
       await _ref.read(authRepositoryProvider).signOut();
@@ -65,6 +68,7 @@ class SignOutController {
 
   /// Called whenever a session has ended, also when the server ended it.
   Future<void> onSessionEnded() async {
+    await _ref.read(pushServiceProvider).onSessionEnded();
     if (_cleaned) {
       _cleaned = false;
       return;

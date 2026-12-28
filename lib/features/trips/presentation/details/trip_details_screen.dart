@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../reviews/presentation/review_widgets.dart';
 import '../../../../core/config/clock_provider.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/routing/app_routes.dart';
@@ -215,6 +216,7 @@ class _Details extends ConsumerWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
+                      if (trip.traveler.isTrusted) const TrustedBadge(),
                       VerificationBadge(level: trip.traveler.verificationLevel),
                       if (!own) const Icon(Icons.chevron_right),
                     ],

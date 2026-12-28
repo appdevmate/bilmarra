@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../reviews/presentation/review_widgets.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/utils/formatters.dart';
@@ -163,6 +164,7 @@ class _TravelerRow extends StatelessWidget {
             ],
           ),
         ),
+        if (traveler.isTrusted) const TrustedBadge(),
         VerificationBadge(level: traveler.verificationLevel),
       ],
     );

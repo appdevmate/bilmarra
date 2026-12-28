@@ -87,6 +87,7 @@ Order? orderFromFirestore(String id, Map<String, dynamic> data) {
     tripDepartureAt: _time(data['tripDepartureAt']),
     deadlineAt: _time(data['deadlineAt']),
     closeReason: _str(data['closeReason']),
+    closedAt: _time(data['closedAt']),
     meetingPoint: _meeting(data['meetingPoint']),
     dispute: _dispute(data['dispute']),
     customerDisputes: counts is Map ? _int(counts['customer']) : 0,

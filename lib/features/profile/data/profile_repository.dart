@@ -19,8 +19,9 @@ abstract interface class ProfileRepository {
 
   Future<PolicyVersions> currentPolicyVersions();
 
-  /// Calls the createProfile function. Returns the verification level.
-  Future<int> createProfile(NewProfile profile);
+  /// Calls the createProfile function. Returns false when an invite code was
+  /// sent and the backend did not know it; the profile is made anyway.
+  Future<bool> createProfile(NewProfile profile);
 
   Future<void> updatePublicProfile({
     required String uid,
@@ -121,11 +122,12 @@ class FirebaseProfileRepository implements ProfileRepository {
   });
 
   @override
-  Future<int> createProfile(NewProfile profile) => _guard(() async {
+  Future<bool> createProfile(NewProfile profile) => _guard(() async {
     final HttpsCallableResult<Object?> result = await _fn
         .httpsCallable('createProfile')
         .call<Object?>(profile.toCallableData());
-    return verificationLevelFrom(result.data);
+    final Object? data = result.data;
+    return !(data is Map && data['inviteAccepted'] == false);
   });
 
   @override

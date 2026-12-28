@@ -7,6 +7,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../requests/domain/item_request.dart' show RequestRole;
+import '../../reviews/presentation/review_widgets.dart';
 import '../application/orders_providers.dart';
 import '../domain/order.dart';
 import 'order_labels.dart';
@@ -100,6 +101,11 @@ class _Panel extends ConsumerWidget {
               label: Text(l10n.orderReceiptAction),
               onPressed: () => context.push(AppRoutes.requestChat(o.id)),
             ),
+          ),
+        if (o.status == OrderStatus.completed)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(top: 12),
+            child: OrderReviewCard(order: o, role: role),
           ),
         if (options.canSetMeeting)
           Padding(

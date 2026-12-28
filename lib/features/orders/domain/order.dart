@@ -147,6 +147,7 @@ class Order {
     this.tripDepartureAt,
     this.deadlineAt,
     this.closeReason,
+    this.closedAt,
     this.meetingPoint,
     this.dispute,
     this.customerDisputes = 0,
@@ -171,6 +172,9 @@ class Order {
   /// When the backend moves the order by itself (up to 15 minutes later).
   final DateTime? deadlineAt;
   final String? closeReason;
+
+  /// When the order ended. Reviews are open for 7 days after it (Phase 8).
+  final DateTime? closedAt;
   final MeetingPoint? meetingPoint;
   final OrderDispute? dispute;
   final int customerDisputes;

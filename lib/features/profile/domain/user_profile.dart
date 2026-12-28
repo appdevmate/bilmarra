@@ -13,6 +13,9 @@ class PublicProfile {
     this.verificationLevel = 0,
     this.ratingAvg = 0,
     this.ratingCount = 0,
+    this.customerRatingAvg = 0,
+    this.customerRatingCount = 0,
+    this.isTrustedTraveler = false,
     this.completedOrders = 0,
     this.isSuspended = false,
     this.isSample = false,
@@ -24,8 +27,17 @@ class PublicProfile {
   final String? photoPath;
   final String? bio;
   final int verificationLevel;
+
+  /// As a traveler.
   final double ratingAvg;
   final int ratingCount;
+
+  /// As a customer (Phase 8).
+  final double customerRatingAvg;
+  final int customerRatingCount;
+
+  /// "Trusted traveler" badge (SPEC 6, Level 3). Worked out by the backend.
+  final bool isTrustedTraveler;
   final int completedOrders;
   final bool isSuspended;
 
@@ -42,6 +54,10 @@ class PublicProfile {
         verificationLevel: (json['verificationLevel'] as num?)?.toInt() ?? 0,
         ratingAvg: (json['ratingAvg'] as num?)?.toDouble() ?? 0,
         ratingCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
+        customerRatingAvg: (json['customerRatingAvg'] as num?)?.toDouble() ?? 0,
+        customerRatingCount:
+            (json['customerRatingCount'] as num?)?.toInt() ?? 0,
+        isTrustedTraveler: json['isTrustedTraveler'] == true,
         completedOrders: (json['completedOrders'] as num?)?.toInt() ?? 0,
         isSuspended: json['isSuspended'] == true,
         isSample: json['isSample'] == true,
@@ -79,6 +95,7 @@ class NewProfile {
     required this.ageConfirmed18,
     required this.acceptedPolicies,
     this.bio,
+    this.inviteCode,
   });
 
   final String displayName;
@@ -88,6 +105,10 @@ class NewProfile {
   final bool ageConfirmed18;
   final Map<String, String> acceptedPolicies;
 
+  /// Optional code of a friend (Phase 8). A wrong one never stops the
+  /// profile.
+  final String? inviteCode;
+
   Map<String, Object?> toCallableData() => <String, Object?>{
     'displayName': displayName.trim(),
     'city': city.id,
@@ -95,5 +116,6 @@ class NewProfile {
     'bio': bio?.trim(),
     'ageConfirmed18': ageConfirmed18,
     'acceptedPolicyVersions': acceptedPolicies,
+    'inviteCode': ?inviteCode,
   };
 }

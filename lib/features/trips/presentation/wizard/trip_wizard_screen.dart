@@ -8,6 +8,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../../authentication/application/auth_providers.dart';
 import '../../../authentication/domain/auth_user.dart';
+import '../../../notifications/presentation/app_notifications.dart';
 import '../../application/trip_wizard_controller.dart';
 import '../../application/trips_providers.dart';
 import '../../domain/place.dart';
@@ -244,6 +245,7 @@ class _Wizard extends ConsumerWidget {
           ),
         );
         context.go(AppRoutes.tripDetails(id));
+        if (!editing) ref.read(pushAskProvider.notifier).ask();
       } on TripActionFailure catch (f) {
         messenger.showSnackBar(SnackBar(content: Text(f.message(l10n))));
       } on Object {

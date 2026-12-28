@@ -1,6 +1,11 @@
 import 'package:bilmarra/app.dart';
 import 'package:bilmarra/core/config/clock_provider.dart';
 import 'package:bilmarra/core/preferences/preferences_provider.dart';
+import 'package:bilmarra/core/push/push_client.dart';
+import 'package:bilmarra/core/push/push_service.dart';
+import 'package:bilmarra/features/invites/application/invites_providers.dart';
+import 'package:bilmarra/features/notifications/application/notifications_providers.dart';
+import 'package:bilmarra/features/reviews/application/reviews_providers.dart';
 import 'package:bilmarra/features/authentication/application/auth_providers.dart';
 import 'package:bilmarra/features/authentication/domain/auth_user.dart';
 import 'package:bilmarra/features/profile/domain/qatar_area.dart';
@@ -27,6 +32,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_chat.dart';
 import 'fake_orders.dart';
+import 'fake_phase8.dart';
 import 'fake_requests.dart';
 import 'fakes.dart';
 
@@ -107,6 +113,10 @@ Future<void> pumpBilmarraApp(
   RequestsRepository? requests,
   FakeChat? chat,
   FakeOrders? orders,
+  FakeReviews? reviews,
+  FakeNotifications? notifications,
+  FakeInvites? invites,
+  FakePush? push,
   Future<void> Function()? clearLocalData,
   Map<String, Object> prefs = const <String, Object>{},
   Size size = const Size(1170, 2532),
@@ -159,6 +169,14 @@ Future<void> pumpBilmarraApp(
           requests ?? FakeRequestsRepository(),
         ),
         ordersRepositoryProvider.overrideWithValue(orders ?? FakeOrders()),
+        reviewsRepositoryProvider.overrideWithValue(reviews ?? FakeReviews()),
+        notificationsRepositoryProvider.overrideWithValue(
+          notifications ?? FakeNotifications(),
+        ),
+        invitesRepositoryProvider.overrideWithValue(invites ?? FakeInvites()),
+        // No push, as in the emulator build, unless a test brings a phone.
+        pushClientProvider.overrideWithValue(push ?? const NoPushClient()),
+        if (push != null) pushDeviceRepositoryProvider.overrideWithValue(push),
         localDataCleanerProvider.overrideWithValue(
           clearLocalData ?? () async {},
         ),

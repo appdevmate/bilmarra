@@ -15,6 +15,8 @@ DateTime? _time(Object? v) => v is Timestamp
 
 int _int(Object? v, [int fallback = 0]) => v is num ? v.toInt() : fallback;
 
+double _double(Object? v) => v is num ? v.toDouble() : 0;
+
 String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;
 
 LocalizedText? _text(Object? v) {
@@ -36,6 +38,11 @@ PersonSummary personFromMap(Object? v) {
     displayName: _str(v['displayName']),
     photoPath: _str(v['photoPath']),
     verificationLevel: _int(v['verificationLevel']),
+    isTrusted: v['isTrustedTraveler'] == true,
+    ratingAvg: _double(v['ratingAvg']),
+    ratingCount: _int(v['ratingCount']),
+    customerRatingAvg: _double(v['customerRatingAvg']),
+    customerRatingCount: _int(v['customerRatingCount']),
     deleted: v['deleted'] == true,
   );
 }

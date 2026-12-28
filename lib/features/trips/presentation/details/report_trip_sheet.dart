@@ -116,7 +116,8 @@ class _ReportTripSheetState extends ConsumerState<ReportTripSheet> {
           ReportFailure.alreadyReported => l10n.reportAlready,
           ReportFailure.tooManyRequests => l10n.authErrorTooManyRequests,
           ReportFailure.network => l10n.authErrorNetwork,
-          ReportFailure.notFound => l10n.tripNotFound,
+          ReportFailure.notFound =>
+            widget.send == null ? l10n.tripNotFound : l10n.reportGone,
           ReportFailure.unknown => l10n.errorGeneric,
         };
       });

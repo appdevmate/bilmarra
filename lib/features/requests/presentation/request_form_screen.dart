@@ -11,6 +11,7 @@ import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../authentication/application/auth_providers.dart';
 import '../../authentication/domain/auth_user.dart';
+import '../../notifications/presentation/app_notifications.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/data/photo_processor.dart';
 import '../../profile/domain/policy.dart';
@@ -289,6 +290,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(l10n.requestSentMessage)));
       context.go(AppRoutes.requestDetails(id));
+      ref.read(pushAskProvider.notifier).ask();
     } on RequestFailure catch (e) {
       if (mounted) setState(() => _error = e.message(l10n));
     } on Object {

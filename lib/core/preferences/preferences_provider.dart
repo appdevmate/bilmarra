@@ -19,4 +19,10 @@ abstract final class PrefKeys {
 
   /// Saved Firestore data must still be deleted (see clearLocalData).
   static const String cleanupPending = 'cleanup_pending';
+
+  /// Push must still be turned off on this phone (see PushService).
+  static const String pushOffPending = 'push_off_pending';
+
+  /// The app already asked about phone notifications once.
+  static const String pushAsked = 'push_asked';
 }

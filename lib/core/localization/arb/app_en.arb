@@ -634,7 +634,7 @@
   "sortTitle": "Sort",
   "travelerNoTrips": "No upcoming trips.",
   "travelerNotFound": "This profile is not available.",
-  "travelerProfileTitle": "Traveler",
+  "travelerProfileTitle": "Profile",
   "travelerUpcomingTrips": "Upcoming trips",
   "tripDetailsTitle": "Trip details",
   "tripNotFound": "This trip is not available.",
@@ -1570,6 +1570,190 @@
   "@orderFailure": {
     "placeholders": {
       "code": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewTitle": "Review",
+  "reviewsTitle": "Reviews",
+  "reviewsMine": "My reviews",
+  "reviewAskTitle": "How did it go?",
+  "reviewAskPerson": "How was it with {name}?",
+  "@reviewAskPerson": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewUntil": "You can review until {date}.",
+  "@reviewUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewLeave": "Leave a review",
+  "reviewSee": "See reviews",
+  "reviewSaved": "Your review is saved. It appears when both of you have written, or on {date}.",
+  "@reviewSaved": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSavedShort": "Your review is saved.",
+  "reviewPublished": "Both reviews are published.",
+  "reviewHiddenHint": "Nobody sees your review before then. You can't change it after you send it.",
+  "reviewScoreName": "{score, select, communication{Communication} reliability{Reliability} timeliness{On time} overall{Overall} other{Score}}",
+  "@reviewScoreName": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewStars": "{count} of 5",
+  "@reviewStars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewStarsFor": "{name}: {count} of 5",
+  "@reviewStarsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewStarsNeeded": "Choose stars for all four lines.",
+  "reviewText": "A few words (optional)",
+  "reviewTextHint": "Everyone with an account can read this. No phone numbers or links.",
+  "reviewSend": "Send review",
+  "reviewYours": "Your review",
+  "reviewTheirs": "Their review of you",
+  "reviewTheirsNone": "The other person did not write a review.",
+  "reviewTimeOver": "The time to review is over.",
+  "reviewNotYet": "You can review after the order is completed.",
+  "reviewHiddenByTeam": "Our team hid this review.",
+  "reviewFailure": "{code, select, notCompleted{You can review after the order is completed.} closed{The time to review is over.} alreadyReviewed{You already reviewed this order.} otherUnavailable{This person no longer has an account.} contactInfo{No phone numbers, emails, links or social media names.} suspended{Your account cannot do this now.} rateLimited{Too many tries. Wait a little and try again.} network{No connection. Check the internet and try again.} other{Something went wrong. Please try again.}}",
+  "@reviewFailure": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewsAsTraveler": "As a traveler",
+  "reviewsAsCustomer": "As a customer",
+  "reviewsEmpty": "No reviews yet.",
+  "reviewsMoreFailed": "Could not load more reviews.",
+  "reviewReport": "Report this review",
+  "reviewReportBody": "Tell us what is wrong with it. The writer does not see who reported it.",
+  "reportGone": "This is not available any more.",
+  "customerRatingLine": "As a customer: {rating}",
+  "@customerRatingLine": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "customerRatingNone": "New customer",
+  "trustedTraveler": "Trusted traveler",
+  "trustedTravelerBody": "This traveler delivered to at least 5 different customers, has good ratings, and has a verified email and phone. It is not an identity check.",
+  "viewProfileOf": "See the profile of {name}",
+  "@viewProfileOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsEmpty": "No notifications yet",
+  "notificationsEmptyBody": "News about your trips, requests and reviews shows here.",
+  "notificationsKept": "Notifications stay here for 30 days.",
+  "notificationsMarkAll": "Mark all as read",
+  "notificationsUnread": "{count, plural, =0{Notifications} =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
+  "@notificationsUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationUnread": "Unread",
+  "notificationOpen": "Open",
+  "notificationBefore": "Before {time}",
+  "@notificationBefore": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSettingsTitle": "Notification settings",
+  "notificationSettingsBody": "Choose what we may send to your phone. The list in the app always shows everything.",
+  "notificationGroup": "{group, select, orders{Requests and orders} messages{Messages} reviews{Reviews and invites} tripAlerts{New trips to saved places} other{Other}}",
+  "@notificationGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationGroupHint": "{group, select, orders{Offers, steps, meeting points and time limits} messages{New chat messages} reviews{New reviews and friends who joined} tripAlerts{At most 1 a day for each place} other{}}",
+  "@notificationGroupHint": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsNotConnected": "Phone notifications are not connected yet (test version). You see new notifications inside the app.",
+  "notificationsPhoneOff": "Phone notifications are off. You can turn them on in the settings of your phone.",
+  "notificationsAskTitle": "Get news on your phone?",
+  "notificationsAskBody": "We tell you about answers, new messages and time limits. We never show names or items on the locked screen. The app works without it too.",
+  "notificationsTurnOn": "Turn on",
+  "inviteTitle": "Invite a friend",
+  "inviteBody": "Give this code to a friend. They type it when they make their profile.",
+  "inviteNoReward": "There is no reward. You help more people find trips.",
+  "inviteCodeLabel": "Your code",
+  "inviteCopy": "Copy code",
+  "inviteCopied": "Code copied.",
+  "inviteJoined": "{count, plural, =0{No friends joined yet.} =1{1 friend joined.} other{{count} friends joined.}}",
+  "@inviteJoined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteOff": "Invites are off now.",
+  "inviteCodeField": "Invite code (optional)",
+  "inviteCodeHelper": "8 letters and numbers from a friend",
+  "inviteCodeInvalid": "This does not look like a code. Check it or leave it empty.",
+  "inviteCodeUnknown": "Your profile is ready. We did not find the invite code.",
+  "notificationTitle": "{type, select, newRequest{New request} newOffer{New fee offer} offerAccepted{Request accepted} confirmOrder{Please confirm} requestRejected{Request not accepted} requestClosed{Request closed} requestExpired{Request ended} orderConfirmed{Order confirmed} itemPurchased{Item bought} travelerArriving{The traveler is here} delivered{Delivered} customerConfirmed{The customer got the item} orderExpired{Order ended} orderOnHold{Order on hold} problemOpened{A problem was reported} problemUpdate{Problem update} meetingSuggested{Meeting point} meetingAgreed{Meeting point agreed} tripStarting{Trip starting soon} offerReminder{Offer ends soon} orderReminder{Time is running out} leaveReview{How did it go?} newReview{New review} friendJoined{A friend joined} tripAlert{New trip} other{Notification}}",
+  "@notificationTitle": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationBody": "{type, select, newRequest{Someone wants you to bring an item.} newOffer{You have a new offer to answer.} offerAccepted{The traveler will bring your item.} confirmOrder{Your offer was accepted. Confirm that you will bring the item.} requestRejected{You can ask another traveler.} requestClosed{This request was closed.} requestExpired{The time to answer is over.} orderConfirmed{The traveler will bring your item.} itemPurchased{The traveler bought your item.} travelerArriving{Check your item, then show your code.} delivered{Is everything fine? Confirm or report a problem.} customerConfirmed{The customer confirmed the delivery.} orderExpired{The time limit passed.} orderOnHold{Open the order to see what you can do.} problemOpened{Open the order to add your side.} problemUpdate{There is news about a problem on this order.} meetingSuggested{A meeting point was suggested. Do you agree?} meetingAgreed{You both agreed on the meeting point.} tripStarting{The trip starts in less than 1 hour.} offerReminder{You have less than 2 hours to answer.} orderReminder{This order needs a step from you.} leaveReview{Leave a review. You have 7 days.} newReview{You have a new review.} friendJoined{Someone joined with your invite code.} tripAlert{There is a new trip to a place you saved.} other{}}",
+  "@notificationBody": {
+    "placeholders": {
+      "type": {
         "type": "String"
       }
     }

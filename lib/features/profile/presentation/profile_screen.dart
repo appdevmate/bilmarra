@@ -6,7 +6,9 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/theme_mode_controller.dart';
+import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../reviews/presentation/review_widgets.dart';
 import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
 import '../application/profile_providers.dart';
 import '../application/view_mode_controller.dart';
@@ -57,6 +59,25 @@ class ProfileScreen extends ConsumerWidget {
                     title: Text(l10n.profileEdit),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(AppRoutes.profileEdit),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.star_outline_rounded),
+                    title: Text(l10n.reviewsMine),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () =>
+                        context.push(AppRoutes.traveler(profile.value!.uid)),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.notifications_none),
+                    title: Text(l10n.notificationSettingsTitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.notificationSettings),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.group_add_outlined),
+                    title: Text(l10n.inviteTitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.invite),
                   ),
                   ListTile(
                     leading: const Icon(Icons.favorite_border),
@@ -197,6 +218,7 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
+                      if (profile.isTrustedTraveler) const TrustedBadge(),
                       VerificationBadge(level: profile.verificationLevel),
                     ],
                   ),
@@ -208,6 +230,14 @@ class _ProfileHeader extends StatelessWidget {
                         : l10n.notVerified,
                     style: text.bodySmall,
                   ),
+                  if (profile.ratingCount > 0)
+                    Text(
+                      l10n.ratingWithCount(
+                        Formatters.decimal(context, profile.ratingAvg),
+                        profile.ratingCount,
+                      ),
+                      style: text.bodySmall,
+                    ),
                   if (profile.bio != null) ...<Widget>[
                     const SizedBox(height: 6),
                     Text(profile.bio!, style: text.bodySmall),

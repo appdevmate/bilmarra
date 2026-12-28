@@ -14,7 +14,10 @@ import '../../chat/presentation/chat_widgets.dart';
 import '../../orders/presentation/order_actions_bar.dart';
 import '../../orders/presentation/order_panel.dart';
 import '../../profile/application/profile_providers.dart';
+import '../../profile/presentation/widgets/profile_widgets.dart';
+import '../../reviews/presentation/review_widgets.dart';
 import '../../trips/presentation/trip_labels.dart';
+import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
 import '../application/requests_providers.dart';
 import '../domain/item_request.dart';
 import '../domain/request_failure.dart';
@@ -127,9 +130,6 @@ class _DetailsState extends ConsumerState<_Details> {
     final AsyncValue<List<RequestOffer>> offers = ref.watch(
       requestOffersProvider(r.id),
     );
-    String person(PersonSummary p) => p.deleted || p.displayName == null
-        ? l10n.requestDeletedUser
-        : p.displayName!;
     final String amountNow = Formatters.qar(context, r.currentFeeQar);
     final bool offerExpired =
         r.status.isOpen &&
@@ -277,22 +277,27 @@ class _DetailsState extends ConsumerState<_Details> {
                     Formatters.dayTime(context, r.trip.departureAt!),
                   ),
                 ),
-              _Line(
-                icon: Icons.person_outline,
-                text: l10n.requestCustomerLine(
-                  role == RequestRole.customer
-                      ? l10n.travelerYou
-                      : person(r.customer),
+              if (role == RequestRole.customer) ...<Widget>[
+                _Line(
+                  icon: Icons.person_outline,
+                  text: l10n.requestCustomerLine(l10n.travelerYou),
                 ),
-              ),
-              _Line(
-                icon: Icons.directions_car_outlined,
-                text: l10n.requestTravelerLine(
-                  role == RequestRole.traveler
-                      ? l10n.travelerYou
-                      : person(r.trip.traveler),
+                _OtherPerson(
+                  person: r.trip.traveler,
+                  uid: r.travelerId,
+                  role: RequestRole.traveler,
                 ),
-              ),
+              ] else ...<Widget>[
+                _OtherPerson(
+                  person: r.customer,
+                  uid: r.customerId,
+                  role: RequestRole.customer,
+                ),
+                _Line(
+                  icon: Icons.directions_car_outlined,
+                  text: l10n.requestTravelerLine(l10n.travelerYou),
+                ),
+              ],
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
@@ -609,6 +614,65 @@ class _Line extends StatelessWidget {
           Expanded(child: Text(text)),
         ],
       ),
+    );
+  }
+}
+
+/// The other person of the request: name, rating in their role and badges.
+/// A tap opens their profile with their reviews (Phase 8).
+class _OtherPerson extends StatelessWidget {
+  const _OtherPerson({
+    required this.person,
+    required this.uid,
+    required this.role,
+  });
+
+  final PersonSummary person;
+  final String uid;
+  final RequestRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final PersonSummary p = person;
+    final bool gone = p.deleted || p.displayName == null;
+    final bool traveler = role == RequestRole.traveler;
+    final String name = gone ? l10n.requestDeletedUser : p.displayName!;
+    final int count = traveler ? p.ratingCount : p.customerRatingCount;
+    final double average = traveler ? p.ratingAvg : p.customerRatingAvg;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: ProfileAvatar(name: name, photoPath: p.photoPath, radius: 20),
+      title: Text(
+        traveler
+            ? l10n.requestTravelerLine(name)
+            : l10n.requestCustomerLine(name),
+      ),
+      subtitle: gone
+          ? null
+          : Text(
+              count > 0
+                  ? l10n.ratingWithCount(
+                      Formatters.decimal(context, average),
+                      count,
+                    )
+                  : traveler
+                  ? l10n.newTraveler
+                  : l10n.customerRatingNone,
+            ),
+      trailing: gone
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (traveler && p.isTrusted) const TrustedBadge(),
+                VerificationBadge(level: p.verificationLevel),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+      onTap: gone
+          ? null
+          : () => context.push(AppRoutes.traveler(uid, asCustomer: !traveler)),
     );
   }
 }
