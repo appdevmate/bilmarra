@@ -28,6 +28,9 @@ never makes a second entry. `orderMoveNotifications` in
 | Problem opened or taken back by one person | the other person |
 | Put on hold by the system | both |
 
+The person who caused it hears nothing: the one who blocked, and the traveler
+who cancelled the trip.
+
 `functions/test/orders.test.ts` holds the exact list for every status.
 
 ### A trigger sends the push

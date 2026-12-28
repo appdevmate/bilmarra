@@ -152,7 +152,13 @@ class PushService {
     if (_uid != uid) return;
     await _prefs.setString(PrefKeys.pushFor, uid);
     await _client.register();
-    if (_uid != uid) await _turnOff();
+    if (_uid == uid) return;
+    // The session ended meanwhile. The next user looks after the phone
+    // themselves; with nobody signed in it must be off, also when the
+    // sign-out was faster than this registration.
+    if (_uid != null) return;
+    await _prefs.setString(PrefKeys.pushFor, uid);
+    await _turnOff();
   }
 
   Future<void> _onRegistered(String id) async {

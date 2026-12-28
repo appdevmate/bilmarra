@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:bilmarra/core/localization/generated/app_localizations.dart';
@@ -283,6 +284,66 @@ void main() {
       push.calls.clear();
       await s.onSessionEnded();
       expect(push.calls, <String>['phone off']);
+    });
+
+    test(
+      'the app was closed as the session ended: off at the next start',
+      () async {
+        final (PushService s, FakePush push, _, SharedPreferences prefs) =
+            await make(pushFor: 'sara');
+        await s.onSignedOut();
+        expect(push.calls, <String>['phone off']);
+        expect(prefs.getString(PrefKeys.pushFor), isNull);
+        await s.onSignedOut();
+        expect(push.calls, hasLength(1));
+      },
+    );
+
+    test('the same user again: push simply stays on', () async {
+      final (PushService s, FakePush push, _, _) = await make(pushFor: 'sara');
+      await s.onSessionReady('sara');
+      await pumpEventQueue();
+      expect(push.calls, <String>['phone on', 'account + phone-1']);
+    });
+
+    test('the session ends while the phone asks: push stays off', () async {
+      final (PushService s, FakePush push, _, SharedPreferences prefs) =
+          await make(state: PushPermission.notAsked);
+      await s.onSessionReady('sara');
+      push.askGate = Completer<void>();
+      final Future<void> answer = s.answer(yes: true);
+      await pumpEventQueue();
+      await s.onSessionEnded();
+      push.askGate!.complete();
+      await answer;
+      await pumpEventQueue();
+      expect(push.calls, <String>['ask']);
+      expect(prefs.getString(PrefKeys.pushFor), isNull);
+    });
+
+    test('a slow registration of the last user: off when nobody is in, '
+        'and never taken from the next user', () async {
+      for (final bool next in <bool>[false, true]) {
+        final (PushService s, FakePush push, _, SharedPreferences prefs) =
+            await make();
+        final Completer<void> gate = push.registerGate = Completer<void>();
+        final Future<void> first = s.onSessionReady('sara');
+        await pumpEventQueue();
+        await s.beforeSignOut();
+        push.registerGate = null;
+        if (next) await s.onSessionReady('omar');
+        await pumpEventQueue();
+        gate.complete();
+        await first;
+        await pumpEventQueue();
+        if (next) {
+          expect(push.calls.last, 'account + phone-1');
+          expect(prefs.getString(PrefKeys.pushFor), 'omar');
+        } else {
+          expect(push.calls.last, 'phone off');
+          expect(prefs.getString(PrefKeys.pushFor), isNull);
+        }
+      }
     });
 
     test(

@@ -665,7 +665,10 @@ class _OtherPerson extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                if (traveler && p.isTrusted) const TrustedBadge(),
+                if (traveler && p.isTrusted) ...const <Widget>[
+                  TrustedBadge(),
+                  SizedBox(width: 4),
+                ],
                 VerificationBadge(level: p.verificationLevel),
                 const Icon(Icons.chevron_right),
               ],

@@ -216,7 +216,10 @@ class _Details extends ConsumerWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      if (trip.traveler.isTrusted) const TrustedBadge(),
+                      if (trip.traveler.isTrusted) ...const <Widget>[
+                        TrustedBadge(),
+                        SizedBox(width: 4),
+                      ],
                       VerificationBadge(level: trip.traveler.verificationLevel),
                       if (!own) const Icon(Icons.chevron_right),
                     ],

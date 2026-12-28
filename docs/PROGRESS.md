@@ -92,18 +92,20 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 - NOT tested: real push, the phone's own permission question, a tap on a
   real push, `FcmPushSender`, `FirebasePushClient`, an Android or iOS build
   with the new push code, and the real scheduler.
-- Leftover (Low): the review page does not read the order again when the 7
-  days end while it is open; it closes by the phone's clock, and the server
-  refuses late reviews.
+- Leftover (Low): when the 7 days end while the review page is open, the
+  form closes, but the other person's review shows only after the page is
+  opened again.
 
 ## Company review, Phase 8
 Round 1: security APPROVE (5 low findings); code review, architect, designer
-and QA asked for changes. All fixed or listed. Round 2: in progress.
+and QA asked for changes. All fixed or listed. Round 2: all 5
+APPROVE (code review, architect, designer, security, QA). Small leftovers are
+BLM-T-0091 and BLM-T-0092. The designer could not judge colours and Arabic
+line breaks without pictures: they are part of the owner phone check.
 
 ## Last check run, Phase 8 (28 Dec 2026, cloud machine)
 - `dart format`: 213 files, 0 changed. `flutter analyze`: No issues found.
-- `flutter test`: 621 tests. The full run gave 620 passed and 1 failed (an old
-  expected text); that test file was fixed and then passed (39 of 39).
+- `flutter test`: 627 of 627 passed (one full run, after all fixes).
 - Backend: lint clean, 657 of 657 passed (12 files).
 - End to end with functions: 23 of 23 passed (6 files).
 

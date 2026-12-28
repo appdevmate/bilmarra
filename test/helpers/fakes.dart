@@ -274,6 +274,13 @@ class FakeProfileRepository implements ProfileRepository {
   AppFailure? failNext;
   NewProfile? lastCreated;
 
+  /// Live profile reads fail while true.
+  bool _offline = false;
+  set offline(bool value) {
+    _offline = value;
+    _changes.add(null);
+  }
+
   PublicProfile? profileOf(String uid) => _public[uid];
 
   /// Adds another user's public profile (for example a sample traveler).
@@ -320,8 +327,12 @@ class FakeProfileRepository implements ProfileRepository {
   void _notify() => _changes.add(null);
 
   @override
-  Stream<PublicProfile?> watchPublicProfile(String uid) =>
-      _replay(() => _public[uid], _changes.stream.map((_) => _public[uid]));
+  Stream<PublicProfile?> watchPublicProfile(String uid) => _replay(
+    () => _public[uid],
+    _changes.stream.map(
+      (_) => _offline ? throw StateError('offline') : _public[uid],
+    ),
+  );
 
   @override
   Stream<PrivateProfile?> watchPrivateProfile(String uid) =>

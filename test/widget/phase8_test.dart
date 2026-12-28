@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bilmarra/core/push/push_client.dart';
 import 'package:bilmarra/features/authentication/application/auth_providers.dart';
+import 'package:bilmarra/features/profile/application/session_status.dart';
 import 'package:bilmarra/features/chat/presentation/chat_screen.dart';
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
 import 'package:bilmarra/features/invites/data/invites_repository.dart';
@@ -624,6 +625,24 @@ void main() {
       expect(find.text('Continue with email'), findsOneWidget);
     });
 
+    testWidgets('an entry older than 1 hour gives no banner', (tester) async {
+      final FakeNotifications list = FakeNotifications(<AppNotification>[
+        testNotification(
+          NotificationType.newOffer,
+          at: DateTime(2026, 12, 14, 5),
+        ),
+      ]);
+      await open(tester, '/home', notifications: list);
+      list.arrive(
+        testNotification(
+          NotificationType.travelerArriving,
+          at: kTestNow.subtract(const Duration(minutes: 61)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('new while the app is open: a banner, and "Open"', (
       tester,
     ) async {
@@ -842,6 +861,27 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(push.calls, isEmpty);
+    });
+
+    testWidgets('no connection to the profile: the tapped page waits', (
+      tester,
+    ) async {
+      final FakePush push = FakePush(state: PushPermission.granted);
+      final fakes = await open(tester, '/home', push: push);
+      final ProviderContainer c = ProviderScope.containerOf(
+        tester.element(find.byType(HomeScreen)),
+      );
+      fakes.profiles.offline = true;
+      await tester.pump();
+      await tester.pump();
+      expect(c.read(sessionStatusProvider), SessionStatus.unavailable);
+      push.taps.add(page);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(RequestDetailsScreen), findsNothing);
+      expect(c.read(pushTargetProvider), isNotNull);
+      fakes.profiles.offline = false;
+      await tester.pumpAndSettle();
+      expect(find.byType(RequestDetailsScreen), findsOneWidget);
     });
 
     testWidgets('a push cannot open a page outside the app', (tester) async {
