@@ -5,7 +5,8 @@ Phase 2; trips (read side), places, favorites, favorite_counts and reports
 are final for Phase 3; trips (write side), trips_public and audit_log are
 final for Phase 4; trip_requests and offers are final for Phase 5;
 conversations, messages, shared_phones, chat_state and blocks are final for
-Phase 6; orders, events, order_secrets and disputes are final for Phase 7
+Phase 6; orders, events, order_secrets and disputes are final for Phase 7;
+reviews, notifications and the server-only collections of Phase 8 are final
 (rules + rules tests in functions/test). Other rows are drafts,
 finalised in the phase that adds them. Nothing is deployed.
 
@@ -23,8 +24,8 @@ Conventions:
 
 | Collection | Purpose | Key fields | Client can write | Read access | Phase |
 |---|---|---|---|---|---|
-| users | Public profile | displayName, photoPath (= users/{uid}/avatar.jpg), city, bio, ratingAvg (server only), ratingCount (server only), verificationLevel (server only), completedOrders (server only), isSuspended (server only) | own doc (displayName, photoPath, city, bio only) | signed-in users | 2 |
-| user_private | Private profile (doc id = uid) | email, phone, country (server only, from Auth / createProfile), preferredLanguage, acceptedPolicies[{type, version, acceptedAt}] (server only, append-only), ageConfirmed18 (server only), fcmTokens[] (Phase 8) | own doc: preferredLanguage only | owner only (admins via functions) | 2 |
+| users | Public profile | displayName, photoPath (= users/{uid}/avatar.jpg), city, bio, ratingAvg (server only), ratingCount (server only), verificationLevel (server only), completedOrders (server only), isSuspended (server only); Phase 8, server only: customerRatingAvg, customerRatingCount, isTrustedTraveler | own doc (displayName, photoPath, city, bio only) | signed-in users | 2 |
+| user_private | Private profile (doc id = uid) | email, phone, country (server only, from Auth / createProfile), preferredLanguage, acceptedPolicies[{type, version, acceptedAt}] (server only, append-only), ageConfirmed18 (server only), notificationPrefs{orders, messages, reviews, tripAlerts} (4 booleans, Phase 8) | own doc: preferredLanguage and notificationPrefs only | owner only (admins via functions) | 2 |
 | traveler_verifications | Level 2 identity checks | uid, provider, providerRef, status (server only), reviewedBy, reviewedAt. No document images. | create request only | owner + admin | 9 |
 | trips | Published trips | travelerId, travelerSummary{displayName, photoPath, ratingAvg, ratingCount, verificationLevel} (denormalised, server only), destination{placeId, name{ar,en}, category, areaId, areaName{ar,en}, point (the public place, GeoPoint)}, category (top level, copy of destination.category; Phase 4 publish must write both the same), startArea{id, name{ar,en}}, departureAt, expectedReturnAt, deliveryMethods[], capacity{maxRequests, smallItemsOnly, noFragile, maxWeightKg}, minServiceFeeQar, acceptedRequests (server only), status (server only), isInternational=false, isSample, notes, createdAt, updatedAt | none (callables publishTrip, updateTrip, cancelTrip, completeTrip; status moves also by the tripLifecycle job) | signed-in users: get and list for status published/active (lists filter on those statuses, at most 20); the owner can read all own trips in any status. Guests: no access (they read trips_public) | 3 read / 4 write |
 | trips_public | Guest copy of a visible trip (doc id = trip id). Written only by the onTripWritten trigger, removed when the trip leaves published/active | travelerId, travelerSummary, destination, category, startArea, deliveryMethods, capacity, minServiceFeeQar, acceptedRequests, status, isInternational, isSample; departureAt rounded down and expectedReturnAt rounded up to the hour; createdAt rounded down; timesRounded=true. No notes, no updatedAt. The tripLifecycle job also removes stale copies | none | everyone incl. guests: get and list for status published/active, at most 20 | 4 |
@@ -39,8 +40,17 @@ Conventions:
 | conversations/{id}/shared_phones | A number its owner shared (doc id = owner uid). Deleted on Stop sharing and when the chat closes | uid, phone (from Firebase Auth, never typed), sharedAt | none (sharePhone, stopSharingPhone) | the two participants; lists at most 2 | 6 |
 | chat_state | Unread totals for one person (doc id = uid). One listener feeds the tab badge and the rows | unreadTotal, unreadBy{requestId: n} | none | owner get only | 6 |
 | blocks | Who a person blocked. Doc id `{uid}_{blockedUid}` | uid, blockedUid, blockedSummary{displayName}, createdAt | none (blockUser, unblockUser) | the blocker only (get, list at most 200); the blocked person never sees it | 6 |
-| reviews | Two-way ratings | orderId, fromUid, toUid, role, scores{communication, reliability, timeliness, overall}, text | create once per order via function | signed-in users | 8 |
-| notifications | In-app inbox | uid, type, params, read | mark read only | owner only | 8 |
+| reviews | Two-way ratings (Phase 8, ADR 0011). Doc id `{orderId}_{role of the writer}` | orderId, fromUid, toUid, byRole, toRole, fromSummary{displayName, photoPath}, scores{communication, reliability, timeliness, overall} (1-5), text (0-500), state (waiting/published/hidden), revealAt, createdAt, publishedAt (all server only) | none (submitReview, moderateReview (admin); job) | signed-in users when published; the writer always; lists at most 20 | 8 |
+| rating_votes | One score per pair and role. Doc id `{toUid}_{toRole}_{fromUid}` | toUid, toRole, fromUid, score | none | nobody | 8 |
+| traveler_stats | Whole-number sums behind the averages (doc id = uid) | sums and counts as traveler and customer | none | nobody | 8 |
+| trust_pairs | One per traveler and customer with a completed order | travelerId, customerId, lastAt | none | nobody | 8 |
+| notifications | In-app list, kept 30 days (ADR 0012). Doc id = id of the event | uid, type, group, params{requestId, tripId, deadlineAt} (ids and times only), readAt, createdAt | `readAt` only, once, server time | owner only; lists at most 30 | 8 |
+| push_devices | Phones. Doc id = sha256 of the installation id | uid, installationId, platform, seenAt | none (registerDevice, unregisterDevice) | nobody | 8 |
+| push_claims | "This push was sent" marks, kept 2 days | at | none | nobody | 8 |
+| push_log | EMULATOR ONLY: the exact test messages | the message | none | nobody | 8 |
+| alert_counts | Trip alerts per person per day (doc id = uid) | counters | none | nobody | 8 |
+| invite_codes | Doc id = the code | uid, createdAt | none (getInviteCode) | nobody | 8 |
+| referrals | Who invited whom (doc id = new uid) | inviterUid, createdAt | none (createProfile) | nobody | 8 |
 | disputes | One problem of an order. Doc id `{orderId}_{order version}` | orderId, customerId, travelerId, openedBy, byRole, reason, note (0-500), status, resolution, times (all server only) | none (openDispute, withdrawDispute, resolveDispute; job) | the opener only, get only (admin in Phase 9) | 7/9 |
 | disputes/{id}/private | `evidence` and `evidence_at_deletion` (last 30 chat messages, never a phone number) and `statement_customer` / `statement_traveler` (the other side) | uid, reason, note; messages[] | none (addDisputeStatement) | nobody (admin in Phase 9) | 7/9 |
 | reports | Abuse reports (Phase 3: trips; Phase 6: conversations). Doc id `{uid}_{targetType}_{targetId}` (one per user per target) | reporterId, targetType (trip/conversation), targetId, reportedUid (conversation), evidence[] (conversation: last 30 messages: id, senderId, kind, text, photoPath, createdAt; never a phone number), reason (prohibited_item/scam/contact_info/offensive/other), note (0-300), status (server only), createdAt | none (only the `reportContent` callable) | none from the app (admin via functions, Phase 9) | 3/9 |
@@ -68,6 +78,10 @@ Conventions:
 - trip_requests: travelerId ASC, updatedAt DESC (Phase 5, Received)
 - trip_requests: travelerId ASC, tripId ASC, updatedAt DESC (Phase 5, one trip's requests)
 - trip_requests: status ASC, openOfferExpiresAt ASC (Phase 5, offer expiry job)
+- reviews: toUid, toRole, state ASC, publishedAt DESC (Phase 8, profile)
+- reviews: toUid, toRole, fromUid, state ASC, publishedAt DESC (Phase 8, one pair)
+- reviews: state ASC, revealAt ASC (Phase 8, publishing job)
+- notifications: uid ASC, createdAt DESC (Phase 8)
 Planned:
 - orders: none. The job uses the single field deadlineAt (automatic); the
   Orders tab lists trip_requests (Phase 7)
@@ -170,3 +184,14 @@ Model: lib/features/trips/domain/trip.dart.
   real cause and actorUid.
 - Problem records are kept after account deletion for the admin; how long
   is decided with report retention in Phase 10.
+
+## Phase 8 notes
+- Built 28 Dec 2026 from docs/plans/phase-8-plan.md. Design: ADR 0011 and
+  0012. Decisions BLM-D-0018.
+- `travelerSummary` on trips also holds `isTrusted`; the summaries on
+  requests also hold the ratings.
+- `favorites` of type destination hold an `alerts` flag, a copy of
+  `notificationPrefs.tripAlerts`.
+- Account deletion: the table in section 8 of the plan.
+- `reports` accepts targetType `review` and keeps a copy of the text, the
+  scores and the writer's id.

@@ -2,7 +2,7 @@
 
 - Status: v2, after the company plan review (section 14). Approved by the
   owner on 28 Dec 2026 (BLM-D-0018).
-  Nothing is built yet.
+  Built 28 Dec 2026; see docs/PROGRESS.md.
 - Date: 28 Dec 2026
 - Board: BLM-T-0084 (plan). Carry-over: BLM-T-0081 (Phase 7 leftovers),
   BLM-R-0025 (no push), BLM-R-0026 (fake orders between friends).

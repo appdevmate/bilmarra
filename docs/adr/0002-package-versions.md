@@ -16,6 +16,7 @@
 | shared_preferences | ^2.5.6 | Device-only settings: language, theme, onboarding seen. No personal data. |
 | flutter_lints | ^6.0.0 | plus strict-casts and strict-raw-types |
 | firebase-tools (CLI) | 15.39.0 | Not used by the app yet (Phase 2) |
+| firebase_messaging | ^17.2.0 (added 28 Dec 2026, Phase 8) | Push. Off on the emulators; not tested against Firebase yet (ADR 0012). |
 
 Font: IBM Plex Sans Arabic (SIL Open Font License, bundled in assets/fonts with
 OFL.txt). Covers Arabic and Latin. Bundled so the app works offline and does not

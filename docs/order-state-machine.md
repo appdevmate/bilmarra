@@ -18,7 +18,7 @@
 | delivered | The delivery code was correct | customer | open |
 | customer_confirmed | The customer said "I got it" | nobody (window runs) | open |
 | disputed | On hold: a problem was reported | see M16-M18 | open, unless blocked or suspended |
-| completed | Final | nobody | read-only |
+| completed | Final | nobody | read-only; the pair is counted for the trusted traveler badge; both can review for 7 days (Phase 8) |
 | cancelled | Final | nobody | read-only |
 | expired | Final | nobody | read-only |
 
@@ -111,6 +111,9 @@ shorter.
 3. `orders/{id}/events/{version}`: one event. The id is the version, so a
    duplicate move cannot write twice.
 4. `audit_log`: ids, from, to, actor, real reason. Never codes or notes.
+5. `notifications`: who hears about the move (Phase 8,
+   `orderMoveNotifications` in functions/src/notify.ts). A block, the job
+   and a normal close use the same neutral texts.
 
 Extra effects:
 
