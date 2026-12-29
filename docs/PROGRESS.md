@@ -96,6 +96,18 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 - Identity check: `MockIdentityProvider`, emulators only, labelled "Test
   version". Nothing is really checked.
 
+## Browser run by hand, Phase 9 (29 Dec 2026, cloud machine, Chromium)
+Dashboard (web build) against the emulators; steps typed by a script that is
+not in the repository. Worked: sign-in (wrong password, account without the
+right, back to the address asked for), all pages, details, chart, deciding a
+problem, answering support, suspending a person and the clean-up after it,
+email and phone after a tap, filters in the address and the Back button,
+Arabic, dark mode, 420 px width, reload keeps the sign-in, a new tab asks for
+it again, no connection, a page that does not exist, own account hidden,
+right taken away while signed in.
+Bug found and fixed: in a browser the Firebase SDK adds " [403]" to each
+error, so every server refusal showed "Something went wrong".
+
 ## Phase 9: what was not tested
 - The dashboard on Windows with `tool\run_admin.ps1` (owner check).
 - Two-step sign-in, web App Check, hosting: not built (Phase 11).

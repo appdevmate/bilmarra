@@ -25,9 +25,10 @@ class AdminFailure implements Exception {
   String toString() => 'AdminFailure(${code.name})';
 }
 
-/// Maps a callable error. The message is a fixed key from the functions.
+/// Maps a callable error. The message is a fixed key from the functions. In a
+/// browser the Firebase SDK adds the HTTP status: "own-content [403]".
 AdminFailure mapAdminError(String code, String? message) {
-  final String key = message ?? '';
+  final String key = (message ?? '').replaceFirst(RegExp(r'\s*\[\d+\]$'), '');
   return AdminFailure(switch (key) {
     'own-content' => AdminFailureCode.own,
     'already-decided' => AdminFailureCode.decided,

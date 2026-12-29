@@ -102,3 +102,5 @@
 | BLM-T-0097 | Phase 9 dashboard website (Flutter Web) | senior-flutter-developer, flutter-ui-developer | flutter-architect, code-review-specialist, mobile-product-designer | Review |
 | BLM-T-0098 | Phase 9 tests: backend, rules, e2e, app, dashboard, browser run | senior-flutter-developer, firebase-backend-engineer | mobile-qa-automation-engineer | Review |
 | BLM-T-0099 | Phase 9 owner check: dashboard in Chrome, app on the phone, also BLM-T-0093 and dark mode | Owner | - | Backlog |
+| BLM-T-0100 | Item photo of a reported or disputed request is lost when the customer deletes the account. Keep a copy like chat photos (Low) | firebase-backend-engineer | mobile-security-specialist | Backlog (Phase 10) |
+| BLM-T-0101 | Phone app: white text on the brand green #16A085 is 3.3:1. Use a darker green for buttons and green text, like the dashboard (needs the owner's OK: brand colour) | flutter-ui-developer | mobile-product-designer | Backlog (Phase 10) |

@@ -6,7 +6,9 @@ are final for Phase 3; trips (write side), trips_public and audit_log are
 final for Phase 4; trip_requests and offers are final for Phase 5;
 conversations, messages, shared_phones, chat_state and blocks are final for
 Phase 6; orders, events, order_secrets and disputes are final for Phase 7;
-reviews, notifications and the server-only collections of Phase 8 are final
+reviews, notifications and the server-only collections of Phase 8, and the
+Phase 9 collections (account_status, sanctions, support, moderation, admin
+log, identity check, evidence files) are final
 (rules + rules tests in functions/test). Other rows are drafts,
 finalised in the phase that adds them. Nothing is deployed.
 
@@ -51,9 +53,9 @@ Conventions:
 | alert_counts | Trip alerts per person per day (doc id = uid) | day, places[], updatedAt | none | nobody | 8 |
 | invite_codes | Doc id = the code | uid, createdAt | none (getInviteCode) | nobody | 8 |
 | referrals | Who invited whom (doc id = new uid) | inviterUid, createdAt | none (createProfile) | nobody | 8 |
-| disputes | One problem of an order. Doc id `{orderId}_{order version}` | orderId, customerId, travelerId, openedBy, byRole, reason, note (0-500), status, resolution, times (all server only) | none (openDispute, withdrawDispute, resolveDispute; job) | the opener only, get only (admin in Phase 9) | 7/9 |
-| disputes/{id}/private | `evidence` and `evidence_at_deletion` (last 30 chat messages, never a phone number) and `statement_customer` / `statement_traveler` (the other side) | uid, reason, note; messages[] | none (addDisputeStatement) | nobody (admin in Phase 9) | 7/9 |
-| reports | Abuse reports (Phase 3: trips; Phase 6: conversations; Phase 8: reviews; Phase 9: people, and requests by the word list: doc id `system_{type}_{id}`, source `system`, words[]). Doc id `{uid}_{targetType}_{targetId}` (one per user per target) | reporterId, targetType (trip/conversation/review), targetId, reportedUid (conversation, review), evidence[] (conversation: last 30 messages: id, senderId, kind, text, photoPath, createdAt; never a phone number), reason (prohibited_item/scam/contact_info/offensive/other), note (0-300), status (server only), createdAt | none (only the `reportContent` callable) | none from the app (admin via functions, Phase 9) | 3/9 |
+| disputes | One problem of an order. Doc id `{orderId}_{order version}` | orderId, customerId, travelerId, openedBy, byRole, reason, note (0-500), status, resolution, times (all server only) | none (openDispute, withdrawDispute, resolveDispute; job) | the opener only, get only (admin through functions) | 7/9 |
+| disputes/{id}/private | `evidence` and `evidence_at_deletion` (last 30 chat messages, never a phone number) and `statement_customer` / `statement_traveler` (the other side) | uid, reason, note; messages[] | none (addDisputeStatement) | nobody (admin through functions) | 7/9 |
+| reports | Abuse reports (Phase 3: trips; Phase 6: conversations; Phase 8: reviews; Phase 9: people, and requests by the word list: doc id `system_{type}_{id}_{hash of the text}`, one per text, source `system`, words[]). Doc id `{uid}_{targetType}_{targetId}` (one per user per target) | reporterId, targetType (trip/conversation/review/user/request), targetId, reportedUid (all; trip reports before Phase 9 have none), evidence[] (conversation: last 30 messages: id, senderId, kind, text, photoPath, createdAt; never a phone number), reason (prohibited_item/scam/contact_info/offensive/other), note (0-300), status, decidedAt (server only), createdAt | none (only the `reportContent` callable) | none from the app (admin via functions, Phase 9) | 3/9 |
 | favorites | Followed travelers / saved destinations. Doc id `{uid}_{type}_{targetId}` | uid, type(traveler/destination), targetId, alerts (destination only, Phase 8, server only), createdAt, updatedAt | none (only the `setFavorite` callable) | owner only (query must filter uid == own uid) | 3 |
 | favorite_counts | Per-user favorites counter (doc id = uid), max 100 | count | none | none (server only) | 3 |
 | saved_locations | Saved delivery spots (22-J). Doc id `{uid}_{0-9}` (max 10, enforced in rules) | uid, label (1-40), areaId (Qatar municipality id), details (0-200, optional; exact map point added in Phase 3), createdAt, updatedAt | own | owner only | 2 |
@@ -61,7 +63,7 @@ Conventions:
 | rate_limits | Per-user call counters (doc id = uid) | {action: {count, startedAt}} | none | none (server only) | 2 |
 | audit_log | Status moves and chat safety events, no personal data | type (trip_status/request_status/order_status/chat/trust/push_device), ids, from, to, actor (type), actorUid, reason (e.g. blocked), at | none | none (server only; admin view Phase 9) | 4 |
 | account_deletions | Deletion audit, no personal data | deletedAt, method | none | none (server only) | 2 |
-| admin_audit_logs | Every admin change, and every look at private data (ADR 0013) | adminUid, action, target (a path), targetUid, before, after, reason, note, at | none | nobody (adminList) | 9 |
+| admin_audit_logs | Every admin change, and every look at private data (ADR 0013) | adminUid, action, target (a path), targetUid, targetUids[] (everybody it is about; note becomes null when one of them deletes the account), before, after, reason, note, at | none | nobody (adminList) | 9 |
 | admin_accounts | The admin's own app accounts (doc id = that uid): decisions about them are refused | adminUid | none (make_admin.mjs) | nobody | 9 |
 | account_status | Suspended or not (doc id = uid). Missing = active | suspended, reason, cleanupDone, updatedAt | none (setSuspension) | nobody | 9 |
 | sanctions | History of suspensions | uid, action (suspended/lifted), reason, note (removed when the account is deleted), adminUid, at | none | nobody (adminGet) | 9 |
@@ -94,7 +96,7 @@ Conventions:
   createdAt); trip_requests (orderStatus / customerId / travelerId,
   createdAt); trips (travelerId / isSample, createdAt); orders (status,
   closedAt), (customerId / travelerId, status); users (isSample, createdAt);
-  admin_audit_logs (targetUid, at); account_status (suspended, updatedAt)
+  admin_audit_logs (targetUids, at); account_status (suspended, updatedAt)
 Planned:
 - orders: none. The job uses the single field deadlineAt (automatic); the
   Orders tab lists trip_requests (Phase 7)
@@ -178,8 +180,8 @@ Model: lib/features/trips/domain/trip.dart.
   chat read-only and deletes shared_phones in the same transaction.
 - Account deletion scrubs the person's messages (text and photo removed,
   marked deleted), deletes their chat photos, shared number, chat_state,
-  blocks (both ways) and upload slots, and makes their chats read-only. Report evidence is kept for moderation (Phase 9 legal
-  hold) as text only; photo evidence is not kept (Phase 9 item).
+  blocks (both ways) and upload slots, and makes their chats read-only. Report evidence is kept for moderation 
+  as text, and since Phase 9 also the photos (ADR 0014).
 - Block and suspension close requests with the neutral reason "closed";
   the cause is in audit_log only.
 
@@ -213,7 +215,12 @@ Model: lib/features/trips/domain/trip.dart.
 ## Phase 9 notes
 - Built 29 Dec 2026 from docs/plans/phase-9-plan.md. Design: ADR 0013 and
   0014. Decisions BLM-D-0019.
+- `trips.cancelledBy` (traveler/admin/system) is server only and never in
+  `trips_public`.
 - Storage: `evidence/{reports|disputes}/{id}/...` holds copies of photos.
+  `evidence/orders/{orderId}/...` holds the photos of a delivered order whose
+  person deleted the account; the 15-minute job removes them 48 hours or more
+  after they were made, once the order has ended.
   Nobody can read it by rules; the dashboard gets a photo through
   `adminGetPhoto`.
 - Admins have no extra rights in the rules files.

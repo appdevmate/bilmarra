@@ -20,6 +20,8 @@ once.
 
 An admin never decides about, or looks into, their own things:
 `admin_accounts/{uid}` lists their own app accounts.
+The lists show such a report or log entry only as "about your own account":
+no id and no reason, because a report id holds the id of the reporter.
 
 ### All data goes through callables
 Admins get nothing extra in `firestore.rules` or `storage.rules`. The
@@ -36,14 +38,17 @@ entry has ids, reason and note, never a message, photo, email or number.
 Flutter Web in the same repo: `lib/main_admin.dart` and `lib/features/admin/`,
 with its own router, start-up (Auth and Functions only) and language files
 (`tool/gen_admin_l10n.dart`). The phone app never imports it (tested), so no
-admin screen is in the store builds. Addresses hold ids only, never a search
-text. The sign-in ends when the browser tab closes. Email, phone and photos
+admin screen is in the store builds. Addresses hold ids, a status and dates, never
+a search text. The sign-in ends when the browser tab closes. Email, phone and photos
 load only after a tap. Debug runs on the owner's PC only: a release build has
 no project and shows a message.
 
 The server decides the fields of each page, so the dashboard reads them by
 name (`AdminData`) instead of one class per page. A test compares reasons,
-statuses and actions with the functions.
+statuses and actions with the functions. The backend tests write every
+field name to `test/fixtures/admin_contract.json`; the Flutter tests check
+their test data and the pages against it. Times are always shown in Qatar
+time.
 
 ## Consequences
 - Before hosting (Phase 11, owner OK): two-step sign-in (BLM-R-0032), App

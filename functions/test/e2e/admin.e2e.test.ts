@@ -102,6 +102,8 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  // Other files count the places of the seed.
+  await getAdminFirestore(adminApp).doc("places/e2e_adm_mall").delete();
   await Promise.all(people.map((p) => deleteApp(p.app)));
   await deleteAdminApp(adminApp);
 });

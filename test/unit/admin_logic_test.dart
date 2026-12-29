@@ -73,6 +73,14 @@ void main() {
     expect(code('internal', 'INTERNAL'), AdminFailureCode.unknown);
     // The browser has no connection.
     expect(code('internal', 'internal'), AdminFailureCode.network);
+    // The Firebase SDK in a browser adds the HTTP status.
+    expect(code('internal', 'internal [0]'), AdminFailureCode.network);
+    expect(code('internal', 'INTERNAL [500]'), AdminFailureCode.unknown);
+    expect(
+      code('permission-denied', 'own-content [403]'),
+      AdminFailureCode.own,
+    );
+    expect(code('not-found', 'trip-not-found [404]'), AdminFailureCode.gone);
   });
 
   test('blocked words: trimmed, once, with limits', () {
