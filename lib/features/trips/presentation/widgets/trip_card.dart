@@ -98,7 +98,7 @@ class TripCard extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 6,
                 children: <Widget>[
-                  AvailabilityChip(trip: trip, dense: true),
+                  AvailabilityChip(trip: trip),
                   _Pill(
                     icon: Icons.inventory_2_outlined,
                     text: l10n.tripSpotsLeft(

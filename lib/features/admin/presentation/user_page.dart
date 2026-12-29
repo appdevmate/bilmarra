@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/utils/formatters.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/admin_providers.dart';
 import '../domain/admin_command.dart';
@@ -45,7 +46,7 @@ class UserPage extends StatelessWidget {
                 <String>[
                   l.actionName(s.text('action') ?? ''),
                   if (s.text('reason') case final String r) l.reasonName(r),
-                  ?s.text('note'),
+                  if (s.text('note') case final String n) UserText.isolate(n),
                 ].join(' · '),
               ),
           ],

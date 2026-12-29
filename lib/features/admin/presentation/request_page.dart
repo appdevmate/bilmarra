@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/utils/formatters.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../domain/admin_command.dart';
 import '../domain/admin_data.dart';
 import '../domain/admin_query.dart';
@@ -88,7 +89,8 @@ class RequestPage extends StatelessWidget {
                     <String>[
                       Formatters.qar(context, o.count('feeQar')),
                       l.statusName(o.text('status') ?? ''),
-                      ?o.text('note'),
+                      if (o.text('note') case final String n)
+                        UserText.isolate(n),
                     ].join(' · '),
                   ),
               ],

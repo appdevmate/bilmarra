@@ -172,7 +172,7 @@ class _Toolbar extends StatelessWidget {
         ),
     ];
     return Material(
-      color: Theme.of(context).colorScheme.surface,
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 4),
         child: Column(

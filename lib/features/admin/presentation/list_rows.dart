@@ -134,7 +134,8 @@ class AdminRow extends StatelessWidget {
             ),
           if (row.text('reason') case final String r)
             '${l.reason}: ${l.reasonName(r)}',
-          if (row.text('note') case final String n) '${l.note}: $n',
+          if (row.text('note') case final String n)
+            '${l.note}: ${UserText.isolate(n)}',
           ?target.id,
         ],
         null,

@@ -222,7 +222,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'review': 'تقييم',
       'user': 'شخص',
       'request': 'طلب',
-      'other': 'ثاني',
+      'other': 'شي ثاني',
     });
     return '$_temp0';
   }
@@ -303,7 +303,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'trip_closed': 'الرحلة انتهت',
       'offer_expired': 'انتهت مهلة العرض',
       'declined': 'رفضه الطرف الثاني',
-      'other': 'ثاني',
+      'other': 'شي ثاني',
     });
     return '$_temp0';
   }
@@ -341,7 +341,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'search_by_email': 'بحث بالإيميل',
       'make_admin': 'إعطاء صلاحية',
       'remove_admin': 'سحب صلاحية',
-      'other': 'ثاني',
+      'other': 'شي ثاني',
     });
     return '$_temp0';
   }
@@ -354,7 +354,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'trip': 'الرحلة',
       'safety': 'السلامة',
       'suspension': 'حساب موقوف',
-      'other': 'ثاني',
+      'other': 'شي ثاني',
     });
     return '$_temp0';
   }

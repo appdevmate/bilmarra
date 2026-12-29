@@ -12,10 +12,9 @@ import '../trip_labels.dart';
 
 /// "Accepting requests" / "Full" / "Closed" (SPEC 22-F).
 class AvailabilityChip extends ConsumerWidget {
-  const AvailabilityChip({required this.trip, this.dense = false, super.key});
+  const AvailabilityChip({required this.trip, super.key});
 
   final Trip trip;
-  final bool dense;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,9 +42,9 @@ class AvailabilityChip extends ConsumerWidget {
       ),
     };
     return Container(
-      padding: EdgeInsetsDirectional.symmetric(
-        horizontal: dense ? 8 : 10,
-        vertical: dense ? 2 : 4,
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 10,
+        vertical: 4,
       ),
       decoration: BoxDecoration(
         color: bg,

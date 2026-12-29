@@ -221,7 +221,7 @@ void main() {
     expect(find.byType(Drawer), findsNothing);
     // The person of this entry has no account any more.
     expect(find.textContaining('Deleted account'), findsOneWidget);
-    expect(find.textContaining('Note: Two reports'), findsOneWidget);
+    expect(find.textContaining('Note: \u2068Two reports'), findsOneWidget);
   });
 
   testWidgets('an unknown address has a way back', (WidgetTester tester) async {
