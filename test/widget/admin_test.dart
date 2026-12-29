@@ -338,6 +338,7 @@ void main() {
       expect(admin.queries.length, asked);
       await tap(tester, find.text('Users').first);
       expect(admin.queries.last.search, isNull);
+      expect(find.text('khalid@example.com'), findsNothing);
     });
 
     testWidgets('page to page, then a direct link', (
@@ -413,7 +414,10 @@ void main() {
         location: '/log',
       );
       expect(find.textContaining('On: Request'), findsOneWidget);
-      expect(find.textContaining('سارة\nKhalid'), findsOneWidget);
+      expect(
+        find.textContaining('\u2068سارة\u2069\n\u2068Khalid\u2069'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining('On hold → Decided: completed'),
         findsOneWidget,

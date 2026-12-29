@@ -10,6 +10,7 @@ import { isSuspendedStatus, statusRef } from "./account_status";
 import {
   adminInput,
   adminLog,
+  everybody,
   adminLook,
   invalid,
   optionalNote,
@@ -232,6 +233,7 @@ export async function adminCancelRequestHandler(
       action: "cancel_request",
       target: `trip_requests/${requestId}`,
       targetUid: String(item.customerId),
+      targetUids: everybody([item.customerId, item.travelerId]),
       before,
       after: "cancelled",
       reason,

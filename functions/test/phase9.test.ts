@@ -316,6 +316,13 @@ describe("who may use the dashboard", () => {
     const page = await adminListHandler(boss({ kind: "reports" }));
     expect(page.rows[24]).toMatchObject({ id: null, own: true });
     expect(page.next).toBe("n23");
+    // A whole page of hidden rows does not end the list.
+    const hidden = db().batch();
+    for (let i = 0; i < 25; i++) hidden.update(db().doc(`reports/n${i}`), { reportedUid: "cust" });
+    await hidden.commit();
+    const after = await adminListHandler(boss({ kind: "reports" }));
+    expect(after.rows.map((x: { id: string | null }) => x.id)).toContain("n25");
+    expect(JSON.stringify(after)).not.toContain("trav_user_cust");
   });
 
   it("an admin account cannot have an app profile, and cannot be suspended", async () => {
@@ -444,7 +451,7 @@ describe("suspension", () => {
     expect((await get(`trips/${tripId}`)).status).toBe("published");
   });
 
-  it("lifting it during the clean-up stops the clean-up", async () => {
+  it("a person who is not suspended: nothing is closed", async () => {
     const tripId = await publish();
     await suspend("trav", false);
     expect(await cleanUpSuspended("trav", NOW)).toEqual({ requests: 0, trips: 0, finished: false });
@@ -485,6 +492,21 @@ describe("suspension", () => {
     expect(log.find((e) => e.targetUid === "cust")).toMatchObject({ note: "About Cust" });
   });
 
+  it("both people of an order are in the log: the note goes with either of them", async () => {
+    const { id } = await agreed();
+    await adminGetHandler(boss({ kind: "request", id }));
+    await ADMIN_HANDLERS.adminCancelRequest(boss({ requestId: id, reason: "scam", note: "Trav lied" }), NOW);
+    const about = async (): Promise<DocumentData[]> =>
+      (await all("admin_audit_logs")).map(({ action, targetUids, note }) => ({ action, targetUids: [...targetUids].sort(), note }));
+    const both = ["cust", "trav"];
+    expect(await about()).toEqual(expect.arrayContaining([
+      { action: "view_request", targetUids: both, note: null },
+      { action: "cancel_request", targetUids: both, note: "Trav lied" },
+    ]));
+    await deleteMyAccountHandler(call("trav"));
+    expect(JSON.stringify(await about())).not.toContain("Trav lied");
+  });
+
   /** ADR 0014: the full list. A new callable checks the person or is added here on purpose. */
   it("every callable of the app refuses a suspended person, except this list", () => {
     const FREE = [
@@ -494,6 +516,8 @@ describe("suspension", () => {
     const folder = join(__dirname, "../src");
     const code = readdirSync(folder).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(join(folder, f), "utf8"));
     const names = [...code.join("\n").matchAll(/^export const (\w+) = onCall\(\w+, (?:\(request\) => )?(\w+)/gm)];
+    // None is written in a way this pattern does not see. The one more makes the admin callables.
+    expect(code.join("\n").match(/\bonCall\(/g)).toHaveLength(names.length + 1);
     expect(names).toHaveLength(39);
     const unchecked = names
       .filter(([, , handler]) => {

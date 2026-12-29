@@ -8,7 +8,7 @@ import { AggregateQuerySnapshot, DocumentData, DocumentSnapshot, Query, Timestam
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 
 import { isSuspendedStatus, statusRef } from "./account_status";
-import { adminInput, adminLook, invalid, refuseOwn, requireAdmin, requireId, requireOneOf } from "./admin_guard";
+import { adminInput, adminLook, everybody, invalid, refuseOwn, requireAdmin, requireId, requireOneOf } from "./admin_guard";
 import { ADMIN_LIMITS, OPEN_REQUEST_STATUSES, OPEN_TRIP_STATUSES, currentPolicy } from "./config";
 import { EvidenceKind, evidencePath, isEvidenceSource, readPhoto } from "./evidence";
 import { adminAuth, db } from "./firebase";
@@ -289,8 +289,6 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
     if (!last.exists) throw invalid("cursor");
     query = query.startAfter(last);
   }
-  const page = await query.limit(ADMIN_LIMITS.page + 1).get();
-  const docs = page.docs.slice(0, ADMIN_LIMITS.page);
   // A report id holds the reporter's id. A report about the admin's own app
   // account shows only that it exists (another admin decides it).
   const own = kind === "reports" || kind === "log" ? await ownAccounts(adminUid) : new Set<string>();
@@ -298,6 +296,12 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
     kind === "reports"
       ? own.has(String(d.get("reportedUid"))) || own.has(String(d.get("reporterId")))
       : ((d.get("targetUids") as string[] | undefined) ?? []).some((u) => own.has(u));
+  // A page with only hidden rows is skipped: it has no row to go on from.
+  let page = await query.limit(ADMIN_LIMITS.page + 1).get();
+  while (page.size > ADMIN_LIMITS.page && page.docs.slice(0, ADMIN_LIMITS.page).every(isOwn)) {
+    page = await query.startAfter(page.docs[ADMIN_LIMITS.page - 1]).limit(ADMIN_LIMITS.page + 1).get();
+  }
+  const docs = page.docs.slice(0, ADMIN_LIMITS.page);
   const open = docs.filter((d) => !isOwn(d));
   const names = await namesOf(
     open.flatMap((d) => spec.people.flatMap((p) => (p === "targetUids" ? ((d.get(p) as string[] | undefined) ?? []) : text(d.get(p))))),
@@ -425,7 +429,15 @@ export async function adminGetHandler(request: CallableRequest<unknown>, now: Da
   if (page.private || kind === "user") await refuseOwn(null, adminUid, found.people);
   if (page.private) {
     const about = text(found.people.find((p) => typeof p === "string"));
-    await adminLook({ adminUid, action: `view_${kind}`, target: `${page.collection}/${id}`, targetUid: about });
+    // Not for a report: its reporter must not show in the log.
+    const both = kind === "problem" || kind === "request";
+    await adminLook({
+      adminUid,
+      action: `view_${kind}`,
+      target: `${page.collection}/${id}`,
+      targetUid: about,
+      ...(both ? { targetUids: everybody(found.people) } : {}),
+    });
   }
   return { id, ...(await found.load()) };
 }
@@ -782,7 +794,14 @@ export async function adminGetPhotoHandler(
     target = `${folder}/${id}`;
   }
   await refuseOwn(null, adminUid, people);
-  await adminLook({ adminUid, action: "view_photo", target, targetUid: text(people[0]) });
+  await adminLook({
+    adminUid,
+    action: "view_photo",
+    target,
+    targetUid: text(people[0]),
+    // Not for a report: its reporter must not show in the log.
+    ...(kind === "report" ? {} : { targetUids: everybody(people) }),
+  });
   for (const path of paths) {
     const photo = await readPhoto(path);
     if (photo) return { base64: photo.toString("base64"), contentType: "image/jpeg" };

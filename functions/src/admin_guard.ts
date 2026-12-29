@@ -61,7 +61,7 @@ export interface AdminEntry {
   target: string;
   /** The person it is about, for the history on their page. */
   targetUid?: string | null;
-  /** When it is about more than one person (a problem of an order). */
+  /** When it is about more than one person (both people of an order). */
   targetUids?: string[];
   before?: string | null;
   after?: string | null;
@@ -87,6 +87,10 @@ const entryData = (e: AdminEntry): FirebaseFirestore.DocumentData => ({
 export function adminLog(tx: Transaction, entry: AdminEntry): void {
   tx.create(db().collection("admin_audit_logs").doc(), entryData(entry));
 }
+
+/** For AdminEntry.targetUids: the ids in a list that can have gaps. */
+export const everybody = (people: unknown[]): string[] =>
+  people.filter((p): p is string => typeof p === "string" && p.length > 0);
 
 /** The entry of a look at private data. Await it before reading. */
 export async function adminLook(entry: AdminEntry): Promise<void> {

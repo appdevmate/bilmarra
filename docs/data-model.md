@@ -63,7 +63,7 @@ Conventions:
 | rate_limits | Per-user call counters (doc id = uid) | {action: {count, startedAt}} | none | none (server only) | 2 |
 | audit_log | Status moves and chat safety events, no personal data | type (trip_status/request_status/order_status/chat/trust/push_device), ids, from, to, actor (type), actorUid, reason (e.g. blocked), at | none | none (server only; admin view Phase 9) | 4 |
 | account_deletions | Deletion audit, no personal data | deletedAt, method | none | none (server only) | 2 |
-| admin_audit_logs | Every admin change, and every look at private data (ADR 0013) | adminUid, action, target (a path), targetUid, targetUids[] (everybody it is about; note becomes null when one of them deletes the account), before, after, reason, note, at | none | nobody (adminList) | 9 |
+| admin_audit_logs | Every admin change, and every look at private data (ADR 0013) | adminUid, action, target (a path), targetUid, targetUids[] (the people it is about: both people of an order, for a report only the reported person; note becomes null when one of them deletes the account), before, after, reason, note, at | none | nobody (adminList) | 9 |
 | admin_accounts | The admin's own app accounts (doc id = that uid): decisions about them are refused | adminUid | none (make_admin.mjs) | nobody | 9 |
 | account_status | Suspended or not (doc id = uid). Missing = active | suspended, reason, cleanupDone, updatedAt | none (setSuspension) | nobody | 9 |
 | sanctions | History of suspensions | uid, action (suspended/lifted), reason, note (removed when the account is deleted), adminUid, at | none | nobody (adminGet) | 9 |
@@ -215,8 +215,9 @@ Model: lib/features/trips/domain/trip.dart.
 ## Phase 9 notes
 - Built 29 Dec 2026 from docs/plans/phase-9-plan.md. Design: ADR 0013 and
   0014. Decisions BLM-D-0019.
-- `trips.cancelledBy` (traveler/admin/system) is server only and never in
-  `trips_public`.
+- `trips.cancelledBy` (admin/system) is written by the server when the
+  traveler did not cancel the trip. The traveler can read it on the own trip;
+  it is never in `trips_public`.
 - Storage: `evidence/{reports|disputes}/{id}/...` holds copies of photos.
   `evidence/orders/{orderId}/...` holds the photos of a delivered order whose
   person deleted the account; the 15-minute job removes them 48 hours or more

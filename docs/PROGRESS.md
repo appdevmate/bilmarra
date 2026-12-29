@@ -106,7 +106,16 @@ Arabic, dark mode, 420 px width, reload keeps the sign-in, a new tab asks for
 it again, no connection, a page that does not exist, own account hidden,
 right taken away while signed in.
 Bug found and fixed: in a browser the Firebase SDK adds " [403]" to each
-error, so every server refusal showed "Something went wrong".
+error, so every server refusal showed "Something went wrong". Checked again
+in Chromium after the fix: refusals and "no connection" show the right text.
+The last small review fixes (round 2) were not run in a browser, only in the
+automatic tests.
+
+## Last check run, Phase 9 (29 Dec 2026)
+- `flutter analyze`: No issues found. `dart format`: 0 changed.
+- `flutter test`: 717 passed, 0 failed.
+- Backend tests (run in 4 parts): 774 passed. `tsc` and `eslint`: clean.
+- `npm --prefix functions run test:e2e`: 29 passed.
 
 ## Phase 9: what was not tested
 - The dashboard on Windows with `tool\run_admin.ps1` (owner check).

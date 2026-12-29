@@ -118,10 +118,17 @@ describe("Phase 9 on all emulators", () => {
   it("a problem is decided on the dashboard", async () => {
     const { id } = await agreedOrder(traveler, customer);
     await call(traveler, "advanceOrder", { orderId: id, fromStatus: "traveler_accepted", toStatus: "item_purchased" });
+    const files = getAdminStorage(adminApp).bucket(`${projectId}.appspot.com`);
+    await files.file(`chat_photos/${id}/p1.jpg`).save(await realJpeg(), { contentType: "image/jpeg" });
+    await getAdminFirestore(adminApp).doc(`conversations/${id}/messages/p1`).set({
+      senderId: customer.uid, kind: "photo", text: null, photoPath: `chat_photos/${id}/p1.jpg`, createdAt: new Date(), seq: 99,
+    });
     await call(customer, "openDispute", { orderId: id, fromStatus: "item_purchased", reason: "wrong_item", note: "It is tea" });
     const list = await call<{ rows: Doc[] }>(boss, "adminList", { kind: "problems", status: "open" });
     const problem = list.rows.find((r) => r.orderId === id)!;
     expect(await call(boss, "adminGet", { kind: "problem", id: problem.id })).toMatchObject({ customerSide: { note: "It is tea" } });
+    const copy = files.file(`evidence/disputes/${problem.id as string}/p1.jpg`);
+    await vi.waitFor(async () => expect((await copy.exists())[0]).toBe(true), { timeout: 15_000, interval: 500 });
     await call(boss, "resolveDispute", { orderId: id, disputeId: problem.id, result: "completed", note: "Both agree now" });
     expect(await seen(customer, `orders/${id}`)).toMatchObject({ status: "completed" });
   });

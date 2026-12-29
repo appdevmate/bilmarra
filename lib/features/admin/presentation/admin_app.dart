@@ -164,8 +164,18 @@ ThemeData _adminTheme(ThemeData theme) => theme.copyWith(
           primary: const Color(0xFF5FD3BA),
           onPrimary: const Color(0xFF00382E),
         ),
-  inputDecorationTheme: const InputDecorationTheme(
-    border: OutlineInputBorder(),
+  inputDecorationTheme: InputDecorationTheme(
+    border: const OutlineInputBorder(),
+    // Small text: the button green is too light on a dialog.
+    floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+      (Set<WidgetState> states) => TextStyle(
+        color: states.contains(WidgetState.error)
+            ? theme.colorScheme.error
+            : states.contains(WidgetState.focused)
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onSurfaceVariant,
+      ),
+    ),
   ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(

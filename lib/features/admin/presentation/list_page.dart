@@ -75,6 +75,11 @@ class _AdminListPageState extends ConsumerState<AdminListPage> {
   @override
   Widget build(BuildContext context) {
     final AdminLocalizations l = context.l;
+    // The menu clears the search while this page stays open.
+    ref.listen(
+      adminSearchProvider,
+      (_, String? text) => _search.text = text ?? '',
+    );
     final String? searched = _kind == AdminListKind.users
         ? ref.watch(adminSearchProvider)
         : null;

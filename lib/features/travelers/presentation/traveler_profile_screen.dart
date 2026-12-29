@@ -129,7 +129,7 @@ class _Body extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               Flexible(
-                child: Text(
+                child: UserText(
                   profile.displayName,
                   style: theme.textTheme.headlineSmall,
                   textAlign: TextAlign.center,

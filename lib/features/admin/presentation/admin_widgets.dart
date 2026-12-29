@@ -360,7 +360,7 @@ class PersonTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(deleted ? Icons.person_off_outlined : Icons.person_outline),
-      title: Text(
+      title: UserText(
         deleted ? l.deletedPerson : p.text('displayName') ?? l.unnamed,
       ),
       subtitle: Text(

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../profile/domain/qatar_area.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../domain/admin_data.dart';
 import '../domain/admin_query.dart';
 import '../l10n/generated/admin_localizations.dart';
@@ -33,13 +34,17 @@ class AdminRow extends StatelessWidget {
   final AdminData row;
   final Map<String, Object?> names;
 
+  /// Inside a sentence, so with its own direction ("Mariam H.").
+  String _name(AdminLocalizations l, String uid) =>
+      UserText.isolate(names[uid] as String? ?? l.deletedPerson);
+
   @override
   Widget build(BuildContext context) {
     final AdminLocalizations l = context.l;
     String name(String field) {
       final String? uid = row.text(field);
       if (uid == null) return '-';
-      return names[uid] as String? ?? l.deletedPerson;
+      return _name(l, uid);
     }
 
     String pair() =>
@@ -112,7 +117,7 @@ class AdminRow extends StatelessWidget {
         AdminRoutes.page(AdminPageKind.support, id),
       ),
       AdminListKind.identity => (
-        name('uid'),
+        names[row.text('uid')] as String? ?? l.deletedPerson,
         <String>[if (row.text('reason') case final String r) l.reasonName(r)],
         row.text('status'),
         AdminRoutes.page(AdminPageKind.identity, id),
@@ -120,8 +125,7 @@ class AdminRow extends StatelessWidget {
       AdminListKind.log => (
         l.actionName(row.text('action') ?? ''),
         <String>[
-          for (final String uid in row.strings('targetUids'))
-            names[uid] as String? ?? l.deletedPerson,
+          for (final String uid in row.strings('targetUids')) _name(l, uid),
           if (target.name(l) case final String t) l.logTarget(t),
           if (row.text('before') != null || row.text('after') != null)
             l.logBefore(
@@ -138,7 +142,7 @@ class AdminRow extends StatelessWidget {
       ),
     };
     return ListTile(
-      title: Text(title),
+      title: UserText(title),
       subtitle: Text(
         <String>[...lines, if (at != null) context.when(at)].join('\n'),
       ),

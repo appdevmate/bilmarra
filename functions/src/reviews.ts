@@ -17,7 +17,7 @@ import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
 import { readPerson, requireActive } from "./account_status";
-import { adminLog, optionalNote, refuseOwn, requireAdmin } from "./admin_guard";
+import { adminLog, everybody, optionalNote, refuseOwn, requireAdmin } from "./admin_guard";
 import { requireUid } from "./auth_guard";
 import { REVIEW_LIMITS, REVIEW_MODERATION_REASONS, REVIEW_SCORES, ReviewScore } from "./config";
 import { db } from "./firebase";
@@ -341,6 +341,7 @@ export async function moderateReviewHandler(
       action: hide ? "hide_review" : "show_review",
       target: `reviews/${ref.id}`,
       targetUid: String(review.fromUid),
+      targetUids: everybody([review.fromUid, review.toUid]),
       before: review.state as string,
       after: to,
       reason,
