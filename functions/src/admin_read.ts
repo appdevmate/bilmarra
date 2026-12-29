@@ -4,7 +4,7 @@
  * or phone ids. A page with private text is written in the log first. Times
  * are milliseconds.
  */
-import { AggregateQuerySnapshot, DocumentData, DocumentSnapshot, Query, Timestamp } from "firebase-admin/firestore";
+import { AggregateQuerySnapshot, DocumentData, DocumentSnapshot, Query, Timestamp, Filter } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 
 import { isSuspendedStatus, statusRef } from "./account_status";
@@ -209,11 +209,11 @@ const LISTS: Record<Exclude<Kind, "users">, ListSpec> = {
     collection: "admin_audit_logs",
     statuses: [],
     sort: "at",
-    people: ["targetUid"],
+    people: ["targetUids"],
     row: (d) => ({
       action: d.action as string,
       target: d.target as string,
-      targetUid: text(d.targetUid),
+      targetUids: Array.isArray(d.targetUids) ? (d.targetUids as string[]) : [],
       before: text(d.before),
       after: text(d.after),
       reason: text(d.reason),
@@ -225,6 +225,12 @@ const ORDER_FILTERS = [
   "quote_accepted", "traveler_accepted", "shopping", "item_purchased", "ready_for_handover",
   "delivered", "customer_confirmed", "disputed", "completed",
 ] as const;
+
+/** The admin's own app accounts, and the admin account itself. */
+async function ownAccounts(adminUid: string): Promise<Set<string>> {
+  const mine = await db().collection("admin_accounts").where("adminUid", "==", adminUid).get();
+  return new Set([adminUid, ...mine.docs.map((d) => d.id)]);
+}
 
 /** Display names for the ids in the rows. */
 async function namesOf(ids: (string | null | undefined)[]): Promise<Record<string, string | null>> {
@@ -252,15 +258,20 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
   let query: Query = db().collection(spec.collection);
   let oldestFirst = false;
   if (userId !== null) {
-    const field = kind === "log" ? "targetUid" : kind === "reports" ? "reportedUid" : kind === "trips" ? "travelerId" : null;
+    if ((await ownAccounts(adminUid)).has(userId)) throw new HttpsError("permission-denied", "own-content");
+    const field = kind === "reports" ? "reportedUid" : kind === "trips" ? "travelerId" : null;
     if (kind === "requests") {
       const side = requireOneOf(data.status ?? "customerId", ["customerId", "travelerId"] as const, "status");
       query = query.where(side, "==", userId);
-    } else if (field) query = query.where(field, "==", userId);
+    } else if (kind === "log") query = query.where("targetUids", "array-contains", userId);
+    else if (field) query = query.where(field, "==", userId);
     else throw invalid("userId");
   } else if (data.status !== undefined && data.status !== null) {
     if (kind === "requests" && (ORDER_FILTERS as readonly unknown[]).includes(data.status)) {
       query = query.where("orderStatus", "==", data.status);
+    } else if (kind === "requests" && data.status === "expired") {
+      // An expired order leaves its request "cancelled".
+      query = query.where(Filter.or(Filter.where("status", "==", "expired"), Filter.where("orderStatus", "==", "expired")));
     } else {
       query = query.where("status", "==", requireOneOf(data.status, spec.statuses, "status"));
       oldestFirst = data.status === spec.queue;
@@ -280,11 +291,24 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
   }
   const page = await query.limit(ADMIN_LIMITS.page + 1).get();
   const docs = page.docs.slice(0, ADMIN_LIMITS.page);
-  const names = await namesOf(docs.flatMap((d) => spec.people.map((p) => text(d.get(p)))));
+  // A report id holds the reporter's id. A report about the admin's own app
+  // account shows only that it exists (another admin decides it).
+  const own = kind === "reports" || kind === "log" ? await ownAccounts(adminUid) : new Set<string>();
+  const isOwn = (d: DocumentSnapshot): boolean =>
+    kind === "reports"
+      ? own.has(String(d.get("reportedUid"))) || own.has(String(d.get("reporterId")))
+      : ((d.get("targetUids") as string[] | undefined) ?? []).some((u) => own.has(u));
+  const open = docs.filter((d) => !isOwn(d));
+  const names = await namesOf(
+    open.flatMap((d) => spec.people.flatMap((p) => (p === "targetUids" ? ((d.get(p) as string[] | undefined) ?? []) : text(d.get(p))))),
+  );
   return {
-    rows: docs.map((d) => ({ id: d.id, at: ms(d.get(spec.sort)), ...spec.row(d.data()) })),
+    rows: docs.map((d) =>
+      isOwn(d) ? { id: null, own: true, at: ms(d.get(spec.sort)) } : { id: d.id, at: ms(d.get(spec.sort)), ...spec.row(d.data()) },
+    ),
     names,
-    next: page.size > ADMIN_LIMITS.page ? docs[docs.length - 1].id : null,
+    // Never the id of a hidden row. Such a row can come again on the next page.
+    next: page.size > ADMIN_LIMITS.page && open.length > 0 ? open[open.length - 1].id : null,
   };
 }
 
@@ -398,8 +422,8 @@ export async function adminGetHandler(request: CallableRequest<unknown>, now: Da
   await enforceRateLimit(adminUid, "adminRead", now);
   const page = PAGES[kind];
   const found = await page.loader(id);
+  if (page.private || kind === "user") await refuseOwn(null, adminUid, found.people);
   if (page.private) {
-    await refuseOwn(null, adminUid, found.people);
     const about = text(found.people.find((p) => typeof p === "string"));
     await adminLook({ adminUid, action: `view_${kind}`, target: `${page.collection}/${id}`, targetUid: about });
   }

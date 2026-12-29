@@ -36,6 +36,13 @@ if (args.includes("--own") && !own) {
   process.exit(1);
 }
 
+// Checked first: a typing mistake must not leave an admin without this record.
+const mine = own ? await auth.getUserByEmail(own).catch(() => null) : null;
+if (own && !mine) {
+  console.error("There is no app account with that email.");
+  process.exit(1);
+}
+
 let user = await auth.getUserByEmail(EMAIL).catch(() => null);
 if (remove && !user) {
   console.log("There is no test admin.");
@@ -43,29 +50,25 @@ if (remove && !user) {
 }
 user ??= await auth.createUser({ email: EMAIL, password: PASSWORD, emailVerified: true });
 const before = user.customClaims?.admin === true;
-await auth.setCustomUserClaims(user.uid, remove ? null : { admin: true });
-// Every open session of the account ends.
-if (before || remove) await auth.revokeRefreshTokens(user.uid);
-
 const batch = db.batch();
 batch.create(db.collection("admin_audit_logs").doc(), {
   adminUid: "make_admin script",
   action: remove ? "remove_admin" : "make_admin",
   target: `auth/${user.uid}`,
   targetUid: null,
+  targetUids: [],
   before: before ? "admin" : "none",
   after: remove ? "none" : "admin",
   reason: null,
   note: null,
   at: FieldValue.serverTimestamp(),
 });
-if (own) {
-  const mine = await auth.getUserByEmail(own).catch(() => null);
-  if (!mine) {
-    console.error("There is no app account with that email.");
-    process.exit(1);
-  }
-  batch.set(db.collection("admin_accounts").doc(mine.uid), { adminUid: user.uid, at: FieldValue.serverTimestamp() });
-}
+if (mine) batch.set(db.collection("admin_accounts").doc(mine.uid), { adminUid: user.uid, at: FieldValue.serverTimestamp() });
 await batch.commit();
+
+// After the log entry: the right is never given without one.
+await auth.setCustomUserClaims(user.uid, remove ? null : { admin: true });
+// Every open session of the account ends.
+if (before || remove) await auth.revokeRefreshTokens(user.uid);
+
 console.log(remove ? "The test admin has no admin right any more." : `Dashboard sign-in (emulator only): ${EMAIL} / ${PASSWORD}`);

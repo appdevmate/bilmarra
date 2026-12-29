@@ -16,6 +16,7 @@ import { resolve } from "node:path";
 import { deleteApp as deleteAdminApp, initializeApp as initAdmin, type App } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { GeoPoint, getFirestore as getAdminFirestore } from "firebase-admin/firestore";
+import { getStorage as getAdminStorage } from "firebase-admin/storage";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from "firebase/auth";
 import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, type Firestore } from "firebase/firestore";
@@ -23,6 +24,7 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions }
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_POLICY_VERSIONS, REGION } from "../../src/config";
+import { realJpeg } from "../helpers/images";
 
 const host = "127.0.0.1";
 const projectId = "demo-bilmarra";
@@ -120,6 +122,18 @@ describe("Phase 9 on all emulators", () => {
     expect(await call(boss, "adminGet", { kind: "problem", id: problem.id })).toMatchObject({ customerSide: { note: "It is tea" } });
     await call(boss, "resolveDispute", { orderId: id, disputeId: problem.id, result: "completed", note: "Both agree now" });
     expect(await seen(customer, `orders/${id}`)).toMatchObject({ status: "completed" });
+  });
+
+  it("a chat photo is copied when the chat is reported", async () => {
+    const { id } = await agreedOrder(traveler, customer);
+    const admin = getAdminStorage(adminApp).bucket(`${projectId}.appspot.com`);
+    await admin.file(`chat_photos/${id}/p1.jpg`).save(await realJpeg(), { contentType: "image/jpeg" });
+    await getAdminFirestore(adminApp).doc(`conversations/${id}/messages/p1`).set({
+      senderId: customer.uid, kind: "photo", text: null, photoPath: `chat_photos/${id}/p1.jpg`, createdAt: new Date(), seq: 99,
+    });
+    await call(traveler, "reportContent", { targetType: "conversation", targetId: id, reason: "offensive", note: null });
+    const copy = admin.file(`evidence/reports/${traveler.uid}_conversation_${id}/p1.jpg`);
+    await vi.waitFor(async () => expect((await copy.exists())[0]).toBe(true), { timeout: 15_000, interval: 500 });
   });
 
   it("a help request is answered in the app", async () => {

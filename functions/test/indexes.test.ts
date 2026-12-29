@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 interface IndexField {
   fieldPath: string;
   order?: "ASCENDING" | "DESCENDING";
+  arrayConfig?: "CONTAINS";
 }
 interface Index {
   collectionGroup: string;
@@ -26,7 +27,7 @@ const has = (group: string, fields: string[]): boolean =>
   indexes.some(
     (i) =>
       i.collectionGroup === group &&
-      i.fields.map((f) => `${f.fieldPath} ${f.order ?? "ASCENDING"}`).join(",") === fields.join(","),
+      i.fields.map((f) => `${f.fieldPath} ${f.order ?? f.arrayConfig ?? "ASCENDING"}`).join(",") === fields.join(","),
   );
 
 describe("firestore.indexes.json covers the app's queries", () => {
@@ -106,7 +107,7 @@ describe("firestore.indexes.json covers the app's queries", () => {
     ["orders", ["customerId ASCENDING", "status ASCENDING"]],
     ["orders", ["travelerId ASCENDING", "status ASCENDING"]],
     ["users", ["isSample ASCENDING", "createdAt ASCENDING"]],
-    ["admin_audit_logs", ["targetUid ASCENDING", "at DESCENDING"]],
+    ["admin_audit_logs", ["targetUids CONTAINS", "at DESCENDING"]],
     ["account_status", ["suspended ASCENDING", "updatedAt DESCENDING"]],
   ])("dashboard and clean-up (Phase 9): %s %j", (group, fields) => {
     expect(has(group, fields)).toBe(true);

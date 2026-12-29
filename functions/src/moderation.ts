@@ -7,6 +7,8 @@
  * moderation/words (server only) replaces the lists below once saved. The
  * first lists are a company draft from SPEC 21, not legal advice.
  */
+import { createHash } from "node:crypto";
+
 import { DocumentData, FieldValue, Transaction } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/https";
 
@@ -81,8 +83,8 @@ export function findWords(texts: readonly (string | null | undefined)[], list: r
 
 export const wordsRef = (): FirebaseFirestore.DocumentReference => db().collection("moderation").doc("words");
 
-export async function currentWords(): Promise<WordLists> {
-  const saved = (await wordsRef().get()).data();
+export async function currentWords(tx: Transaction | null = null): Promise<WordLists> {
+  const saved = (await (tx ? tx.get(wordsRef()) : wordsRef().get())).data();
   const list = (v: unknown, fallback: string[]): string[] => (Array.isArray(v) ? v.filter((w) => typeof w === "string") : fallback);
   return { refuse: list(saved?.refuse, DEFAULT_WORDS.refuse), check: list(saved?.check, DEFAULT_WORDS.check) };
 }
@@ -113,6 +115,8 @@ export function systemReport(
     status: "open",
     createdAt: FieldValue.serverTimestamp(),
   };
-  // `set`: an edited trip with new words opens its report again.
-  tx.set(db().collection("reports").doc(`system_${input.targetType}_${input.targetId}`), data);
+  // One report per text: an edit never replaces what was found before. The
+  // same text again opens the same report again.
+  const version = createHash("sha256").update(JSON.stringify(data.evidence)).digest("hex").slice(0, 10);
+  tx.set(db().collection("reports").doc(`system_${input.targetType}_${input.targetId}_${version}`), data);
 }

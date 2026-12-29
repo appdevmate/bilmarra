@@ -3,7 +3,7 @@ import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
 import { statusRef } from "./account_status";
-import { clearSanctionNotes } from "./admin_actions";
+import { clearAdminNotes } from "./admin_actions";
 import { requireUid } from "./auth_guard";
 import { RECENT_SIGN_IN_SECONDS } from "./config";
 import { preserveEvidence } from "./evidence";
@@ -92,10 +92,10 @@ export async function deleteMyAccountHandler(
   await deleteTrustData(uid);
   await deleteInviteData(uid);
   await firestore.collection("alert_counts").doc(uid).delete();
-  // Phase 9: help requests, identity check, the notes of sanctions.
+  // Phase 9: help requests, identity check, the notes of admins about the person.
   await deleteSupportData(uid);
   await deleteIdentityData(uid);
-  await clearSanctionNotes(uid);
+  await clearAdminNotes(uid);
   await deleteNotifications(uid);
 
   await bucket().deleteFiles({ prefix: `users/${uid}/` });

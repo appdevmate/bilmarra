@@ -7,7 +7,7 @@
  * Storage emulators. Move M22 is checked with the table in orders.test.ts.
  */
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { GeoPoint, Timestamp } from "firebase-admin/firestore";
@@ -18,7 +18,7 @@ import { deleteMyAccountHandler } from "../src/account";
 import { ADMIN_HANDLERS } from "../src/admin";
 import { DEFAULT_POLICY_VERSIONS } from "../src/config";
 import { adminGetHandler, adminGetPhotoHandler, adminListHandler, adminOverviewHandler, buckets, qatarDayStart } from "../src/admin_read";
-import { blockUserHandler, sendMessageHandler, stopSharingPhoneHandler } from "../src/chat";
+import { blockUserHandler, sendMessageHandler, sharePhoneHandler, stopSharingPhoneHandler } from "../src/chat";
 import { reportContentHandler } from "../src/discovery";
 import { copyDisputeEvidence, copyReportEvidence, runEvidenceCleanup } from "../src/evidence";
 import { adminAuth, bucket, db } from "../src/firebase";
@@ -26,9 +26,11 @@ import { requestIdentityCheckHandler } from "../src/identity";
 import * as images from "../src/images";
 import { findWords, DEFAULT_WORDS } from "../src/moderation";
 import { AFTER_PURCHASE, BEFORE_PURCHASE, ORDER_STATUSES } from "../src/order_moves";
-import { addDisputeStatementHandler, advanceOrderHandler, openDisputeHandler } from "../src/orders";
+import {
+  addDisputeStatementHandler, advanceOrderHandler, createDeliveryCodeHandler, openDisputeHandler, submitDeliveryCodeHandler,
+} from "../src/orders";
 import { createProfileHandler } from "../src/profile";
-import { acceptOfferHandler, createRequestHandler, makeOfferHandler, syncTripRequests } from "../src/requests";
+import { acceptOfferHandler, createRequestHandler, makeOfferHandler, requestPhotoPath, syncTripRequests } from "../src/requests";
 import { createSupportRequestHandler, replySupportHandler } from "../src/support";
 import { cleanUpSuspended, runSuspensionCleanup } from "../src/suspension";
 import { publishTripHandler, updateTripHandler } from "../src/trips";
@@ -123,14 +125,18 @@ const say = (uid: string, id: string, text: string): Promise<unknown> =>
 const help = async (uid = "cust", more: Record<string, unknown> = {}): Promise<string> =>
   (await createSupportRequestHandler(call(uid, { topic: "other", text: "How do I change my name?", ...more }), NOW)).supportId;
 /** A photo message with a real file, as the chat stores it. */
-const chatPhoto = async (requestId: string, name = "p1"): Promise<string> => {
+const chatPhoto = async (requestId: string, name = "p1", photo: Buffer | null = null): Promise<string> => {
   const path = `chat_photos/${requestId}/${name}.jpg`;
-  await bucket().file(path).save(await realJpeg(), { contentType: "image/jpeg" });
+  await bucket().file(path).save(photo ?? (await realJpeg()), { contentType: "image/jpeg" });
   await db().doc(`conversations/${requestId}/messages/${name}`).set({
     senderId: "cust", kind: "photo", text: null, photoPath: path, createdAt: Timestamp.fromDate(NOW), seq: 99,
   });
   return path;
 };
+
+/** Every system report about one trip or request. */
+const systemReports = async (targetId: string): Promise<any[]> => // eslint-disable-line @typescript-eslint/no-explicit-any
+  (await all("reports")).filter((x) => x.source === "system" && x.targetId === targetId);
 
 // ================================================================= access
 
@@ -227,6 +233,10 @@ describe("who may use the dashboard", () => {
       expect(e.at).toBeInstanceOf(Timestamp);
       expect(JSON.stringify(e)).not.toMatch(/@example\.com|\+974/);
     }
+    // Reading twice is two looks, and a second answer is a new answer.
+    if (log.length === 0 || log[0].startsWith("view_") || name === "answerSupport") return;
+    await handler(boss(input), NOW).catch((e: { code: string }) => expect(e.code).toBe("failed-precondition"));
+    expect(await logged()).toEqual(log);
   });
 
   it("a session ended by revoking the tokens is refused", async () => {
@@ -238,10 +248,17 @@ describe("who may use the dashboard", () => {
   });
 
   it("an admin decides nothing about their own app account, and reads nothing private of it", async () => {
-    await db().doc("admin_accounts/cust").set({ adminUid: "boss" });
-    const tripId = await publish();
-    const requestId = await ask(tripId);
+    vi.stubEnv("FUNCTIONS_EMULATOR", "true");
+    const { id: requestId, tripId } = await agreed();
     const supportId = await help();
+    await requestIdentityCheckHandler(call("cust"));
+    await reportContentHandler(call("cust2", { targetType: "user", targetId: "cust", reason: "scam", note: null }));
+    const reportId = "cust2_user_cust";
+    await db().doc(`reports/${reportId}`).update({ evidence: [{ photoPath: "users/cust/avatar.jpg" }] });
+    await db().doc("reviews/r1").set({ fromUid: "cust2", toUid: "cust", toRole: "customer", state: "published", scores: { overall: 1 }, publishedAt: Timestamp.now() });
+    await buy(requestId);
+    const disputeId = await hold(requestId);
+    for (const uid of ["cust", "trav"]) await db().doc(`admin_accounts/${uid}`).set({ adminUid: "boss" });
     const cases: [Handler, object][] = [
       [ADMIN_HANDLERS.setSuspension, { uid: "cust", suspended: true, reason: "scam", note: "Note here" }],
       [ADMIN_HANDLERS.adminCancelRequest, { requestId, reason: "scam" }],
@@ -251,9 +268,54 @@ describe("who may use the dashboard", () => {
       [ADMIN_HANDLERS.closeSupport, { supportId }],
       [ADMIN_HANDLERS.adminGet, { kind: "support", id: supportId }],
       [ADMIN_HANDLERS.adminGet, { kind: "request", id: requestId }],
+      [ADMIN_HANDLERS.adminGet, { kind: "report", id: reportId }],
+      [ADMIN_HANDLERS.adminGet, { kind: "problem", id: disputeId }],
+      [ADMIN_HANDLERS.adminGet, { kind: "identity", id: "cust" }],
+      [ADMIN_HANDLERS.adminGet, { kind: "user", id: "cust" }],
+      [ADMIN_HANDLERS.adminGetPhoto, { kind: "report", id: reportId, index: 0 }],
+      [ADMIN_HANDLERS.decideReport, { reportId, decision: "dismissed", note: "Nothing" }],
+      [ADMIN_HANDLERS.resolveDispute, { orderId: requestId, disputeId, result: "completed", note: "Note here" }],
+      [ADMIN_HANDLERS.moderateReview, { reviewId: "r1", hide: true, reason: "offensive" }],
+      [ADMIN_HANDLERS.adminCancelTrip, { tripId, reason: "scam" }],
+      [ADMIN_HANDLERS.decideIdentityCheck, { uid: "cust", decision: "approve" }],
+      [ADMIN_HANDLERS.adminList, { kind: "log", userId: "cust" }],
+      [ADMIN_HANDLERS.adminList, { kind: "reports", userId: "cust" }],
     ];
     for (const [handler, data] of cases) await expectCode(handler(boss(data), NOW), "permission-denied", "own-content");
     expect(await logged()).toEqual([]);
+  });
+
+  it("the lists never say who reported the admin's own app account", async () => {
+    await db().doc("admin_accounts/cust").set({ adminUid: "boss" });
+    const report = (uid: string, targetId: string): Promise<unknown> =>
+      reportContentHandler(call(uid, { targetType: "user", targetId, reason: "scam", note: null }));
+    await report("trav", "cust");
+    await report("cust2", "trav");
+    // Written by the other admin.
+    await makeAdmin("boss2");
+    await adminGetHandler(call("boss2", { kind: "report", id: "trav_user_cust" }, { admin: true }));
+    await adminGetHandler(call("boss2", { kind: "report", id: "cust2_user_trav" }, { admin: true }));
+    const reports = await adminListHandler(boss({ kind: "reports" }));
+    const log = await adminListHandler(boss({ kind: "log" }));
+    for (const list of [reports, log]) {
+      expect(list.rows).toHaveLength(2);
+      const own = list.rows.filter((x: { own?: boolean }) => x.own);
+      expect(own).toEqual([{ id: null, own: true, at: expect.any(Number) }]);
+      expect(JSON.stringify(list)).not.toContain("trav_user_cust");
+      expect(JSON.stringify(list)).toContain("cust2_user_trav");
+    }
+    // Neither does the place where the next page starts.
+    const batch = db().batch();
+    for (let i = 0; i < 26; i++) {
+      batch.set(db().doc(`reports/n${i}`), {
+        reporterId: "cust2", reportedUid: i === 24 ? "cust" : "trav", targetType: "trip", targetId: "t", reason: "scam",
+        status: "open", createdAt: Timestamp.fromMillis(Date.now() + DAY - i),
+      });
+    }
+    await batch.commit();
+    const page = await adminListHandler(boss({ kind: "reports" }));
+    expect(page.rows[24]).toMatchObject({ id: null, own: true });
+    expect(page.next).toBe("n23");
   });
 
   it("an admin account cannot have an app profile, and cannot be suspended", async () => {
@@ -344,10 +406,42 @@ describe("suspension", () => {
     spy.mockImplementation(real);
     expect(await get("account_status/trav")).toMatchObject({ cleanupDone: false });
     expect((await get(`trip_requests/${id}`)).status).toBe("submitted");
-    expect(await runSuspensionCleanup(NOW, 1)).toEqual({ finished: 2, failed: 0 });
+    // The first person fails, the other one is finished.
+    spy.mockRejectedValueOnce(new Error("offline"));
+    expect(await runSuspensionCleanup(NOW, 1)).toEqual({ finished: 1, failed: 1 });
+    expect(await runSuspensionCleanup(NOW, 1)).toEqual({ finished: 1, failed: 0 });
     expect((await get(`trip_requests/${id}`)).status).toBe("cancelled");
     expect((await get(`trips/${tripId}`)).status).toBe("cancelled");
     expect(await runSuspensionCleanup(NOW)).toEqual({ finished: 0, failed: 0 });
+  });
+
+  it("an error after the request was closed: the next run closes the trip", async () => {
+    const tripId = await publish();
+    const id = await ask(tripId);
+    await suspend("trav");
+    const real = db().runTransaction.bind(db());
+    vi.spyOn(db(), "runTransaction").mockImplementation(real).mockImplementationOnce(real).mockRejectedValueOnce(new Error("offline"));
+    await expect(cleanUpSuspended("trav", NOW)).rejects.toThrow("offline");
+    const state = async (): Promise<unknown[]> => [
+      (await get(`trip_requests/${id}`)).status, (await get(`trips/${tripId}`)).status, (await get("account_status/trav")).cleanupDone,
+    ];
+    expect(await state()).toEqual(["cancelled", "published", false]);
+    expect(await runSuspensionCleanup(NOW)).toEqual({ finished: 1, failed: 0 });
+    expect(await state()).toEqual(["cancelled", "cancelled", true]);
+  });
+
+  it("lifting it after the first step keeps the trip", async () => {
+    const tripId = await publish();
+    await ask(tripId);
+    await suspend("trav");
+    const real = db().runTransaction.bind(db()) as (f: unknown) => Promise<unknown>;
+    vi.spyOn(db(), "runTransaction").mockImplementation(real).mockImplementationOnce((async (f: unknown) => {
+      const done = await real(f);
+      await suspend("trav", false);
+      return done;
+    }));
+    expect(await cleanUpSuspended("trav", NOW)).toEqual({ requests: 1, trips: 0, finished: false });
+    expect((await get(`trips/${tripId}`)).status).toBe("published");
   });
 
   it("lifting it during the clean-up stops the clean-up", async () => {
@@ -359,6 +453,7 @@ describe("suspension", () => {
 
   it("what a suspended person can still do, and what not (D4)", async () => {
     const { id, tripId } = await agreed();
+    await sharePhoneHandler(call("trav", { requestId: id }), NOW);
     await buy(id);
     const disputeId = await hold(id);
     await suspend("trav");
@@ -374,18 +469,41 @@ describe("suspension", () => {
     await expectCode(requestIdentityCheckHandler(call("trav")), "permission-denied", "account-suspended");
     await help("trav", { topic: "suspension", orderId: id });
     await addDisputeStatementHandler(call("trav", { orderId: id, disputeId, reason: "other", note: "It was coffee" }), at(5));
-    await stopSharingPhoneHandler(call("trav", { requestId: id }), at(5)).catch((e: { code: string }) =>
-      expect(e.code).not.toBe("permission-denied"),
-    );
+    await stopSharingPhoneHandler(call("trav", { requestId: id }), at(5));
     await blockUserHandler(call("trav", { requestId: id }), at(5));
     await deleteMyAccountHandler(call("trav"));
     expect(await get("account_status/trav")).toBeUndefined();
   });
 
-  it("a deleted account: sanction notes go, id, reason and dates stay", async () => {
+  it("a deleted account: the notes go (history and log); id, reason and dates stay", async () => {
     await ADMIN_HANDLERS.setSuspension(boss(SUSPEND));
+    await ADMIN_HANDLERS.clearProfileContent(boss({ uid: "cust", field: "bio", reason: "scam", note: "About Cust" }));
     await deleteMyAccountHandler(call("trav"));
     expect(await all("sanctions")).toMatchObject([{ uid: "trav", reason: "scam", note: null }]);
+    const log = await all("admin_audit_logs");
+    expect(log.find((e) => e.targetUid === "trav")).toMatchObject({ action: "suspend", reason: "scam", note: null });
+    expect(log.find((e) => e.targetUid === "cust")).toMatchObject({ note: "About Cust" });
+  });
+
+  /** ADR 0014: the full list. A new callable checks the person or is added here on purpose. */
+  it("every callable of the app refuses a suspended person, except this list", () => {
+    const FREE = [
+      "refreshVerification", "deleteMyAccount", "markConversationRead", "stopSharingPhone", "blockUser", "unblockUser",
+      "addDisputeStatement", "unregisterDevice", "createSupportRequest", "replySupport",
+    ];
+    const folder = join(__dirname, "../src");
+    const code = readdirSync(folder).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(join(folder, f), "utf8"));
+    const names = [...code.join("\n").matchAll(/^export const (\w+) = onCall\(\w+, (?:\(request\) => )?(\w+)/gm)];
+    expect(names).toHaveLength(39);
+    const unchecked = names
+      .filter(([, , handler]) => {
+        const file = code.find((c) => c.includes(`function ${handler}(`))!;
+        const body = file.slice(file.indexOf(`function ${handler}(`)).split(/\n}\n/)[0];
+        if (/requireActive\(|"account-suspended"|readOwnedTrip\(|needActiveProfile: true/.test(body)) return false;
+        return !body.includes("readAsParty(") || body.includes("suspendedToo: true");
+      })
+      .map(([, name]) => name);
+    expect(unchecked.sort()).toEqual([...FREE].sort());
   });
 });
 
@@ -532,6 +650,63 @@ describe("photo evidence (BLM-R-0021)", () => {
     expect(await exists(`evidence/disputes/${disputeId}/p1.jpg`)).toBe(true);
   });
 
+  it("a problem, then the account is deleted: the photos stay", async () => {
+    const { id } = await agreed();
+    const path = await chatPhoto(id);
+    await buy(id);
+    const disputeId = await hold(id);
+    await deleteMyAccountHandler(call("cust"));
+    expect(await exists(path)).toBe(false);
+    expect(await exists(`evidence/disputes/${disputeId}/p1.jpg`)).toBe(true);
+  });
+
+  it("delivered, the account is deleted, then a problem: the photos are still there", async () => {
+    const { id } = await agreed();
+    const photo = await realJpeg(40, 40);
+    const path = await chatPhoto(id, "p1", photo);
+    await buy(id);
+    await advanceOrderHandler(call("trav", { orderId: id, fromStatus: "item_purchased", toStatus: "ready_for_handover" }), at(3));
+    const { code } = await createDeliveryCodeHandler(call("cust", { orderId: id }), at(4));
+    await submitDeliveryCodeHandler(call("trav", { orderId: id, code }), at(4));
+    await deleteMyAccountHandler(call("cust"));
+    expect(await exists(path)).toBe(false);
+    expect(await exists(`evidence/orders/${id}/p1.jpg`)).toBe(true);
+    await openDisputeHandler(call("trav", { orderId: id, fromStatus: "delivered", reason: "other", note: "Not paid" }), at(5));
+    const disputeId = String((await get(`orders/${id}`)).dispute.id);
+    expect(await copyDisputeEvidence(disputeId)).toBe(1);
+    const page = await adminGetHandler(boss({ kind: "problem", id: disputeId }));
+    const index = page.evidence.find((e: { photo: number | null }) => e.photo !== null).photo;
+    const shown = await adminGetPhotoHandler(boss({ kind: "problem", id: disputeId, index }));
+    expect(shown.base64).toBe(photo.toString("base64"));
+  });
+
+  it("each index shows its own photo, for every kind", async () => {
+    const [a, b, c, d] = await Promise.all([10, 20, 30, 40].map((w) => realJpeg(w, 10)));
+    const { id } = await agreed();
+    await buy(id);
+    const disputeId = await hold(id);
+    await chatPhoto(id, "a", a);
+    await chatPhoto(id, "b", b);
+    await bucket().file(requestPhotoPath(id)).save(c);
+    await db().doc(`trip_requests/${id}`).update({ "item.imagePath": requestPhotoPath(id) });
+    await bucket().file("users/cust/avatar.jpg").save(d);
+    await db().doc("users/cust").update({ photoPath: "users/cust/avatar.jpg" });
+    const messages = [{ text: "Hi" }, { photoPath: `chat_photos/${id}/a.jpg` }, { photoPath: `chat_photos/${id}/b.jpg` }];
+    await db().doc(`disputes/${disputeId}/private/evidence`).set({ messages });
+    await db().doc(`disputes/${disputeId}/private/evidence_at_deletion`).set({ messages: [...messages].reverse() });
+    const cases: [object, Buffer][] = [
+      [{ kind: "problem", id: disputeId, index: 1 }, a],
+      [{ kind: "problem", id: disputeId, index: 2 }, b],
+      [{ kind: "problem_at_deletion", id: disputeId, index: 0 }, b],
+      [{ kind: "problem_at_deletion", id: disputeId, index: 1 }, a],
+      [{ kind: "item", id }, c],
+      [{ kind: "profile", id: "cust" }, d],
+    ];
+    for (const [input, photo] of cases) {
+      expect([input, (await adminGetPhotoHandler(boss(input))).base64]).toEqual([input, photo.toString("base64")]);
+    }
+  });
+
   it("only photos named by a document of ours: never a path, an upload slot or another file", async () => {
     await bucket().file("request_uploads/cust/pending.jpg").save(await realJpeg());
     const evidence = [
@@ -557,8 +732,16 @@ describe("photo evidence (BLM-R-0021)", () => {
 
 describe("reading", () => {
   it("private pages return nothing when the log cannot be written", async () => {
+    vi.stubEnv("FUNCTIONS_EMULATOR", "true");
     const supportId = await help();
-    const requestId = await ask(await publish());
+    const { id: requestId } = await agreed();
+    await chatPhoto(requestId);
+    await buy(requestId);
+    const disputeId = await hold(requestId);
+    await requestIdentityCheckHandler(call("cust"));
+    await reportContentHandler(call("cust", { targetType: "user", targetId: "trav", reason: "scam", note: null }));
+    const evidence = (await get(`disputes/${disputeId}/private/evidence`)).messages as { photoPath?: string | null }[];
+    const index = evidence.findIndex((m) => m.photoPath);
     const real = db().collection.bind(db());
     vi.spyOn(db(), "collection").mockImplementation((name: string) => {
       if (name === "admin_audit_logs") throw new Error("log down");
@@ -569,6 +752,11 @@ describe("reading", () => {
       [adminGetHandler, { kind: "request", id: requestId }],
       [ADMIN_HANDLERS.adminRevealContact, { uid: "cust" }],
       [adminListHandler, { kind: "users", search: "cust@example.com" }],
+      [adminListHandler, { kind: "users", search: "55500002" }],
+      [adminGetHandler, { kind: "report", id: "cust_user_trav" }],
+      [adminGetHandler, { kind: "problem", id: disputeId }],
+      [adminGetHandler, { kind: "identity", id: "cust" }],
+      [adminGetPhotoHandler, { kind: "problem", id: disputeId, index }],
     ] as [Handler, object][]) {
       await expect(handler(boss(data))).rejects.toThrow("log down");
     }
@@ -615,6 +803,11 @@ describe("reading", () => {
       const page = await adminListHandler(boss({ kind: "requests", ...filter }));
       expect(page.rows.map((r: { id: string }) => r.id)).toEqual([id]);
     }
+    // An expired order has the request status "cancelled".
+    await db().doc("trip_requests/e1").set({ status: "cancelled", orderStatus: "expired", createdAt: Timestamp.now() });
+    await db().doc("trip_requests/e2").set({ status: "expired", orderStatus: null, createdAt: Timestamp.now() });
+    const expired = await adminListHandler(boss({ kind: "requests", status: "expired" }));
+    expect(expired.rows.map((r: { id: string }) => r.id).sort()).toEqual(["e1", "e2"]);
     await suspend("cust2");
     expect((await adminListHandler(boss({ kind: "users", status: "suspended" }))).rows).toMatchObject([{ id: "cust2", suspended: true }]);
     for (const kind of ["problems", "trips", "support", "identity", "log"]) {
@@ -636,6 +829,61 @@ describe("reading", () => {
     expect(pages[2]).toMatchObject({ facts: { requestsAsCustomer: 1, problemsOpenedByThem: 1, reports: 0 } });
     expect(await logged()).toEqual(["view_problem", "view_request"]);
     await expectCode(adminGetHandler(boss({ kind: "user", id: "missing" })), "not-found", "user-not-found");
+  });
+});
+
+describe("the dashboard and the server agree", () => {
+  /** "rows[].names.*": every field name, with ids and versions as "*". */
+  const paths = (value: unknown, at = "", out = new Set<string>()): Set<string> => {
+    if (Array.isArray(value)) for (const v of value) paths(v, `${at}[]`, out);
+    else if (value !== null && typeof value === "object") {
+      for (const [key, v] of Object.entries(value)) {
+        const path = `${at}.${/(^|\.)(names|policyVersions)$/.test(at) ? "*" : key}`;
+        out.add(path);
+        paths(v, path, out);
+      }
+    }
+    return out;
+  };
+
+  /**
+   * test/fixtures/admin_contract.json holds the field names of every answer.
+   * The Flutter tests check their test data and pages against the same file.
+   * After a wanted change: UPDATE_CONTRACT=1.
+   */
+  it("field names", async () => {
+    vi.stubEnv("FUNCTIONS_EMULATOR", "true");
+    const { id, tripId } = await agreed();
+    await chatPhoto(id);
+    await buy(id);
+    const disputeId = await hold(id);
+    await addDisputeStatementHandler(call("trav", { orderId: id, disputeId, reason: "other", note: "It was coffee" }), at(5));
+    await db().doc(`orders/${id}`).update({
+      meetingPoint: { placeName: { ar: "أ", en: "A" }, address: null, note: null, meetAt: Timestamp.now() },
+    });
+    await db().doc("reviews/r1").set({ fromUid: "cust", toUid: "trav", toRole: "traveler", state: "published", scores: { overall: 1 }, publishedAt: Timestamp.now() });
+    await requestIdentityCheckHandler(call("cust"));
+    const supportId = await help();
+    await reportContentHandler(call("cust", { targetType: "user", targetId: "trav", reason: "scam", note: null }));
+    await db().doc("reports/cust_user_trav").update({ evidence: [{ text: "x", scores: { overall: 1 } }] });
+    await ADMIN_HANDLERS.setSuspension(boss(SUSPEND));
+    await db().doc("admin_accounts/cust2").set({ adminUid: "boss" });
+    await reportContentHandler(call("cust", { targetType: "user", targetId: "cust2", reason: "scam", note: null }));
+
+    const contract: Record<string, string[]> = { overview: [...paths(await adminOverviewHandler(boss({ days: 7 }), NOW))].sort() };
+    for (const kind of ["reports", "problems", "users", "trips", "requests", "support", "identity", "log"]) {
+      const list = await adminListHandler(boss({ kind }));
+      expect(list.rows.length).toBeGreaterThan(0);
+      contract[`list/${kind}`] = [...paths(list)].sort();
+    }
+    for (const [kind, key] of Object.entries({
+      report: "cust_user_trav", problem: disputeId, request: id, support: supportId, identity: "cust", user: "trav", trip: tripId, settings: "public",
+    })) {
+      contract[`page/${kind}`] = [...paths(await adminGetHandler(boss({ kind, id: key })))].sort();
+    }
+    const file = join(__dirname, "../../test/fixtures/admin_contract.json");
+    if (process.env.UPDATE_CONTRACT) writeFileSync(file, `${JSON.stringify(contract, null, 2)}\n`);
+    expect(contract).toEqual(JSON.parse(readFileSync(file, "utf8")));
   });
 });
 
@@ -719,13 +967,18 @@ describe("blocked words (D5)", () => {
   it("check: it goes through and makes one system report", async () => {
     const tripId = await publish("I also carry medicine");
     const id = await ask(tripId, "cust", { itemName: "Kitchen knife" });
-    expect(await get(`reports/system_request_${id}`)).toMatchObject({ source: "system", reporterId: null, reportedUid: "cust", words: ["knife"], status: "open" });
-    expect(await get(`reports/system_trip_${tripId}`)).toMatchObject({ reportedUid: "trav", words: ["medicine"] });
-    await ADMIN_HANDLERS.decideReport(boss({ reportId: `system_trip_${tripId}`, decision: "dismissed", note: "Only vitamins" }));
+    expect(await systemReports(id)).toMatchObject([{ reporterId: null, reportedUid: "cust", words: ["knife"], status: "open" }]);
+    const [first] = await systemReports(tripId);
+    expect(first).toMatchObject({ reportedUid: "trav", words: ["medicine"] });
+    await ADMIN_HANDLERS.decideReport(boss({ reportId: first.id, decision: "dismissed", note: "Only vitamins" }));
     await updateTripHandler(call("trav", { tripId, ...tripInput("I also carry medicine") }), NOW);
-    expect((await get(`reports/system_trip_${tripId}`)).status).toBe("dismissed");
+    expect(await systemReports(tripId)).toMatchObject([{ status: "dismissed" }]);
+    // Each new text has its own report: an edit never hides the one before.
     await updateTripHandler(call("trav", { tripId, ...tripInput("Medicine and a sword") }), NOW);
-    expect((await get(`reports/system_trip_${tripId}`)).status).toBe("open");
+    await updateTripHandler(call("trav", { tripId, ...tripInput("A knife from home") }), NOW);
+    await updateTripHandler(call("trav", { tripId, ...tripInput("Nothing special") }), NOW);
+    const texts = (await systemReports(tripId)).map((r) => `${r.status}: ${r.evidence[0].text}`).sort();
+    expect(texts).toEqual(["dismissed: I also carry medicine", "open: A knife from home", "open: Medicine and a sword"]);
   });
 
   it("the admin's list replaces the first one", async () => {

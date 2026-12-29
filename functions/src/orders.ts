@@ -693,6 +693,7 @@ export async function resolveDisputeHandler(
       adminUid: uid,
       action: "resolve_dispute",
       target: `orders/${orderId}`,
+      targetUids: [String(order.customerId), String(order.travelerId)],
       before: status,
       after: `admin_${result}`,
       note,

@@ -99,10 +99,18 @@ export async function setSuspensionHandler(
   return { suspended };
 }
 
-/** Account deletion: the free notes go; id, reason group and dates stay. */
-export async function clearSanctionNotes(uid: string): Promise<void> {
-  const mine = await db().collection("sanctions").where("uid", "==", uid).get();
-  for (const doc of mine.docs) await doc.ref.update({ note: null });
+/**
+ * Account deletion: the free notes about the person go, in the sanctions and
+ * in the admin log. Ids, reason groups and dates stay.
+ */
+export async function clearAdminNotes(uid: string): Promise<void> {
+  const [sanctions, log] = await Promise.all([
+    db().collection("sanctions").where("uid", "==", uid).get(),
+    db().collection("admin_audit_logs").where("targetUids", "array-contains", uid).get(),
+  ]);
+  for (const doc of [...sanctions.docs, ...log.docs]) {
+    if (doc.get("note") !== null) await doc.ref.update({ note: null });
+  }
 }
 
 /** clearProfileContent: removes a bad photo or bio. */
@@ -287,22 +295,20 @@ export async function updateBlockedWordsHandler(
   const refuse = parseWords(data.refuse, "refuse");
   const check = parseWords(data.check, "check");
   await enforceRateLimit(adminUid, "adminWrite", now);
-  const old = await currentWords();
   const change = (name: string, before: string[], after: string[]): string =>
     `${name}: +${after.filter((w) => !before.includes(w)).length} -${before.filter((w) => !after.includes(w)).length}`;
-  if (JSON.stringify(old) !== JSON.stringify({ refuse, check })) {
-    await db().runTransaction(async (tx) => {
-      await tx.get(wordsRef());
-      tx.set(wordsRef(), { refuse, check, updatedAt: FieldValue.serverTimestamp() });
-      adminLog(tx, {
-        adminUid,
-        action: "update_words",
-        target: "moderation/words",
-        before: `${old.refuse.length} refuse, ${old.check.length} check`,
-        after: `${change("refuse", old.refuse, refuse)}, ${change("check", old.check, check)}`,
-      });
+  await db().runTransaction(async (tx) => {
+    const old = await currentWords(tx);
+    if (JSON.stringify(old) === JSON.stringify({ refuse, check })) return;
+    tx.set(wordsRef(), { refuse, check, updatedAt: FieldValue.serverTimestamp() });
+    adminLog(tx, {
+      adminUid,
+      action: "update_words",
+      target: "moderation/words",
+      before: `refuse ${old.refuse.length}, check ${old.check.length}`,
+      after: `${change("refuse", old.refuse, refuse)}, ${change("check", old.check, check)}`,
     });
-  }
+  });
   return { refuse: refuse.length, check: check.length };
 }
 
@@ -328,8 +334,8 @@ export async function updateSettingsHandler(
       adminUid,
       action: "update_settings",
       target: "app_settings/public",
-      before: `referralEnabled ${before}`,
-      after: `referralEnabled ${referralEnabled}`,
+      before: before ? "on" : "off",
+      after: referralEnabled ? "on" : "off",
     });
   });
   return { referralEnabled };

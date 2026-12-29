@@ -61,6 +61,8 @@ export interface AdminEntry {
   target: string;
   /** The person it is about, for the history on their page. */
   targetUid?: string | null;
+  /** When it is about more than one person (a problem of an order). */
+  targetUids?: string[];
   before?: string | null;
   after?: string | null;
   reason?: string | null;
@@ -72,6 +74,8 @@ const entryData = (e: AdminEntry): FirebaseFirestore.DocumentData => ({
   action: e.action,
   target: e.target,
   targetUid: e.targetUid ?? null,
+  // The history of a person is found with this list.
+  targetUids: e.targetUids ?? (e.targetUid ? [e.targetUid] : []),
   before: e.before ?? null,
   after: e.after ?? null,
   reason: e.reason ?? null,
