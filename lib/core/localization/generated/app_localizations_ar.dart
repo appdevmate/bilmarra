@@ -1046,7 +1046,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get availabilityClosed => 'مغلقة';
 
   @override
-  String get availabilityFull => 'مكتملة';
+  String get availabilityFull => 'ممتلئة';
 
   @override
   String get clearAll => 'مسح الكل';
@@ -1088,7 +1088,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get detailsTripClosed => 'هذي الرحلة مغلقة';
 
   @override
-  String get detailsTripFull => 'هذي الرحلة مكتملة';
+  String get detailsTripFull => 'هذي الرحلة ممتلئة';
 
   @override
   String get detailsWhen => 'متى';
@@ -2139,7 +2139,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'phoneRequired': 'أضف رقم جوال أولاً.',
       'ownTrip': 'هذي رحلتك.',
       'tripClosed': 'هالرحلة ما تستقبل طلبات الحين.',
-      'tripFull': 'هالرحلة مليانة.',
+      'tripFull': 'هالرحلة ممتلئة.',
       'declinedBefore': 'المسافر رفض طلبك على هالرحلة.',
       'openRequestOnTrip': 'عندك طلب مفتوح على هالرحلة.',
       'openRequestsLimit': 'عندك 10 طلبات مفتوحة. انتظر الردود أو ألغِ واحد.',

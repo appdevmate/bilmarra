@@ -324,6 +324,10 @@ void main() {
         ),
       );
       await go(tester, '/orders/requests/r1');
+      expect(
+        find.text('Instructions: \u2068No sugar\u2069', skipOffstage: false),
+        findsOneWidget,
+      );
       expect(requests.calls, contains('markSeen'));
       expect(find.text('Seen by the traveler'), findsWidgets);
       expect(find.text('Offer on the table: 12 QAR'), findsOneWidget);

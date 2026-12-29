@@ -6,6 +6,7 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../../requests/domain/item_request.dart' show RequestRole;
 import '../../reviews/presentation/review_widgets.dart';
 import '../application/orders_providers.dart';
@@ -297,13 +298,17 @@ class _MeetingCardState extends ConsumerState<_MeetingCard> {
             if (m == null)
               Text(l10n.orderMeetingNone)
             else ...<Widget>[
-              Text(
-                m.address ?? <String?>[place, area].nonNulls.join(' · '),
-                style: theme.textTheme.bodyLarge,
-              ),
+              if (m.address != null)
+                UserText(m.address!, style: theme.textTheme.bodyLarge)
+              else
+                Text(
+                  <String?>[place, area].nonNulls.join(' · '),
+                  style: theme.textTheme.bodyLarge,
+                ),
               if (m.meetAt != null)
                 Text(Formatters.dayTime(context, m.meetAt!)),
-              if (m.note != null) Text(l10n.orderMeetingNoteLine(m.note!)),
+              if (m.note != null)
+                Text(l10n.orderMeetingNoteLine(UserText.isolate(m.note!))),
               if (m.agreed)
                 Semantics(liveRegion: true, child: const _AgreedLabel())
               else

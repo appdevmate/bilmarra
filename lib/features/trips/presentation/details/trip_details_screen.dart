@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../shared/widgets/trust_widgets.dart';
 import '../../../../core/config/clock_provider.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../shared/utils/formatters.dart';
 import '../../../../shared/widgets/state_views.dart';
+import '../../../../shared/widgets/trust_widgets.dart';
+import '../../../../shared/widgets/user_text.dart';
 import '../../../favorites/domain/favorites.dart';
 import '../../../favorites/presentation/favorite_button.dart';
 import '../../../profile/application/profile_providers.dart';
@@ -296,7 +297,7 @@ class _Details extends ConsumerWidget {
           if (trip.notes != null && trip.notes!.trim().isNotEmpty)
             _Section(
               title: l10n.detailsNotes,
-              children: <Widget>[Text(trip.notes!)],
+              children: <Widget>[UserText(trip.notes!)],
             ),
           const SizedBox(height: 88),
         ],

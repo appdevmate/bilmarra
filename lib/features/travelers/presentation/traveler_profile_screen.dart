@@ -6,6 +6,8 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/trust_widgets.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../../favorites/domain/favorites.dart';
 import '../../favorites/presentation/favorite_button.dart';
 import '../../profile/application/profile_providers.dart';
@@ -13,7 +15,6 @@ import '../../profile/domain/user_profile.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
 import '../../requests/domain/item_request.dart' show RequestRole;
 import '../../reviews/application/reviews_providers.dart';
-import '../../../shared/widgets/trust_widgets.dart';
 import '../../reviews/presentation/reviews_section.dart';
 import '../../trips/application/trips_providers.dart';
 import '../../trips/domain/trip.dart';
@@ -158,7 +159,7 @@ class _Body extends ConsumerWidget {
           if (profile.bio != null &&
               profile.bio!.trim().isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),
-            Text(profile.bio!, textAlign: TextAlign.center),
+            UserText(profile.bio!, textAlign: TextAlign.center),
           ],
           if (!me) ...<Widget>[
             const SizedBox(height: 16),

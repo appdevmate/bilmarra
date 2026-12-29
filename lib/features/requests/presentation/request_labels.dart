@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../shared/widgets/status_chip.dart';
 import '../domain/item_request.dart';
 import '../domain/request_failure.dart';
 import '../domain/request_form.dart';
@@ -19,12 +20,12 @@ extension RequestStatusLabel on RequestStatus {
     RequestStatus.expired => Icons.timer_off_outlined,
   };
 
-  Color color(ColorScheme colors) => switch (this) {
-    RequestStatus.quoteAccepted => colors.primary,
+  StatusTone get tone => switch (this) {
+    RequestStatus.quoteAccepted => StatusTone.good,
     RequestStatus.rejected ||
     RequestStatus.cancelled ||
-    RequestStatus.expired => colors.onSurfaceVariant,
-    _ => colors.tertiary,
+    RequestStatus.expired => StatusTone.closed,
+    _ => StatusTone.waiting,
   };
 }
 
@@ -97,32 +98,9 @@ class RequestStatusChip extends StatelessWidget {
   final RequestStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final Color color = status.color(colors);
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: 10,
-        vertical: 4,
-      ),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(status.icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              status.label(AppLocalizations.of(context)),
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: color, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => StatusChip(
+    tone: status.tone,
+    icon: status.icon,
+    label: status.label(AppLocalizations.of(context)),
+  );
 }

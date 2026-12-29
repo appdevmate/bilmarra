@@ -10,12 +10,13 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/trust_widgets.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../../chat/presentation/chat_widgets.dart';
 import '../../orders/presentation/order_actions_bar.dart';
 import '../../orders/presentation/order_panel.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
-import '../../../shared/widgets/trust_widgets.dart';
 import '../../trips/presentation/trip_labels.dart';
 import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
 import '../application/requests_providers.dart';
@@ -221,7 +222,7 @@ class _DetailsState extends ConsumerState<_Details> {
             title: l10n.requestSectionItem,
             children: <Widget>[
               if (r.item.imagePath != null) _ItemPhoto(path: r.item.imagePath!),
-              if (r.item.description != null) Text(r.item.description!),
+              if (r.item.description != null) UserText(r.item.description!),
               _Line(
                 icon: Icons.numbers,
                 text: l10n.requestQuantityLine(r.item.quantity),
@@ -229,7 +230,7 @@ class _DetailsState extends ConsumerState<_Details> {
               if (r.item.brand != null)
                 _Line(
                   icon: Icons.sell_outlined,
-                  text: l10n.requestBrandLine(r.item.brand!),
+                  text: l10n.requestBrandLine(UserText.isolate(r.item.brand!)),
                 ),
               _Line(
                 icon: Icons.compare_arrows,
@@ -256,7 +257,9 @@ class _DetailsState extends ConsumerState<_Details> {
               if (r.instructions != null)
                 _Line(
                   icon: Icons.notes,
-                  text: l10n.requestInstructionsLine(r.instructions!),
+                  text: l10n.requestInstructionsLine(
+                    UserText.isolate(r.instructions!),
+                  ),
                 ),
               if (r.item.urlHost != null) _LinkRow(request: r),
               _Note(text: l10n.requestFeeInfoNote),
@@ -430,7 +433,7 @@ class _OfferTile extends StatelessWidget {
                 ),
                 if (offer.note != null)
                   Text(
-                    l10n.requestOfferNote(offer.note!),
+                    l10n.requestOfferNote(UserText.isolate(offer.note!)),
                     style: theme.textTheme.bodyMedium,
                   ),
               ],

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/utils/formatters.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../../profile/application/profile_providers.dart';
 import '../application/chat_providers.dart';
 import '../domain/chat.dart';
@@ -200,7 +201,7 @@ class ChatBubble extends ConsumerWidget {
           ),
           if (m.text != null) ...<Widget>[
             const SizedBox(height: 6),
-            Text(
+            UserText(
               m.text!,
               style: theme.textTheme.bodyLarge?.copyWith(color: fg),
             ),
@@ -211,7 +212,7 @@ class ChatBubble extends ConsumerWidget {
         l10n.chatMessageUnsupported,
         style: theme.textTheme.bodyMedium?.copyWith(color: fg),
       ),
-      _ => Text(
+      _ => UserText(
         m.text ?? '',
         style: theme.textTheme.bodyLarge?.copyWith(color: fg),
       ),

@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:bilmarra/core/push/push_client.dart';
+import 'package:bilmarra/core/push/push_service.dart';
+import 'package:bilmarra/core/theme/app_colors.dart';
 import 'package:bilmarra/features/authentication/application/auth_providers.dart';
-import 'package:bilmarra/features/profile/application/session_status.dart';
 import 'package:bilmarra/features/chat/presentation/chat_screen.dart';
 import 'package:bilmarra/features/home/presentation/home_screen.dart';
 import 'package:bilmarra/features/invites/data/invites_repository.dart';
@@ -11,16 +12,15 @@ import 'package:bilmarra/features/notifications/domain/app_notification.dart';
 import 'package:bilmarra/features/notifications/presentation/notification_settings_screen.dart';
 import 'package:bilmarra/features/notifications/presentation/notifications_screen.dart';
 import 'package:bilmarra/features/orders/domain/order.dart';
+import 'package:bilmarra/features/profile/application/session_status.dart';
 import 'package:bilmarra/features/requests/domain/item_request.dart';
 import 'package:bilmarra/features/requests/presentation/request_details_screen.dart';
 import 'package:bilmarra/features/reviews/domain/review.dart';
 import 'package:bilmarra/features/reviews/presentation/review_screen.dart';
 import 'package:bilmarra/features/reviews/presentation/review_widgets.dart';
+import 'package:bilmarra/features/travelers/presentation/traveler_profile_screen.dart';
 import 'package:bilmarra/features/trips/domain/trip_report.dart';
 import 'package:bilmarra/features/trips/presentation/details/report_trip_sheet.dart';
-import 'package:bilmarra/features/travelers/presentation/traveler_profile_screen.dart';
-import 'package:bilmarra/core/push/push_service.dart';
-import 'package:bilmarra/core/theme/app_colors.dart';
 import 'package:bilmarra/shared/widgets/trust_widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -597,6 +597,15 @@ void main() {
         testNotification(NotificationType.delivered),
       ])..failWrites = true;
       await open(tester, '/notifications', notifications: list);
+      final Finder markAll = find.widgetWithText(
+        OutlinedButton,
+        'Mark all as read',
+      );
+      expect(
+        tester.getTopLeft(find.byType(ListTile).first).dy -
+            tester.getBottomLeft(markAll).dy,
+        greaterThanOrEqualTo(8),
+      );
       await tap(tester, find.text('Mark all as read'));
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.text('Mark all as read'), findsOneWidget);

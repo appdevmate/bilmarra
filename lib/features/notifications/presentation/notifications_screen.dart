@@ -116,7 +116,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 if (i == 0) {
                   return unread
                       ? Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            16,
+                            0,
+                            16,
+                            12,
+                          ),
                           child: BusyButton(
                             label: l10n.notificationsMarkAll,
                             outlined: true,

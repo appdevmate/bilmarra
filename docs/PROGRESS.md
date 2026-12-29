@@ -5,9 +5,13 @@ Phase 8 (reviews and notifications): BUILT on 28 Dec 2026 on the Firebase
 Emulator Suite. Owner approved plan v2 on 28 Dec 2026 (BLM-D-0018): D1
 reviews open 7 days, hidden until both wrote; D2 trusted traveler badge; D3
 no names or items on a locked screen, trip alerts off at the start; D4 push
-built now and tested later; D5 invite code without reward. Company review:
-see below. Waiting for the owner phone check (BLM-T-0089). Real push is NOT
-tested. Branch `claude/project-thread-f0sm5z`.
+built now and tested later; D5 invite code without reward. All 5
+company reviewers APPROVE (round 2). Owner phone check PASSED 29 Dec 2026
+(English and Arabic); small fixes after it (BLM-T-0093) are tested by the
+automatic tests, not yet seen on the phone. Phase 8 is DONE, except real
+push, which is NOT tested (BLM-T-0090, needs a real Firebase project).
+Branch `claude/project-thread-f0sm5z`. Next: Phase 9 (admin), when the owner
+says.
 
 Phase 7 (orders and delivery): BUILT and company-reviewed on 22 Dec 2026,
 on the Firebase Emulator Suite. Owner approved plan v2.1 on 22 Dec 2026
@@ -96,6 +100,25 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
   form closes, but the other person's review shows only after the page is
   opened again.
 
+## Owner phone check, Phase 8 (29 Dec 2026): PASSED
+Real Android phone, Traveler and Customer accounts, English and Arabic.
+Worked: invite code and joined friend, notification list and bell number,
+opening from a notification, order from request to completed, reviews hidden
+until both wrote and then shown together, rating on the profile,
+notification switches. The Phase 7 fixes (BLM-T-0082, BLM-T-0083) worked too.
+Not checked on the phone: real push, dark mode, the trusted traveler badge.
+Fixes after it (BLM-T-0093; design and code review APPROVE, round 2; their last low
+points were fixed after that, as they suggested):
+- Status labels ("Sent" and all others) use dark text on a light tint, at
+  least 4.5:1 in light and dark. One shared `StatusChip`. "Your turn" is now
+  a solid tag.
+- Space under "Mark all as read". Stars always below the name in the review
+  form. "4 of 5" is no longer cut over two lines.
+- Text a person typed keeps its own direction (`UserText`), so an English
+  full stop is on the right side in the Arabic app.
+- Arabic for a full trip is now "ممتلئة" ("مكتملة" reads as completed).
+- The emulator `tick` command uses the Storage emulator.
+
 ## Company review, Phase 8
 Round 1: security APPROVE (5 low findings); code review, architect, designer
 and QA asked for changes. All fixed or listed. Round 2: all 5
@@ -108,6 +131,13 @@ line breaks without pictures: they are part of the owner phone check.
 - `flutter test`: 627 of 627 passed (one full run, after all fixes).
 - Backend: lint clean, 657 of 657 passed (12 files).
 - End to end with functions: 23 of 23 passed (6 files).
+
+## Last check run, fixes after the phone check (29 Dec 2026, cloud machine)
+- `dart format`: 0 changed. `flutter analyze`: No issues found.
+- `flutter test`: 633 of 633 passed (one full run). Functions lint clean.
+- `tick` smoke run on the emulators: no storage warning.
+- Backend and end-to-end tests not run again: no backend source changed
+  (only the emulator script).
 
 ## Done (Phase 7)
 - Backend (functions/src/orders.ts, order_moves.ts, order_writes.ts,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/utils/formatters.dart';
+import '../../../shared/widgets/status_chip.dart';
 import '../../requests/domain/item_request.dart' show RequestRole;
 import '../domain/order.dart';
 import '../domain/order_failure.dart';
@@ -24,6 +25,13 @@ extension OrderStatusLabel on OrderStatus {
     OrderStatus.expired => Icons.timer_off_outlined,
   };
 
+  StatusTone get tone => switch (this) {
+    OrderStatus.disputed => StatusTone.problem,
+    OrderStatus.cancelled || OrderStatus.expired => StatusTone.closed,
+    _ => StatusTone.good,
+  };
+
+  /// For icons. Text needs the stronger colors of [StatusChip].
   Color color(ColorScheme colors) => switch (this) {
     OrderStatus.disputed => colors.error,
     OrderStatus.cancelled || OrderStatus.expired => colors.onSurfaceVariant,
@@ -84,33 +92,11 @@ class OrderStatusChip extends StatelessWidget {
   final OrderStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final Color color = status.color(Theme.of(context).colorScheme);
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: 10,
-        vertical: 4,
-      ),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(status.icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              status.label(AppLocalizations.of(context)),
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: color, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => StatusChip(
+    tone: status.tone,
+    icon: status.icon,
+    label: status.label(AppLocalizations.of(context)),
+  );
 }
 
 /// "Your turn": this person acts next.
@@ -122,7 +108,7 @@ class YourTurnTag extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.tertiaryContainer,
+        color: theme.colorScheme.secondary,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
@@ -130,7 +116,7 @@ class YourTurnTag extends StatelessWidget {
         child: Text(
           AppLocalizations.of(context).orderYourTurn,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onTertiaryContainer,
+            color: theme.colorScheme.onSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),

@@ -9,6 +9,7 @@ import '../../../core/theme/theme_mode_controller.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/trust_widgets.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
 import '../application/profile_providers.dart';
 import '../application/view_mode_controller.dart';
@@ -243,7 +244,7 @@ class _ProfileHeader extends StatelessWidget {
                     ),
                   if (profile.bio != null) ...<Widget>[
                     const SizedBox(height: 6),
-                    Text(profile.bio!, style: text.bodySmall),
+                    UserText(profile.bio!, style: text.bodySmall),
                   ],
                 ],
               ),

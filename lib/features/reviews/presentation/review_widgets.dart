@@ -8,6 +8,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/trust_widgets.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../../orders/application/orders_providers.dart' show momentProvider;
 import '../../orders/domain/order.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
@@ -71,9 +72,10 @@ class StarInput extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: 8),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      // Always below the name: beside it, long names wrap and short ones
+      // do not, and the stars stop lining up.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           ExcludeSemantics(
             child: Text(
@@ -158,19 +160,23 @@ class ReviewTile extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (r.text != null) Text(r.text!),
-                Text(
-                  <String>[
+                if (r.text != null) UserText(r.text!),
+                // One text each, so "4 of 5" is not cut over two lines.
+                Wrap(
+                  spacing: 12,
+                  children: <Widget>[
                     for (final ReviewScore s in ReviewScore.values)
                       if (s != ReviewScore.overall)
-                        l10n.reviewStarsFor(
-                          l10n.reviewScoreName(s.name),
-                          r.scores[s] ?? 0,
+                        Text(
+                          l10n.reviewStarsFor(
+                            l10n.reviewScoreName(s.name),
+                            r.scores[s] ?? 0,
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                  ].reduce(l10n.joinDot),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  ],
                 ),
               ],
             ),
