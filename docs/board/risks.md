@@ -34,3 +34,6 @@
 | BLM-R-0029 | Trip alerts for a very popular place cost many writes | Cost | firebase-backend-engineer | At most 500 people per trip, 1 alert a day per place, 5 a day per person | Open (plan) |
 | BLM-R-0030 | Every signed-in user can read users.isSuspended | A suspension can be seen, which weakens the neutral reasons | mobile-security-specialist | Move to a server-only document (Phase 10) | Open |
 | BLM-R-0031 | An inviter with a changed app can compare the time the number of joined friends grows with new profiles, and guess who joined | Privacy (low) | mobile-security-specialist | The app shows only a number, never names | Open (accepted by security review, Low) |
+| BLM-R-0032 | Admin sign-in has no second step (TOTP needs Identity Platform on a real project) | Stolen password opens the dashboard | mobile-security-specialist | Must be on before real users; nothing is hosted until then | Open |
+| BLM-R-0033 | A suspended person can delete the account and join again with a new one | Bad actors return | mobile-security-specialist | Decide in Phase 10 with the retention rules (legal question) | Open |
+| BLM-R-0034 | One admin only: if the owner is away, orders on hold wait; a problem on the owner's own order needs a second admin | Stuck orders | Owner | Second admin before launch | Open |

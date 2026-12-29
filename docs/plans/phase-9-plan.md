@@ -1,7 +1,7 @@
 # Phase 9 plan: admin dashboard
 
-- Status: v2, after the company plan review (section 17). Waiting for the
-  owner's OK. Nothing is built yet.
+- Status: v2, after the company plan review (section 17). APPROVED
+  by the owner on 29 Dec 2026 (BLM-D-0019).
 - Date: 29 Dec 2026
 - Board: BLM-T-0094 (plan). Carry-over: BLM-R-0021 (photo evidence),
   BLM-R-0024 (orders on hold have no screen),
