@@ -1,6 +1,8 @@
 // Runs the scheduled jobs once on the LOCAL EMULATOR (never a real
 // project). The Functions emulator does not run schedules by itself.
 // Usage (emulators running): npm --prefix functions run tick
+// Test help: `npm --prefix functions run tick -- 25` runs the ORDER job as if
+// 25 hours had passed, so a delivered order completes without the real wait.
 import { runOrderLifecycle } from "../lib/orders.js";
 import { runNotificationCleanup, runReminders } from "../lib/reminders.js";
 import { runRequestLifecycle } from "../lib/requests.js";
@@ -18,13 +20,19 @@ if (!projectId.startsWith("demo-")) {
 }
 process.env.GCLOUD_PROJECT = projectId;
 
+const hoursAhead = Number(process.argv[2] ?? 0);
+if (!Number.isInteger(hoursAhead) || hoursAhead < 0 || hoursAhead > 200) {
+  console.error("Hours must be a whole number from 0 to 200.");
+  process.exit(1);
+}
+
 const result = await runTripLifecycle(new Date());
 console.log(`Trip job: ${result.activated} started, ${result.expired} expired (${projectId}, emulator)`);
 const requests = await runRequestLifecycle(new Date());
 console.log(`Request job: ${requests.expired} expired, ${requests.slotsCleared} old uploads removed`);
-const orders = await runOrderLifecycle(new Date());
+const orders = await runOrderLifecycle(new Date(Date.now() + hoursAhead * 60 * 60 * 1000));
 console.log(
-  `Order job: ${orders.expired} expired, ${orders.held} on hold, ${orders.completed} completed, ${orders.failed} failed`,
+  `Order job${hoursAhead ? ` (${hoursAhead} hours ahead)` : ""}: ${orders.expired} expired, ${orders.held} on hold, ${orders.completed} completed, ${orders.failed} failed`,
 );
 const reviews = await runReviewPublishing(new Date());
 console.log(`Review job: ${reviews.published} published, ${reviews.failed} failed`);
