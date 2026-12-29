@@ -43,6 +43,7 @@ AppNotification? notificationFromFirestore(
         : DateTime.fromMillisecondsSinceEpoch(0),
     requestId: text('requestId'),
     tripId: text('tripId'),
+    supportId: text('supportId'),
     deadlineAt: deadline is num
         ? DateTime.fromMillisecondsSinceEpoch(deadline.toInt())
         : null,

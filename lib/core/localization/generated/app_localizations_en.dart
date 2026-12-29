@@ -2155,6 +2155,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'notOpen': 'This request is no longer open.',
       'otherUnavailable': 'The other person is not available.',
       'contactInfo': 'No phone numbers, emails, links or social media names.',
+      'itemNotAllowed': 'This is not allowed on Bilmarra. Change the text, or see the list of items that are not allowed.',
       'badLink':
           'This link is not allowed. Use a shop link that starts with https://',
       'photoInvalid': 'The photo could not be used. Choose another one.',
@@ -3234,6 +3235,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'newReview': 'New review',
       'friendJoined': 'A friend joined',
       'tripAlert': 'New trip',
+      'tripRemoved': 'Your trip was removed',
+      'supportReply': 'Bilmarra support',
+      'identityResult': 'Identity check',
       'other': 'Notification',
     });
     return '$_temp0';
@@ -3268,8 +3272,269 @@ class AppLocalizationsEn extends AppLocalizations {
       'newReview': 'You have a new review.',
       'friendJoined': 'Someone joined with your invite code.',
       'tripAlert': 'There is a new trip to a place you saved.',
+      'tripRemoved':
+          'Our team removed it because it does not follow the rules.',
+      'supportReply': 'We answered your question.',
+      'identityResult': 'There is news about your identity check.',
       'other': '',
     });
     return '$_temp0';
   }
+
+  @override
+  String get helpTitle => 'Help';
+
+  @override
+  String get helpQuestions => 'Common questions';
+
+  @override
+  String get helpWrite => 'Write to us';
+
+  @override
+  String get helpWriteBody =>
+      'Did not find your answer? Send us a question. The answer comes here in the app.';
+
+  @override
+  String get helpWriteSignIn => 'Sign in to write to us';
+
+  @override
+  String get helpMine => 'My questions';
+
+  @override
+  String get helpMineEmpty => 'No questions yet';
+
+  @override
+  String get helpNew => 'New question';
+
+  @override
+  String get helpTopic => 'What is it about?';
+
+  @override
+  String helpTopicName(String topic) {
+    String _temp0 = intl.Intl.selectLogic(topic, {
+      'account': 'My account',
+      'order': 'An order',
+      'trip': 'A trip',
+      'safety': 'Safety',
+      'suspension': 'My suspension',
+      'other': 'Something else',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get helpText => 'Your question';
+
+  @override
+  String get helpTextHint =>
+      'Write 10 to 1000 characters. Do not write passwords.';
+
+  @override
+  String get helpTextInvalid => 'Write 10 to 1000 characters.';
+
+  @override
+  String get helpTopicRequired => 'Choose what it is about.';
+
+  @override
+  String helpAboutOrder(String item) {
+    return 'About this order: $item';
+  }
+
+  @override
+  String get helpAboutOrderNoName => 'About one of your orders';
+
+  @override
+  String get helpSend => 'Send';
+
+  @override
+  String get helpSent => 'Sent. We will answer here.';
+
+  @override
+  String get helpReply => 'Write a reply';
+
+  @override
+  String get helpStatusWaiting => 'Waiting for our answer';
+
+  @override
+  String get helpStatusAnswered => 'Answered';
+
+  @override
+  String get helpStatusClosed => 'Closed';
+
+  @override
+  String get helpClosedNote =>
+      'This question is closed. You can send a new one.';
+
+  @override
+  String get helpFull =>
+      'This question has the most messages allowed. Please send a new one.';
+
+  @override
+  String get helpFromUs => 'Bilmarra support';
+
+  @override
+  String get helpFromYou => 'You';
+
+  @override
+  String get helpOpenLimit =>
+      'You already have 3 open questions. Please wait for our answer first.';
+
+  @override
+  String get helpRateLimit =>
+      'You sent many messages today. Please try again tomorrow.';
+
+  @override
+  String get helpGone => 'This question is not available.';
+
+  @override
+  String get helpWithOrder => 'Get help with this order';
+
+  @override
+  String get suspendedTitle => 'Your account is suspended';
+
+  @override
+  String suspendedReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'prohibited_items': 'Reason: items that are not allowed.',
+      'scam': 'Reason: it looked like a scam.',
+      'offensive': 'Reason: offensive behavior.',
+      'fake_account': 'Reason: the account does not look real.',
+      'other': 'Reason: our rules were not followed.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get suspendedBody =>
+      'You cannot post trips, send requests or chat. You can still read, add your side to a problem, and write to us.';
+
+  @override
+  String get suspendedWrite => 'Write to us';
+
+  @override
+  String get reportPerson => 'Report this person';
+
+  @override
+  String get reportPersonBody =>
+      'Tell us what is wrong. The person will not see who reported.';
+
+  @override
+  String get itemNotAllowed =>
+      'This is not allowed on Bilmarra. Change the text, or see the list of items that are not allowed.';
+
+  @override
+  String get identityTitle => 'Confirm your identity (Level 2)';
+
+  @override
+  String get identityTestNote =>
+      'Test version: no document is asked for and nothing is really checked.';
+
+  @override
+  String get identityAsk => 'Ask for a check';
+
+  @override
+  String get identityPending => 'Your check is waiting for our team.';
+
+  @override
+  String identityRejected(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'unclear': 'Your check was not accepted: it was not clear.',
+      'no_match': 'Your check was not accepted: the details did not match.',
+      'other': 'Your check was not accepted.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get identityRevoked => 'Level 2 was removed. You can ask again.';
+
+  @override
+  String get identitySent => 'Sent. We will tell you the result.';
+
+  @override
+  String get faqWhatQ => 'What is Bilmarra?';
+
+  @override
+  String get faqWhatA =>
+      'People who are already going somewhere can bring an item for you. You agree on a small fee with them.';
+
+  @override
+  String get faqAskQ => 'How do I ask for an item?';
+
+  @override
+  String get faqAskA =>
+      'Find a trip, open it and tap the request button. Write the item, your budget and the fee you offer. The traveler can accept, decline or suggest another fee.';
+
+  @override
+  String get faqTripQ => 'How do I bring items for others?';
+
+  @override
+  String get faqTripA =>
+      'Post your trip: where, when and how many requests you can take. You need a mobile number on your account. People then send you requests.';
+
+  @override
+  String get faqPayQ => 'How do we pay?';
+
+  @override
+  String get faqPayA =>
+      'Not in the app. You agree on the price and how to pay between yourselves. The amounts in the app are information only.';
+
+  @override
+  String get faqCodeQ => 'What is the delivery code?';
+
+  @override
+  String get faqCodeA =>
+      'When you meet, the customer checks the item and shows a 6-digit code. The traveler types it in the app. Never send the code before you have the item.';
+
+  @override
+  String get faqCancelQ => 'Can I cancel an order?';
+
+  @override
+  String get faqCancelA =>
+      'Yes, until the traveler buys the item. After that, report a problem on the order page.';
+
+  @override
+  String get faqProblemQ => 'Something is wrong with my order';
+
+  @override
+  String get faqProblemA =>
+      'Open the order and report a problem. After delivery you have 24 hours. The order waits while our team looks at both sides.';
+
+  @override
+  String get faqItemsQ => 'Which items are not allowed?';
+
+  @override
+  String get faqItemsA =>
+      'For example drugs, weapons, alcohol, tobacco, vapes, prescription medicine and fake goods. The full list is on the page of items that are not allowed.';
+
+  @override
+  String get faqPhoneQ => 'Can others see my phone number?';
+
+  @override
+  String get faqPhoneA =>
+      'No. The other person sees it only if you tap to share it in the chat of an order. You can stop sharing.';
+
+  @override
+  String get faqReportQ => 'How do I block or report someone?';
+
+  @override
+  String get faqReportA =>
+      'Open the chat to block or report. You can also report a trip, a review or a profile. The other person does not see who reported.';
+
+  @override
+  String get faqLevelsQ => 'What do the levels and the badge mean?';
+
+  @override
+  String get faqLevelsA =>
+      'Level 1: the email and the mobile number are confirmed. \"Trusted traveler\": delivered to at least 5 different customers with good ratings.';
+
+  @override
+  String get faqDeleteQ => 'How do I delete my account?';
+
+  @override
+  String get faqDeleteA =>
+      'Profile, then Account and security, then Delete account. Your profile, trips and messages are removed.';
+
+  @override
+  String get helpSeeItems => 'See the items that are not allowed';
 }

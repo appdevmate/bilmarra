@@ -124,6 +124,7 @@ extension TripActionFailureMessage on TripActionFailure {
       l10n.tripActionHasPurchasedOrders,
     TripActionFailureCode.notAllowedNow => l10n.tripActionNotAllowedNow,
     TripActionFailureCode.contactInfo => l10n.tripActionContactInfo,
+    TripActionFailureCode.itemNotAllowed => l10n.itemNotAllowed,
     TripActionFailureCode.placeNotFound => l10n.tripActionPlaceNotFound,
     TripActionFailureCode.invalidInput => l10n.tripActionInvalid,
     TripActionFailureCode.internationalDisabled => l10n.tripActionInternational,

@@ -3680,7 +3680,7 @@ abstract class AppLocalizations {
   /// No description provided for @requestFailure.
   ///
   /// In en, this message translates to:
-  /// **'{code, select, phoneRequired{Add a phone number first.} ownTrip{This is your own trip.} tripClosed{This trip no longer takes requests.} tripFull{This trip is full.} declinedBefore{The traveler declined your request on this trip.} openRequestOnTrip{You already have an open request on this trip.} openRequestsLimit{You have 10 open requests. Wait for answers or cancel one.} tripWaitingLimit{This trip has too many waiting requests. Try again later.} offersLimit{No more offers on this request. Accept, decline or cancel it.} offerExpired{This offer expired.} offerChanged{The offer changed. Please check it again.} ownOffer{You made this offer. Wait for the answer.} notOpen{This request is no longer open.} otherUnavailable{The other person is not available.} contactInfo{No phone numbers, emails, links or social media names.} badLink{This link is not allowed. Use a shop link that starts with https://} photoInvalid{The photo could not be used. Choose another one.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This request is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
+  /// **'{code, select, phoneRequired{Add a phone number first.} ownTrip{This is your own trip.} tripClosed{This trip no longer takes requests.} tripFull{This trip is full.} declinedBefore{The traveler declined your request on this trip.} openRequestOnTrip{You already have an open request on this trip.} openRequestsLimit{You have 10 open requests. Wait for answers or cancel one.} tripWaitingLimit{This trip has too many waiting requests. Try again later.} offersLimit{No more offers on this request. Accept, decline or cancel it.} offerExpired{This offer expired.} offerChanged{The offer changed. Please check it again.} ownOffer{You made this offer. Wait for the answer.} notOpen{This request is no longer open.} otherUnavailable{The other person is not available.} contactInfo{No phone numbers, emails, links or social media names.} itemNotAllowed{This is not allowed on Bilmarra. Change the text, or see the list of items that are not allowed.} badLink{This link is not allowed. Use a shop link that starts with https://} photoInvalid{The photo could not be used. Choose another one.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This request is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
   String requestFailure(String code);
 
   /// No description provided for @sampleDataTag.
@@ -5132,14 +5132,428 @@ abstract class AppLocalizations {
   /// No description provided for @notificationTitle.
   ///
   /// In en, this message translates to:
-  /// **'{type, select, newRequest{New request} newOffer{New fee offer} offerAccepted{Request accepted} confirmOrder{Please confirm} requestRejected{Request not accepted} requestClosed{Request closed} requestExpired{Request ended} orderConfirmed{Order confirmed} itemPurchased{Item bought} travelerArriving{The traveler is here} delivered{Delivered} customerConfirmed{The customer got the item} orderExpired{Order ended} orderOnHold{Order on hold} problemOpened{A problem was reported} problemUpdate{Problem update} meetingSuggested{Meeting point} meetingAgreed{Meeting point agreed} tripStarting{Trip starting soon} offerReminder{Offer ends soon} orderReminder{Time is running out} leaveReview{How did it go?} newReview{New review} friendJoined{A friend joined} tripAlert{New trip} other{Notification}}'**
+  /// **'{type, select, newRequest{New request} newOffer{New fee offer} offerAccepted{Request accepted} confirmOrder{Please confirm} requestRejected{Request not accepted} requestClosed{Request closed} requestExpired{Request ended} orderConfirmed{Order confirmed} itemPurchased{Item bought} travelerArriving{The traveler is here} delivered{Delivered} customerConfirmed{The customer got the item} orderExpired{Order ended} orderOnHold{Order on hold} problemOpened{A problem was reported} problemUpdate{Problem update} meetingSuggested{Meeting point} meetingAgreed{Meeting point agreed} tripStarting{Trip starting soon} offerReminder{Offer ends soon} orderReminder{Time is running out} leaveReview{How did it go?} newReview{New review} friendJoined{A friend joined} tripAlert{New trip} tripRemoved{Your trip was removed} supportReply{Bilmarra support} identityResult{Identity check} other{Notification}}'**
   String notificationTitle(String type);
 
   /// No description provided for @notificationBody.
   ///
   /// In en, this message translates to:
-  /// **'{type, select, newRequest{Someone wants you to bring an item.} newOffer{You have a new offer to answer.} offerAccepted{The traveler will bring your item.} confirmOrder{Your offer was accepted. Confirm that you will bring the item.} requestRejected{You can ask another traveler.} requestClosed{This request was closed.} requestExpired{The time to answer is over.} orderConfirmed{The traveler will bring your item.} itemPurchased{The traveler bought your item.} travelerArriving{Check your item, then show your code.} delivered{Is everything fine? Confirm or report a problem.} customerConfirmed{The customer confirmed the delivery.} orderExpired{The time limit passed.} orderOnHold{Open the order to see what you can do.} problemOpened{Open the order to add your side.} problemUpdate{There is news about a problem on this order.} meetingSuggested{A meeting point was suggested. Do you agree?} meetingAgreed{You both agreed on the meeting point.} tripStarting{The trip starts in less than 1 hour.} offerReminder{This offer is waiting for your answer.} orderReminder{This order needs a step from you.} leaveReview{You can review for 7 days after the order is completed.} newReview{You have a new review.} friendJoined{Someone joined with your invite code.} tripAlert{There is a new trip to a place you saved.} other{}}'**
+  /// **'{type, select, newRequest{Someone wants you to bring an item.} newOffer{You have a new offer to answer.} offerAccepted{The traveler will bring your item.} confirmOrder{Your offer was accepted. Confirm that you will bring the item.} requestRejected{You can ask another traveler.} requestClosed{This request was closed.} requestExpired{The time to answer is over.} orderConfirmed{The traveler will bring your item.} itemPurchased{The traveler bought your item.} travelerArriving{Check your item, then show your code.} delivered{Is everything fine? Confirm or report a problem.} customerConfirmed{The customer confirmed the delivery.} orderExpired{The time limit passed.} orderOnHold{Open the order to see what you can do.} problemOpened{Open the order to add your side.} problemUpdate{There is news about a problem on this order.} meetingSuggested{A meeting point was suggested. Do you agree?} meetingAgreed{You both agreed on the meeting point.} tripStarting{The trip starts in less than 1 hour.} offerReminder{This offer is waiting for your answer.} orderReminder{This order needs a step from you.} leaveReview{You can review for 7 days after the order is completed.} newReview{You have a new review.} friendJoined{Someone joined with your invite code.} tripAlert{There is a new trip to a place you saved.} tripRemoved{Our team removed it because it does not follow the rules.} supportReply{We answered your question.} identityResult{There is news about your identity check.} other{}}'**
   String notificationBody(String type);
+
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get helpTitle;
+
+  /// No description provided for @helpQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Common questions'**
+  String get helpQuestions;
+
+  /// No description provided for @helpWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to us'**
+  String get helpWrite;
+
+  /// No description provided for @helpWriteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not find your answer? Send us a question. The answer comes here in the app.'**
+  String get helpWriteBody;
+
+  /// No description provided for @helpWriteSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to write to us'**
+  String get helpWriteSignIn;
+
+  /// No description provided for @helpMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My questions'**
+  String get helpMine;
+
+  /// No description provided for @helpMineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions yet'**
+  String get helpMineEmpty;
+
+  /// No description provided for @helpNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New question'**
+  String get helpNew;
+
+  /// No description provided for @helpTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get helpTopic;
+
+  /// No description provided for @helpTopicName.
+  ///
+  /// In en, this message translates to:
+  /// **'{topic, select, account{My account} order{An order} trip{A trip} safety{Safety} suspension{My suspension} other{Something else}}'**
+  String helpTopicName(String topic);
+
+  /// No description provided for @helpText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your question'**
+  String get helpText;
+
+  /// No description provided for @helpTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write 10 to 1000 characters. Do not write passwords.'**
+  String get helpTextHint;
+
+  /// No description provided for @helpTextInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Write 10 to 1000 characters.'**
+  String get helpTextInvalid;
+
+  /// No description provided for @helpTopicRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what it is about.'**
+  String get helpTopicRequired;
+
+  /// No description provided for @helpAboutOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'About this order: {item}'**
+  String helpAboutOrder(String item);
+
+  /// No description provided for @helpAboutOrderNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'About one of your orders'**
+  String get helpAboutOrderNoName;
+
+  /// No description provided for @helpSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get helpSend;
+
+  /// No description provided for @helpSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. We will answer here.'**
+  String get helpSent;
+
+  /// No description provided for @helpReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply'**
+  String get helpReply;
+
+  /// No description provided for @helpStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for our answer'**
+  String get helpStatusWaiting;
+
+  /// No description provided for @helpStatusAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get helpStatusAnswered;
+
+  /// No description provided for @helpStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get helpStatusClosed;
+
+  /// No description provided for @helpClosedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This question is closed. You can send a new one.'**
+  String get helpClosedNote;
+
+  /// No description provided for @helpFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This question has the most messages allowed. Please send a new one.'**
+  String get helpFull;
+
+  /// No description provided for @helpFromUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Bilmarra support'**
+  String get helpFromUs;
+
+  /// No description provided for @helpFromYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get helpFromYou;
+
+  /// No description provided for @helpOpenLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have 3 open questions. Please wait for our answer first.'**
+  String get helpOpenLimit;
+
+  /// No description provided for @helpRateLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent many messages today. Please try again tomorrow.'**
+  String get helpRateLimit;
+
+  /// No description provided for @helpGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This question is not available.'**
+  String get helpGone;
+
+  /// No description provided for @helpWithOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Get help with this order'**
+  String get helpWithOrder;
+
+  /// No description provided for @suspendedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is suspended'**
+  String get suspendedTitle;
+
+  /// No description provided for @suspendedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, prohibited_items{Reason: items that are not allowed.} scam{Reason: it looked like a scam.} offensive{Reason: offensive behavior.} fake_account{Reason: the account does not look real.} other{Reason: our rules were not followed.}}'**
+  String suspendedReason(String reason);
+
+  /// No description provided for @suspendedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot post trips, send requests or chat. You can still read, add your side to a problem, and write to us.'**
+  String get suspendedBody;
+
+  /// No description provided for @suspendedWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to us'**
+  String get suspendedWrite;
+
+  /// No description provided for @reportPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this person'**
+  String get reportPerson;
+
+  /// No description provided for @reportPersonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what is wrong. The person will not see who reported.'**
+  String get reportPersonBody;
+
+  /// No description provided for @itemNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not allowed on Bilmarra. Change the text, or see the list of items that are not allowed.'**
+  String get itemNotAllowed;
+
+  /// No description provided for @identityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your identity (Level 2)'**
+  String get identityTitle;
+
+  /// No description provided for @identityTestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Test version: no document is asked for and nothing is really checked.'**
+  String get identityTestNote;
+
+  /// No description provided for @identityAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a check'**
+  String get identityAsk;
+
+  /// No description provided for @identityPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your check is waiting for our team.'**
+  String get identityPending;
+
+  /// No description provided for @identityRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, unclear{Your check was not accepted: it was not clear.} no_match{Your check was not accepted: the details did not match.} other{Your check was not accepted.}}'**
+  String identityRejected(String reason);
+
+  /// No description provided for @identityRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 2 was removed. You can ask again.'**
+  String get identityRevoked;
+
+  /// No description provided for @identitySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. We will tell you the result.'**
+  String get identitySent;
+
+  /// No description provided for @faqWhatQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What is Bilmarra?'**
+  String get faqWhatQ;
+
+  /// No description provided for @faqWhatA.
+  ///
+  /// In en, this message translates to:
+  /// **'People who are already going somewhere can bring an item for you. You agree on a small fee with them.'**
+  String get faqWhatA;
+
+  /// No description provided for @faqAskQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I ask for an item?'**
+  String get faqAskQ;
+
+  /// No description provided for @faqAskA.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a trip, open it and tap the request button. Write the item, your budget and the fee you offer. The traveler can accept, decline or suggest another fee.'**
+  String get faqAskA;
+
+  /// No description provided for @faqTripQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I bring items for others?'**
+  String get faqTripQ;
+
+  /// No description provided for @faqTripA.
+  ///
+  /// In en, this message translates to:
+  /// **'Post your trip: where, when and how many requests you can take. You need a mobile number on your account. People then send you requests.'**
+  String get faqTripA;
+
+  /// No description provided for @faqPayQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do we pay?'**
+  String get faqPayQ;
+
+  /// No description provided for @faqPayA.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the app. You agree on the price and how to pay between yourselves. The amounts in the app are information only.'**
+  String get faqPayA;
+
+  /// No description provided for @faqCodeQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the delivery code?'**
+  String get faqCodeQ;
+
+  /// No description provided for @faqCodeA.
+  ///
+  /// In en, this message translates to:
+  /// **'When you meet, the customer checks the item and shows a 6-digit code. The traveler types it in the app. Never send the code before you have the item.'**
+  String get faqCodeA;
+
+  /// No description provided for @faqCancelQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I cancel an order?'**
+  String get faqCancelQ;
+
+  /// No description provided for @faqCancelA.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, until the traveler buys the item. After that, report a problem on the order page.'**
+  String get faqCancelA;
+
+  /// No description provided for @faqProblemQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is wrong with my order'**
+  String get faqProblemQ;
+
+  /// No description provided for @faqProblemA.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the order and report a problem. After delivery you have 24 hours. The order waits while our team looks at both sides.'**
+  String get faqProblemA;
+
+  /// No description provided for @faqItemsQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Which items are not allowed?'**
+  String get faqItemsQ;
+
+  /// No description provided for @faqItemsA.
+  ///
+  /// In en, this message translates to:
+  /// **'For example drugs, weapons, alcohol, tobacco, vapes, prescription medicine and fake goods. The full list is on the page of items that are not allowed.'**
+  String get faqItemsA;
+
+  /// No description provided for @faqPhoneQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Can others see my phone number?'**
+  String get faqPhoneQ;
+
+  /// No description provided for @faqPhoneA.
+  ///
+  /// In en, this message translates to:
+  /// **'No. The other person sees it only if you tap to share it in the chat of an order. You can stop sharing.'**
+  String get faqPhoneA;
+
+  /// No description provided for @faqReportQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I block or report someone?'**
+  String get faqReportQ;
+
+  /// No description provided for @faqReportA.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the chat to block or report. You can also report a trip, a review or a profile. The other person does not see who reported.'**
+  String get faqReportA;
+
+  /// No description provided for @faqLevelsQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What do the levels and the badge mean?'**
+  String get faqLevelsQ;
+
+  /// No description provided for @faqLevelsA.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 1: the email and the mobile number are confirmed. \"Trusted traveler\": delivered to at least 5 different customers with good ratings.'**
+  String get faqLevelsA;
+
+  /// No description provided for @faqDeleteQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I delete my account?'**
+  String get faqDeleteQ;
+
+  /// No description provided for @faqDeleteA.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile, then Account and security, then Delete account. Your profile, trips and messages are removed.'**
+  String get faqDeleteA;
+
+  /// No description provided for @helpSeeItems.
+  ///
+  /// In en, this message translates to:
+  /// **'See the items that are not allowed'**
+  String get helpSeeItems;
 }
 
 class _AppLocalizationsDelegate

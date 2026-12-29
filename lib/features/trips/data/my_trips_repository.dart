@@ -81,6 +81,8 @@ TripActionFailure mapTripCallableError(String code, String? message) {
       TripActionFailureCode.openTripsLimit,
     ('resource-exhausted', _) => TripActionFailureCode.rateLimited,
     ('invalid-argument', 'contact-info') => TripActionFailureCode.contactInfo,
+    ('invalid-argument', 'item-not-allowed') =>
+      TripActionFailureCode.itemNotAllowed,
     ('invalid-argument', _) => TripActionFailureCode.invalidInput,
     ('not-found', 'place-not-found') => TripActionFailureCode.placeNotFound,
     ('not-found', _) => TripActionFailureCode.notFound,

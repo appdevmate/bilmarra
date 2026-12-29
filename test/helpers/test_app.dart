@@ -22,6 +22,8 @@ import 'sample_trip_repository.dart';
 import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
 import 'package:bilmarra/features/trips/data/trip_repository.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
+import 'package:bilmarra/features/support/application/support_providers.dart';
+import 'package:bilmarra/features/verification/application/identity_providers.dart';
 import 'package:bilmarra/features/orders/application/orders_providers.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/shared/utils/formatters.dart';
@@ -33,6 +35,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_chat.dart';
 import 'fake_orders.dart';
 import 'fake_phase8.dart';
+import 'fake_phase9.dart';
 import 'fake_requests.dart';
 import 'fakes.dart';
 
@@ -116,6 +119,8 @@ Future<void> pumpBilmarraApp(
   FakeReviews? reviews,
   FakeNotifications? notifications,
   FakeInvites? invites,
+  FakeSupport? support,
+  FakeIdentity? identity,
   FakePush? push,
   Future<void> Function()? clearLocalData,
   Map<String, Object> prefs = const <String, Object>{},
@@ -172,6 +177,12 @@ Future<void> pumpBilmarraApp(
         reviewsRepositoryProvider.overrideWithValue(reviews ?? FakeReviews()),
         notificationsRepositoryProvider.overrideWithValue(
           notifications ?? FakeNotifications(),
+        ),
+        supportRepositoryProvider.overrideWithValue(support ?? FakeSupport()),
+        // The test version of the identity check, only when a test asks.
+        identityCheckAvailableProvider.overrideWithValue(identity != null),
+        identityRepositoryProvider.overrideWithValue(
+          identity ?? FakeIdentity(),
         ),
         invitesRepositoryProvider.overrideWithValue(invites ?? FakeInvites()),
         // No push, as in the emulator build, unless a test brings a phone.

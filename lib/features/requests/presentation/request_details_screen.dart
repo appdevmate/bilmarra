@@ -344,6 +344,16 @@ class _DetailsState extends ConsumerState<_Details> {
                 onPressed: () => _requestAgain(context, r),
               ),
             ),
+          if (isOrder)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: 8),
+              child: TextButton.icon(
+                icon: const Icon(Icons.help_outline),
+                label: Text(l10n.helpWithOrder),
+                onPressed: () =>
+                    context.push(AppRoutes.helpNewAbout(orderId: r.id)),
+              ),
+            ),
           const SizedBox(height: 96),
         ],
       ),

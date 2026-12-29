@@ -36,6 +36,10 @@ import '../../features/profile/presentation/policy_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/saved_addresses_screen.dart';
 import '../../features/favorites/presentation/favorites_screen.dart';
+import '../../features/support/domain/support_request.dart';
+import '../../features/support/presentation/help_screen.dart';
+import '../../features/support/presentation/new_question_screen.dart';
+import '../../features/support/presentation/question_screen.dart';
 import '../../features/travelers/presentation/traveler_profile_screen.dart';
 import '../../features/trips/domain/trip_query.dart';
 import '../../features/trips/presentation/details/trip_details_screen.dart';
@@ -315,6 +319,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'invite',
                     parentNavigatorKey: rootKey,
                     builder: (_, _) => const InviteScreen(),
+                  ),
+                  GoRoute(
+                    path: 'help',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const HelpScreen(),
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, GoRouterState state) => NewQuestionScreen(
+                          orderId: state.uri.queryParameters['order'],
+                          topic: SupportTopic.values
+                              .asNameMap()[state.uri.queryParameters['topic']],
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'requests/:id',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, GoRouterState state) =>
+                            QuestionScreen(id: state.pathParameters['id']!),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'blocked',

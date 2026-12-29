@@ -1,8 +1,8 @@
 import 'qatar_area.dart';
 
 /// Public profile (users/{uid}). Readable by signed-in users. Never holds
-/// email or phone. verificationLevel, ratings and suspension are set only
-/// by the backend.
+/// email or phone. verificationLevel and ratings are set only by the
+/// backend.
 class PublicProfile {
   const PublicProfile({
     required this.uid,
@@ -17,7 +17,6 @@ class PublicProfile {
     this.customerRatingCount = 0,
     this.isTrustedTraveler = false,
     this.completedOrders = 0,
-    this.isSuspended = false,
     this.isSample = false,
   });
 
@@ -39,7 +38,6 @@ class PublicProfile {
   /// "Trusted traveler" badge (SPEC 6, Level 3). Worked out by the backend.
   final bool isTrustedTraveler;
   final int completedOrders;
-  final bool isSuspended;
 
   /// Seeded test traveler (emulator). The UI shows the "Sample data" banner.
   final bool isSample;
@@ -59,7 +57,6 @@ class PublicProfile {
             (json['customerRatingCount'] as num?)?.toInt() ?? 0,
         isTrustedTraveler: json['isTrustedTraveler'] == true,
         completedOrders: (json['completedOrders'] as num?)?.toInt() ?? 0,
-        isSuspended: json['isSuspended'] == true,
         isSample: json['isSample'] == true,
       );
 }
@@ -71,6 +68,7 @@ class PrivateProfile {
     this.email,
     this.phone,
     this.ageConfirmed18 = false,
+    this.suspensionReason,
   });
 
   final String preferredLanguage;
@@ -78,11 +76,19 @@ class PrivateProfile {
   final String? phone;
   final bool ageConfirmed18;
 
+  /// The reason group while the account is suspended, else null.
+  final String? suspensionReason;
+
   static PrivateProfile fromJson(Map<String, Object?> json) => PrivateProfile(
     preferredLanguage: (json['preferredLanguage'] as String?) ?? 'ar',
     email: json['email'] as String?,
     phone: json['phone'] as String?,
     ageConfirmed18: json['ageConfirmed18'] == true,
+    suspensionReason: switch (json['suspension']) {
+      {'reason': final String reason} => reason,
+      null => null,
+      _ => 'other',
+    },
   );
 }
 

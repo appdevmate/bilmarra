@@ -14,6 +14,7 @@ import '../../profile/application/profile_providers.dart';
 import '../../profile/domain/qatar_area.dart';
 import '../../profile/domain/user_profile.dart';
 import '../../profile/presentation/widgets/profile_widgets.dart';
+import '../../support/presentation/suspended_banner.dart';
 import '../../trips/application/trips_providers.dart';
 import '../../trips/domain/recent_search.dart';
 import '../../trips/domain/place.dart';
@@ -61,6 +62,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: CustomScrollView(
               slivers: <Widget>[
                 const SliverToBoxAdapter(child: _HomeHeader()),
+                const SliverPadding(
+                  padding: EdgeInsetsDirectional.symmetric(horizontal: 16),
+                  sliver: SliverToBoxAdapter(child: SuspendedBanner()),
+                ),
                 const SliverToBoxAdapter(child: _CategoryStrip()),
                 // A refresh keeps the current sections on screen.
                 ...switch (trips) {

@@ -28,7 +28,10 @@ enum NotificationType {
   leaveReview('leave_review'),
   newReview('new_review'),
   friendJoined('friend_joined'),
-  tripAlert('trip_alert');
+  tripAlert('trip_alert'),
+  tripRemoved('trip_removed'),
+  supportReply('support_reply'),
+  identityResult('identity_result');
 
   const NotificationType(this.wire);
 
@@ -51,6 +54,7 @@ class AppNotification {
     required this.createdAt,
     this.requestId,
     this.tripId,
+    this.supportId,
     this.deadlineAt,
     this.isRead = false,
   });
@@ -60,6 +64,7 @@ class AppNotification {
   final DateTime createdAt;
   final String? requestId;
   final String? tripId;
+  final String? supportId;
   final DateTime? deadlineAt;
   final bool isRead;
 
@@ -67,11 +72,15 @@ class AppNotification {
   String? get route {
     final String? request = requestId;
     final String? trip = tripId;
+    final String? support = supportId;
     return switch (type) {
       NotificationType.friendJoined => AppRoutes.invite,
       NotificationType.leaveReview || NotificationType.newReview
           when request != null =>
         AppRoutes.orderReview(request),
+      NotificationType.supportReply when support != null =>
+        AppRoutes.helpRequest(support),
+      NotificationType.identityResult => AppRoutes.account,
       _ when request != null => AppRoutes.requestDetails(request),
       _ when trip != null => AppRoutes.tripDetails(trip),
       _ => null,

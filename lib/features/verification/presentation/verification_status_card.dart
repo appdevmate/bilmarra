@@ -7,7 +7,9 @@ import '../../authentication/domain/auth_user.dart';
 import '../../authentication/presentation/auth_messages.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
+import '../application/identity_providers.dart';
 import '../domain/verification_steps.dart';
+import 'identity_check_section.dart';
 
 /// Shows the verification level (set by the backend) and the steps left
 /// for Level 1 (verified email + verified phone).
@@ -97,6 +99,8 @@ class _VerificationStatusCardState
                 label: Text(l10n.verificationCheckAgain),
               ),
             ],
+            if (widget.level == 1 && ref.watch(identityCheckAvailableProvider))
+              const IdentityCheckSection(),
           ],
         ),
       ),

@@ -447,7 +447,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Deleted user'), findsOneWidget);
       // No report button on my own review.
-      expect(find.byIcon(Icons.flag_outlined), findsNWidgets(2));
+      expect(find.byIcon(Icons.flag_outlined), findsNWidgets(3));
       await tap(tester, find.byIcon(Icons.flag_outlined).first);
       await tap(tester, find.byType(RadioListTile<ReportReason>).first);
       await tap(tester, find.widgetWithText(FilledButton, 'Send report'));

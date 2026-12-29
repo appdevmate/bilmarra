@@ -134,7 +134,6 @@ void main() {
     });
     expect(p.verificationLevel, 1);
     expect(p.city, isNull, reason: 'unknown areas are ignored');
-    expect(p.isSuspended, isFalse);
     expect(p.ratingCount, 0);
     final PublicProfile empty = PublicProfile.fromJson(
       'u',

@@ -281,6 +281,15 @@ class FakeProfileRepository implements ProfileRepository {
     _changes.add(null);
   }
 
+  /// Suspends the signed-in person (their own banner).
+  void suspend(String uid, String? reason) {
+    _private[uid] = PrivateProfile(
+      preferredLanguage: 'en',
+      suspensionReason: reason,
+    );
+    _notify();
+  }
+
   PublicProfile? profileOf(String uid) => _public[uid];
 
   /// Adds another user's public profile (for example a sample traveler).
@@ -556,6 +565,10 @@ class FakeReportRepository implements ReportRepository {
     }
     reports.add('$tripId:${reason.id}:${note ?? ''}');
   }
+
+  @override
+  Future<void> reportPerson(String uid, ReportReason reason, String? note) =>
+      reportTrip('user/$uid', reason, note);
 
   @override
   Future<void> reportReview(

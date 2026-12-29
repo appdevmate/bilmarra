@@ -17,7 +17,10 @@ import '../../requests/domain/item_request.dart' show RequestRole;
 import '../../reviews/application/reviews_providers.dart';
 import '../../reviews/presentation/reviews_section.dart';
 import '../../trips/application/trips_providers.dart';
+import '../../trips/data/report_repository.dart';
 import '../../trips/domain/trip.dart';
+import '../../trips/domain/trip_report.dart';
+import '../../trips/presentation/details/report_trip_sheet.dart';
 import '../../trips/presentation/widgets/trip_card.dart';
 
 /// A traveler's public profile (signed-in users only: route guard and
@@ -44,7 +47,7 @@ class TravelerProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.travelerProfileTitle)),
       body: switch (profile) {
-        AsyncData(value: final PublicProfile p) when !p.isSuspended => _Body(
+        AsyncData(value: final PublicProfile p) => _Body(
           profile: p,
           asCustomer: asCustomer,
         ),
@@ -66,6 +69,24 @@ class _Body extends ConsumerWidget {
 
   final PublicProfile profile;
   final bool asCustomer;
+
+  Future<void> _report(BuildContext context, WidgetRef ref) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ReportRepository reports = ref.read(reportRepositoryProvider);
+    final bool? sent = await showReportSheet(
+      context,
+      title: l10n.reportPerson,
+      body: l10n.reportPersonBody,
+      send: (ReportReason reason, String? note) =>
+          reports.reportPerson(profile.uid, reason, note),
+    );
+    if (sent ?? false) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.reportSent)));
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -168,6 +189,16 @@ class _Body extends ConsumerWidget {
                 type: FavoriteType.traveler,
                 targetId: profile.uid,
                 returnPath: AppRoutes.traveler(profile.uid),
+              ),
+            ),
+          ],
+          if (!me) ...<Widget>[
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => _report(context, ref),
+                icon: const Icon(Icons.flag_outlined),
+                label: Text(l10n.reportPerson),
               ),
             ),
           ],

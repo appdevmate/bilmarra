@@ -26,6 +26,9 @@ enum TripActionFailureCode {
   /// Notes hold a phone number, email, link or social handle.
   contactInfo,
 
+  /// Notes hold a blocked word (Phase 9).
+  itemNotAllowed,
+
   /// The place is no longer in the list.
   placeNotFound,
 

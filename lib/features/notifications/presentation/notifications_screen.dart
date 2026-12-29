@@ -39,6 +39,9 @@ extension NotificationIcon on NotificationType {
     NotificationType.leaveReview ||
     NotificationType.newReview => Icons.star_outline_rounded,
     NotificationType.friendJoined => Icons.group_add_outlined,
+    NotificationType.tripRemoved => Icons.block,
+    NotificationType.supportReply => Icons.support_agent,
+    NotificationType.identityResult => Icons.verified_user_outlined,
   };
 }
 

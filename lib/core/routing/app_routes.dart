@@ -50,6 +50,15 @@ abstract final class AppRoutes {
   static const String notificationSettings = '/profile/notifications';
   static const String invite = '/profile/invite';
 
+  // Help (Phase 9). The page is public; writing needs an account.
+  static const String help = '/profile/help';
+  static const String helpNew = '/profile/help/new';
+  static String helpNewAbout({String? orderId, String? topic}) => Uri(
+    path: helpNew,
+    queryParameters: <String, String>{'order': ?orderId, 'topic': ?topic},
+  ).toString();
+  static String helpRequest(String id) => '$help/requests/$id';
+
   // Sign-in and account (Phase 2).
   static const String signIn = '/sign-in';
   static const String signInEmail = '/sign-in/email';
@@ -92,6 +101,7 @@ abstract final class AppRoutes {
     notifications,
     notificationSettings,
     invite,
+    helpNew,
   };
 
   /// Firestore-style document ids in paths (letters, digits, _ and -).
@@ -116,6 +126,10 @@ abstract final class AppRoutes {
     r'/(chat|handover|meeting|problem|review)$',
   );
 
+  static final RegExp _helpRequestPath = RegExp(
+    r'^/profile/help/requests/[A-Za-z0-9_-]{1,128}$',
+  );
+
   /// True when [path] needs a signed-in user with a profile. Matches route
   /// patterns too: traveler profiles are for signed-in users only (their
   /// photos and details are not public), and so are editing a trip, the
@@ -126,7 +140,8 @@ abstract final class AppRoutes {
       _tripEditPath.hasMatch(path) ||
       _tripRequestPath.hasMatch(path) ||
       _requestPath.hasMatch(path) ||
-      _requestStepPath.hasMatch(path);
+      _requestStepPath.hasMatch(path) ||
+      _helpRequestPath.hasMatch(path);
 
   /// Places a signed-in user may return to after signing in. Anything else
   /// in a `from` parameter is ignored (no open redirects).
@@ -146,6 +161,8 @@ abstract final class AppRoutes {
     notifications,
     notificationSettings,
     invite,
+    help,
+    helpNew,
   };
 
   /// Where a guest goes to sign in, coming back to [from] afterwards.
@@ -190,7 +207,8 @@ abstract final class AppRoutes {
         _tripRequestPath.hasMatch(uri.path) ||
         _requestPath.hasMatch(uri.path) ||
         _requestStepPath.hasMatch(uri.path) ||
-        _travelerPath.hasMatch(uri.path);
+        _travelerPath.hasMatch(uri.path) ||
+        _helpRequestPath.hasMatch(uri.path);
     if (!known) return null;
     return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
   }

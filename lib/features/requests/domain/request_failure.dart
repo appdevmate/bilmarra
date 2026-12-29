@@ -46,6 +46,9 @@ enum RequestFailureCode {
   /// Text holds a phone number, email, link or social handle.
   contactInfo,
 
+  /// The item is on the list of blocked words (Phase 9).
+  itemNotAllowed,
+
   /// The product link is not allowed.
   badLink,
 
@@ -103,6 +106,8 @@ RequestFailure mapRequestCallableError(String code, String? message) {
     ('resource-exhausted', _) => RequestFailureCode.rateLimited,
     ('aborted', _) => RequestFailureCode.offerChanged,
     ('invalid-argument', 'contact-info') => RequestFailureCode.contactInfo,
+    ('invalid-argument', 'item-not-allowed') =>
+      RequestFailureCode.itemNotAllowed,
     ('invalid-argument', 'invalid-productUrl') => RequestFailureCode.badLink,
     ('invalid-argument', 'invalid-photo') => RequestFailureCode.photoInvalid,
     ('invalid-argument', _) => RequestFailureCode.invalidInput,

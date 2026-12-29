@@ -10,6 +10,7 @@ import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/trust_widgets.dart';
 import '../../../shared/widgets/user_text.dart';
+import '../../support/presentation/suspended_banner.dart';
 import '../../trips/presentation/widgets/trip_card.dart' show VerificationBadge;
 import '../application/profile_providers.dart';
 import '../application/view_mode_controller.dart';
@@ -33,6 +34,7 @@ class ProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          const SuspendedBanner(),
           switch (status) {
             SessionStatus.ready when profile.value != null => _ProfileHeader(
               profile: profile.value!,
@@ -110,6 +112,16 @@ class ProfileScreen extends ConsumerWidget {
           ],
           const SizedBox(height: 24),
           const _Settings(),
+          const SizedBox(height: 8),
+          // For everyone, also guests.
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: Text(l10n.helpTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.help),
+            ),
+          ),
           if (status == SessionStatus.ready ||
               status == SessionStatus.needsProfile) ...<Widget>[
             const SizedBox(height: 24),

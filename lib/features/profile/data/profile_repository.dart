@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -100,7 +102,21 @@ class FirebaseProfileRepository implements ProfileRepository {
       .map((DocumentSnapshot<Map<String, dynamic>> s) {
         final Map<String, dynamic>? data = s.data();
         return data == null ? null : PublicProfile.fromJson(uid, data);
-      });
+      })
+      .transform(
+        StreamTransformer<PublicProfile?, PublicProfile?>.fromHandlers(
+          handleError:
+              (Object e, StackTrace st, EventSink<PublicProfile?> sink) {
+                // Phase 9: someone else's missing or suspended profile is
+                // refused by the rules. Both read as "not available".
+                if (e is FirebaseException && e.code == 'permission-denied') {
+                  sink.add(null);
+                } else {
+                  sink.addError(e, st);
+                }
+              },
+        ),
+      );
 
   @override
   Stream<PrivateProfile?> watchPrivateProfile(String uid) => _db

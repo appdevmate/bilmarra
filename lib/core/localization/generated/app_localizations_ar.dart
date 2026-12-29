@@ -2151,6 +2151,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'notOpen': 'هالطلب مو مفتوح الحين.',
       'otherUnavailable': 'الطرف الثاني مو متاح.',
       'contactInfo': 'بدون أرقام جوال أو إيميلات أو روابط أو حسابات تواصل.',
+      'itemNotAllowed':
+          'هذا ممنوع في بالمرّة. عدّل النص، أو شوف قائمة الأغراض الممنوعة.',
       'badLink': 'هالرابط مو مسموح. استخدم رابط متجر يبدأ بـ https://',
       'photoInvalid': 'ما قدرنا نستخدم الصورة. اختر صورة ثانية.',
       'invalidInput': 'بعض التفاصيل غلط. راجعها.',
@@ -3215,6 +3217,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'newReview': 'تقييم جديد',
       'friendJoined': 'انضم صديق',
       'tripAlert': 'رحلة جديدة',
+      'tripRemoved': 'انشالت رحلتك',
+      'supportReply': 'دعم بالمرّة',
+      'identityResult': 'التحقق من الهوية',
       'other': 'إشعار',
     });
     return '$_temp0';
@@ -3248,8 +3253,263 @@ class AppLocalizationsAr extends AppLocalizations {
       'newReview': 'عندك تقييم جديد.',
       'friendJoined': 'شخص انضم برمز دعوتك.',
       'tripAlert': 'فيه رحلة جديدة لمكان حفظته.',
+      'tripRemoved': 'فريقنا شالها لأنها تخالف القوانين.',
+      'supportReply': 'ردينا على سؤالك.',
+      'identityResult': 'فيه جديد بخصوص التحقق من هويتك.',
       'other': '',
     });
     return '$_temp0';
   }
+
+  @override
+  String get helpTitle => 'المساعدة';
+
+  @override
+  String get helpQuestions => 'أسئلة متكررة';
+
+  @override
+  String get helpWrite => 'راسلنا';
+
+  @override
+  String get helpWriteBody =>
+      'ما لقيت جوابك؟ أرسل لنا سؤالك، والرد يوصلك هنا في التطبيق.';
+
+  @override
+  String get helpWriteSignIn => 'سجّل دخولك عشان تراسلنا';
+
+  @override
+  String get helpMine => 'أسئلتي';
+
+  @override
+  String get helpMineEmpty => 'ما عندك أسئلة';
+
+  @override
+  String get helpNew => 'سؤال جديد';
+
+  @override
+  String get helpTopic => 'عن وش السؤال؟';
+
+  @override
+  String helpTopicName(String topic) {
+    String _temp0 = intl.Intl.selectLogic(topic, {
+      'account': 'حسابي',
+      'order': 'طلب',
+      'trip': 'رحلة',
+      'safety': 'السلامة',
+      'suspension': 'إيقاف حسابي',
+      'other': 'شي ثاني',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get helpText => 'سؤالك';
+
+  @override
+  String get helpTextHint => 'اكتب من 10 إلى 1000 حرف. لا تكتب كلمات مرور.';
+
+  @override
+  String get helpTextInvalid => 'اكتب من 10 إلى 1000 حرف.';
+
+  @override
+  String get helpTopicRequired => 'اختر عن وش السؤال.';
+
+  @override
+  String helpAboutOrder(String item) {
+    return 'بخصوص هذا الطلب: $item';
+  }
+
+  @override
+  String get helpAboutOrderNoName => 'بخصوص واحد من طلباتك';
+
+  @override
+  String get helpSend => 'أرسل';
+
+  @override
+  String get helpSent => 'وصلنا سؤالك. الرد بيكون هنا.';
+
+  @override
+  String get helpReply => 'اكتب رد';
+
+  @override
+  String get helpStatusWaiting => 'ينتظر ردنا';
+
+  @override
+  String get helpStatusAnswered => 'تم الرد';
+
+  @override
+  String get helpStatusClosed => 'مقفل';
+
+  @override
+  String get helpClosedNote => 'هذا السؤال مقفل. تقدر ترسل سؤال جديد.';
+
+  @override
+  String get helpFull =>
+      'وصل هذا السؤال لأكثر عدد من الرسائل. أرسل سؤال جديد لو سمحت.';
+
+  @override
+  String get helpFromUs => 'دعم بالمرّة';
+
+  @override
+  String get helpFromYou => 'أنت';
+
+  @override
+  String get helpOpenLimit => 'عندك 3 أسئلة مفتوحة. انتظر ردنا أول لو سمحت.';
+
+  @override
+  String get helpRateLimit => 'أرسلت رسائل كثيرة اليوم. حاول بكرة لو سمحت.';
+
+  @override
+  String get helpGone => 'هذا السؤال غير متوفر.';
+
+  @override
+  String get helpWithOrder => 'اطلب مساعدة في هذا الطلب';
+
+  @override
+  String get suspendedTitle => 'حسابك موقوف';
+
+  @override
+  String suspendedReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'prohibited_items': 'السبب: أغراض ممنوعة.',
+      'scam': 'السبب: اشتباه في احتيال.',
+      'offensive': 'السبب: تصرف مسيء.',
+      'fake_account': 'السبب: الحساب ما يبين إنه حقيقي.',
+      'other': 'السبب: مخالفة قوانين التطبيق.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get suspendedBody =>
+      'ما تقدر تنشر رحلات أو ترسل طلبات أو تستخدم المحادثة. تقدر تتصفح، وتضيف وجهة نظرك في مشكلة، وتراسلنا.';
+
+  @override
+  String get suspendedWrite => 'راسلنا';
+
+  @override
+  String get reportPerson => 'بلّغ عن هذا الشخص';
+
+  @override
+  String get reportPersonBody => 'قل لنا وش المشكلة. الشخص ما بيعرف من بلّغ.';
+
+  @override
+  String get itemNotAllowed =>
+      'هذا ممنوع في بالمرّة. عدّل النص، أو شوف قائمة الأغراض الممنوعة.';
+
+  @override
+  String get identityTitle => 'أكّد هويتك (المستوى 2)';
+
+  @override
+  String get identityTestNote =>
+      'نسخة تجريبية: ما نطلب أي وثيقة وما فيه تحقق فعلي.';
+
+  @override
+  String get identityAsk => 'اطلب التحقق';
+
+  @override
+  String get identityPending => 'طلب التحقق ينتظر فريقنا.';
+
+  @override
+  String identityRejected(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'unclear': 'ما انقبل التحقق: المعلومات غير واضحة.',
+      'no_match': 'ما انقبل التحقق: البيانات ما تطابقت.',
+      'other': 'ما انقبل التحقق.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get identityRevoked => 'انشال المستوى 2. تقدر تطلب مرة ثانية.';
+
+  @override
+  String get identitySent => 'تم الإرسال. بنخبرك بالنتيجة.';
+
+  @override
+  String get faqWhatQ => 'وش هو تطبيق بالمرّة؟';
+
+  @override
+  String get faqWhatA =>
+      'ناس رايحين مشوار أصلاً يقدرون يجيبون لك غرض معهم، وتتفقون على أجرة بسيطة.';
+
+  @override
+  String get faqAskQ => 'كيف أطلب غرض؟';
+
+  @override
+  String get faqAskA =>
+      'دوّر على رحلة وافتحها واضغط زر الطلب. اكتب الغرض وميزانيتك والأجرة اللي تعرضها. المسافر يقدر يقبل أو يرفض أو يقترح أجرة ثانية.';
+
+  @override
+  String get faqTripQ => 'كيف أجيب أغراض للناس؟';
+
+  @override
+  String get faqTripA =>
+      'انشر رحلتك: وين ومتى وكم طلب تقدر تاخذ. لازم يكون في حسابك رقم جوال. بعدها توصلك الطلبات.';
+
+  @override
+  String get faqPayQ => 'كيف ندفع؟';
+
+  @override
+  String get faqPayA =>
+      'مو عن طريق التطبيق. تتفقون بينكم على السعر وطريقة الدفع. المبالغ في التطبيق للعلم فقط.';
+
+  @override
+  String get faqCodeQ => 'وش رمز التسليم؟';
+
+  @override
+  String get faqCodeA =>
+      'وقت اللقاء، صاحب الطلب يشيّك على الغرض ويعرض رمز من 6 أرقام، والمسافر يكتبه في التطبيق. لا ترسل الرمز قبل ما تستلم الغرض.';
+
+  @override
+  String get faqCancelQ => 'أقدر ألغي الطلب؟';
+
+  @override
+  String get faqCancelA =>
+      'نعم، قبل ما يشتري المسافر الغرض. بعدها بلّغ عن مشكلة من صفحة الطلب.';
+
+  @override
+  String get faqProblemQ => 'فيه مشكلة في طلبي';
+
+  @override
+  String get faqProblemA =>
+      'افتح الطلب وبلّغ عن مشكلة. بعد التسليم عندك 24 ساعة. الطلب يتعلّق لين يراجع فريقنا كلام الطرفين.';
+
+  @override
+  String get faqItemsQ => 'وش الأغراض الممنوعة؟';
+
+  @override
+  String get faqItemsA =>
+      'مثل المخدرات والأسلحة والكحول والتبغ والفيب والأدوية بوصفة والبضاعة المقلدة. القائمة الكاملة في صفحة الأغراض الممنوعة.';
+
+  @override
+  String get faqPhoneQ => 'هل يشوف الناس رقمي؟';
+
+  @override
+  String get faqPhoneA =>
+      'لا. ما يشوفه الطرف الثاني إلا إذا ضغطت على مشاركة رقمك في محادثة الطلب. وتقدر توقف المشاركة.';
+
+  @override
+  String get faqReportQ => 'كيف أحظر أو أبلّغ عن شخص؟';
+
+  @override
+  String get faqReportA =>
+      'افتح المحادثة عشان تحظر أو تبلّغ. تقدر بعد تبلّغ عن رحلة أو تقييم أو ملف شخصي. الشخص ما يعرف من بلّغ.';
+
+  @override
+  String get faqLevelsQ => 'وش معنى المستويات والشارة؟';
+
+  @override
+  String get faqLevelsA =>
+      'المستوى 1: الإيميل ورقم الجوال مؤكدين. \"مسافر مجرّب\": سلّم لـ 5 أشخاص مختلفين على الأقل وتقييماته زينة.';
+
+  @override
+  String get faqDeleteQ => 'كيف أحذف حسابي؟';
+
+  @override
+  String get faqDeleteA =>
+      'حسابي، بعدها الحساب والأمان، بعدها حذف الحساب. ينحذف ملفك ورحلاتك ورسائلك.';
+
+  @override
+  String get helpSeeItems => 'شوف الأغراض الممنوعة';
 }
