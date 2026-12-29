@@ -21,6 +21,7 @@ import { DocumentData, FieldPath, FieldValue, Transaction } from "firebase-admin
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
+import { readPerson, requireActive } from "./account_status";
 import { requireUid } from "./auth_guard";
 import { CHAT_LIMITS, CLIENT_MESSAGE_ID, IMAGE_LIMITS, LIVE_REQUEST_STATUSES } from "./config";
 import {
@@ -38,7 +39,7 @@ import { orderRef } from "./order_writes";
 import { refuseCodeInCustomerText } from "./orders";
 import { clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { enforceRateLimit } from "./rate_limit";
-import { isLive, parseRequestId, requireActive, roleOf, systemCancel } from "./requests";
+import { isLive, parseRequestId, roleOf, systemCancel } from "./requests";
 import { hasContactOrLink } from "./validation";
 
 function invalid(field: string): HttpsError {
@@ -126,7 +127,7 @@ async function readChat(
   const [requestSnap, convSnap, profile] = await Promise.all([
     tx.get(firestore.collection("trip_requests").doc(requestId)),
     tx.get(conversationRef(requestId)),
-    tx.get(firestore.collection("users").doc(uid)),
+    readPerson(tx, uid),
   ]);
   const request = requestSnap.data();
   const role = request ? roleOf(request, uid) : null;

@@ -5,12 +5,17 @@
  * App Check is enforced in real projects. The Functions emulator does not
  * verify App Check tokens, so enforcement is off there.
  */
-import { CallableOptions, onCall } from "firebase-functions/https";
+import { CallableFunction, CallableOptions, onCall } from "firebase-functions/https";
 import { setGlobalOptions } from "firebase-functions/options";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/firestore";
 import { onSchedule } from "firebase-functions/scheduler";
 
 import { deleteMyAccountHandler } from "./account";
+import { ADMIN_HANDLERS } from "./admin";
+import { cleanUpSuspended, runSuspensionCleanup } from "./suspension";
+import { copyDisputeEvidence, copyReportEvidence, runEvidenceCleanup } from "./evidence";
+import { requestIdentityCheckHandler } from "./identity";
+import { createSupportRequestHandler, replySupportHandler } from "./support";
 import { REGION, isEmulator } from "./config";
 import { reportContentHandler, setFavoriteHandler } from "./discovery";
 import { ORDER_CODE_SECRET } from "./delivery_code";
@@ -22,7 +27,6 @@ import {
   confirmReceiptHandler,
   createDeliveryCodeHandler,
   openDisputeHandler,
-  resolveDisputeHandler,
   runOrderLifecycle,
   setMeetingPointHandler,
   submitDeliveryCodeHandler,
@@ -32,8 +36,8 @@ import { runJobs } from "./jobs";
 import { getInviteCodeHandler } from "./invites";
 import { pushChatMessage, pushNotification, registerDeviceHandler, unregisterDeviceHandler } from "./push";
 import { runNotificationCleanup, runReminders, sendTripAlerts, syncAlertFlag } from "./reminders";
-import { moderateReviewHandler, runReviewPublishing, submitReviewHandler, syncReviewSummaries } from "./reviews";
-import { runDailyTrust, trustOnProfileChange } from "./trust";
+import { runReviewPublishing, submitReviewHandler, syncReviewSummaries } from "./reviews";
+import { evaluateTrust, runDailyTrust, trustOnProfileChange } from "./trust";
 import {
   blockUserHandler,
   markConversationReadHandler,
@@ -120,14 +124,60 @@ export const confirmReceipt = onCall(callableOptions, (request) => confirmReceip
 export const openDispute = onCall(callableOptions, (request) => openDisputeHandler(request));
 export const withdrawDispute = onCall(callableOptions, (request) => withdrawDisputeHandler(request));
 export const addDisputeStatement = onCall(callableOptions, (request) => addDisputeStatementHandler(request));
-export const resolveDispute = onCall(callableOptions, (request) => resolveDisputeHandler(request));
 
 // Phase 8: reviews, notifications, invites (docs/adr/0011, 0012).
 export const submitReview = onCall(callableOptions, (request) => submitReviewHandler(request));
-export const moderateReview = onCall(callableOptions, (request) => moderateReviewHandler(request));
 export const registerDevice = onCall(callableOptions, (request) => registerDeviceHandler(request));
 export const unregisterDevice = onCall(callableOptions, (request) => unregisterDeviceHandler(request));
 export const getInviteCode = onCall(callableOptions, (request) => getInviteCodeHandler(request));
+
+// Phase 9: help and identity check (docs/adr/0014).
+export const createSupportRequest = onCall(callableOptions, (request) => createSupportRequestHandler(request));
+export const replySupport = onCall(callableOptions, (request) => replySupportHandler(request));
+export const requestIdentityCheck = onCall(callableOptions, (request) => requestIdentityCheckHandler(request));
+
+// Phase 9: the dashboard (docs/adr/0013). Every handler starts with
+// requireAdmin. Exports must be written out: Firebase reads their names.
+const adminCall = (name: keyof typeof ADMIN_HANDLERS): CallableFunction<unknown, Promise<unknown>> =>
+  onCall(callableOptions, (request): Promise<unknown> => ADMIN_HANDLERS[name](request));
+export const adminOverview = adminCall("adminOverview");
+export const adminList = adminCall("adminList");
+export const adminGet = adminCall("adminGet");
+export const adminGetPhoto = adminCall("adminGetPhoto");
+export const adminRevealContact = adminCall("adminRevealContact");
+export const decideReport = adminCall("decideReport");
+export const resolveDispute = adminCall("resolveDispute");
+export const moderateReview = adminCall("moderateReview");
+export const setSuspension = adminCall("setSuspension");
+export const clearProfileContent = adminCall("clearProfileContent");
+export const adminCancelTrip = adminCall("adminCancelTrip");
+export const adminCancelRequest = adminCall("adminCancelRequest");
+export const decideIdentityCheck = adminCall("decideIdentityCheck");
+export const answerSupport = adminCall("answerSupport");
+export const closeSupport = adminCall("closeSupport");
+export const updateBlockedWords = adminCall("updateBlockedWords");
+export const updateSettings = adminCall("updateSettings");
+
+/** A suspension closes trips and requests, and the badge is checked again. */
+export const onAccountStatusWritten = onDocumentWritten(
+  { document: "account_status/{uid}", retry: true },
+  async (event) => {
+    const after = event.data?.after?.data();
+    if (after?.suspended === true && after.cleanupDone === false) await cleanUpSuspended(event.params.uid);
+    if (after && after.suspended !== event.data?.before?.data()?.suspended) await evaluateTrust(event.params.uid);
+  },
+);
+
+/** Photo evidence: copied after the report or problem was written. */
+export const onReportWritten = onDocumentWritten({ document: "reports/{id}", retry: true }, async (event) => {
+  if (event.data?.after?.get("status") === "open") await copyReportEvidence(event.params.id);
+});
+export const onDisputeEvidence = onDocumentWritten(
+  { document: "disputes/{id}/private/{part}", retry: true },
+  async (event) => {
+    if (event.data?.after?.exists && event.params.part.startsWith("evidence")) await copyDisputeEvidence(event.params.id);
+  },
+);
 
 /** Sends the push of a new list entry. */
 export const onNotificationCreated = onDocumentCreated("notifications/{id}", async (event) => {
@@ -163,12 +213,12 @@ export const dailyTrust = onSchedule({ ...jobOptions, schedule: "every day 03:00
  */
 export const tripLifecycle = onSchedule(
   { ...jobOptions, schedule: "every 15 minutes" },
-  () => runJobs([() => runTripLifecycle(), () => runRequestLifecycle(), () => runOrderLifecycle()]),
+  () => runJobs([() => runTripLifecycle(), () => runRequestLifecycle(), () => runOrderLifecycle(), () => runSuspensionCleanup()]),
 );
 
 /** Phase 8: apart from tripLifecycle, so a long run there delays no reminder. */
 export const notificationLifecycle = onSchedule({ ...jobOptions, schedule: "every 15 minutes" }, () =>
-  runJobs([() => runReminders(), () => runReviewPublishing(), () => runNotificationCleanup()]),
+  runJobs([() => runReminders(), () => runReviewPublishing(), () => runNotificationCleanup(), () => runEvidenceCleanup()]),
 );
 
 /**
@@ -183,8 +233,7 @@ export const onTripWritten = onDocumentWritten("trips/{tripId}", async (event) =
 });
 
 /**
- * Keeps the person summaries on trips and requests fresh; cancels trips and
- * requests on suspension.
+ * Keeps the person summaries on trips and requests fresh.
  */
 export const onUserProfileWritten = onDocumentWritten("users/{uid}", async (event) => {
   const before = event.data?.before?.data();

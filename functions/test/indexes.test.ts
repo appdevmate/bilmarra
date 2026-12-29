@@ -83,4 +83,32 @@ describe("firestore.indexes.json covers the app's queries", () => {
   ])("%s (Phase 8): %s", (group, _name, fields) => {
     expect(has(group, fields)).toBe(true);
   });
+
+  it.each([
+    ["reports", ["status ASCENDING", "createdAt ASCENDING"]],
+    ["reports", ["status ASCENDING", "createdAt DESCENDING"]],
+    ["disputes", ["status ASCENDING", "createdAt ASCENDING"]],
+    ["disputes", ["status ASCENDING", "createdAt DESCENDING"]],
+    ["trip_requests", ["status ASCENDING", "createdAt ASCENDING"]],
+    ["trip_requests", ["status ASCENDING", "createdAt DESCENDING"]],
+    ["traveler_verifications", ["status ASCENDING", "createdAt ASCENDING"]],
+    ["traveler_verifications", ["status ASCENDING", "createdAt DESCENDING"]],
+    ["support_requests", ["status ASCENDING", "updatedAt ASCENDING"]],
+    ["support_requests", ["status ASCENDING", "updatedAt DESCENDING"]],
+    ["support_requests", ["uid ASCENDING", "updatedAt DESCENDING"]],
+    ["reports", ["reportedUid ASCENDING", "createdAt DESCENDING"]],
+    ["trip_requests", ["orderStatus ASCENDING", "createdAt DESCENDING"]],
+    ["trip_requests", ["customerId ASCENDING", "createdAt DESCENDING"]],
+    ["trip_requests", ["travelerId ASCENDING", "createdAt DESCENDING"]],
+    ["trips", ["travelerId ASCENDING", "createdAt DESCENDING"]],
+    ["trips", ["isSample ASCENDING", "createdAt ASCENDING"]],
+    ["orders", ["status ASCENDING", "closedAt ASCENDING"]],
+    ["orders", ["customerId ASCENDING", "status ASCENDING"]],
+    ["orders", ["travelerId ASCENDING", "status ASCENDING"]],
+    ["users", ["isSample ASCENDING", "createdAt ASCENDING"]],
+    ["admin_audit_logs", ["targetUid ASCENDING", "at DESCENDING"]],
+    ["account_status", ["suspended ASCENDING", "updatedAt DESCENDING"]],
+  ])("dashboard and clean-up (Phase 9): %s %j", (group, fields) => {
+    expect(has(group, fields)).toBe(true);
+  });
 });

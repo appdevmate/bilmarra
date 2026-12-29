@@ -35,9 +35,10 @@ import {
   declineRequestHandler,
   runRequestLifecycle,
   syncTripRequests,
-  syncUserRequests,
 } from "../src/requests";
 import { cancelTripHandler, publishTripHandler } from "../src/trips";
+import { cleanUpSuspended } from "../src/suspension";
+import { suspend } from "./helpers/accounts";
 import { hasExif, jpegWithGps, realJpeg } from "./helpers/images";
 
 const HOUR = 3600_000;
@@ -60,7 +61,6 @@ const profile = {
   ratingAvg: 0,
   ratingCount: 0,
   completedOrders: 0,
-  isSuspended: false,
 };
 
 async function clearAll(): Promise<void> {
@@ -288,7 +288,7 @@ describe("conversation (D1: open from the moment the request is sent)", () => {
 
   it("a suspended person cannot send", async () => {
     const id = await ask("cust", await publish());
-    await db().doc("users/cust").update({ isSuspended: true });
+    await suspend("cust");
     await expectCode(send("cust", id), "permission-denied", "account-suspended");
   });
 
@@ -377,10 +377,9 @@ describe("every close path makes the chat read-only and removes shared numbers",
 
   it("suspension", async () => {
     const id = await agreedWithNumbers();
-    const before = (await db().doc("users/cust").get()).data();
-    await db().doc("users/cust").update({ isSuspended: true });
-    await syncUserRequests("cust", before, (await db().doc("users/cust").get()).data());
-    await db().doc("users/cust").update({ isSuspended: false });
+    await suspend("cust");
+    await cleanUpSuspended("cust");
+    await suspend("cust", false);
     await expectClosed(id);
   });
 
@@ -556,7 +555,7 @@ describe("setProfilePhoto (D4, closes BLM-R-0008)", () => {
   it("refuses without an upload, without a profile, and when suspended", async () => {
     await expectCode(setProfilePhotoHandler(call("cust", {}), new Date()), "failed-precondition", "photo-missing");
     await expectCode(setProfilePhotoHandler(call("ghost", {}), new Date()), "failed-precondition", "profile-required");
-    await db().doc("users/cust").update({ isSuspended: true });
+    await suspend("cust");
     await expectCode(setProfilePhotoHandler(call("cust", {}), new Date()), "permission-denied", "account-suspended");
     await expectCode(setProfilePhotoHandler(call("cust2", { path: "x" }), new Date()), "invalid-argument");
   });

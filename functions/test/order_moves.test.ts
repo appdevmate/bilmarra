@@ -33,9 +33,9 @@ const list = (cell: string): string[] => cell.split("|").map((v) => v.trim());
 describe("the code follows docs/order-state-machine.md", () => {
   const rows = DOC.split("\n").filter((l) => /^\| M\d+ \|/.test(l)).map(cells);
 
-  it("every row M1-M21 is in the document and in the code", () => {
+  it("every row M1-M22 is in the document and in the code", () => {
     expect(rows.map((r) => r[0])).toEqual(ORDER_MOVES.map((m) => m.id));
-    expect(rows).toHaveLength(21);
+    expect(rows).toHaveLength(22);
   });
 
   it.each(rows)("%s", (id, from, to, who, trigger, condition) => {

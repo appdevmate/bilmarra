@@ -59,7 +59,6 @@ import {
   makeOfferHandler,
   runRequestLifecycle,
   syncTripRequests,
-  syncUserRequests,
 } from "../src/requests";
 import {
   deleteReviewData,
@@ -71,6 +70,8 @@ import {
 } from "../src/reviews";
 import { cancelTripHandler, publishTripHandler } from "../src/trips";
 import { TrustFacts, evaluateTrust, isTrusted, runDailyTrust, trustOnProfileChange } from "../src/trust";
+import { cleanUpSuspended } from "../src/suspension";
+import { makeAdmin, suspend } from "./helpers/accounts";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -110,7 +111,6 @@ const profile = (name: string, extra: Record<string, unknown> = {}): Record<stri
   ratingAvg: 0,
   ratingCount: 0,
   completedOrders: 0,
-  isSuspended: false,
   createdAt: Timestamp.fromDate(new Date(NOW.getTime() - 60 * DAY)),
   ...extra,
 });
@@ -131,6 +131,7 @@ beforeEach(async () => {
     await db().doc(`users/${uid}`).set(profile(uid));
     await db().doc(`user_private/${uid}`).set({ preferredLanguage: uid === "trav" ? "ar" : "en" });
   }
+  await makeAdmin("boss");
   await db().doc("places/villaggio").set({
     name: { ar: "فيلاجيو", en: "Villaggio Mall" },
     category: "malls",
@@ -288,12 +289,13 @@ describe("reviews (D1)", () => {
       await review("trav", `o${i}`, 5, at(i + 1));
     }
     const hide = (hideIt: boolean, id = "o1_customer"): Promise<unknown> =>
-      moderateReviewHandler(call("boss", { reviewId: id, hide: hideIt }, { admin: true }), at(5));
+      moderateReviewHandler(call("boss", { reviewId: id, hide: hideIt, reason: "offensive" }, { admin: true }), at(5));
     await expectCode(moderateReviewHandler(call("cust2", { reviewId: "o1_customer", hide: true })), "permission-denied", "admin-only");
+    await makeAdmin("trav");
     await expectCode(
-      moderateReviewHandler(call("trav", { reviewId: "o1_customer", hide: true }, { admin: true })),
+      moderateReviewHandler(call("trav", { reviewId: "o1_customer", hide: true, reason: "offensive" }, { admin: true })),
       "permission-denied",
-      "own-review",
+      "own-content",
     );
     expect((await get("users/trav"))!.ratingAvg).toBe(1);
     await hide(true);
@@ -328,7 +330,7 @@ describe("reviews (D1)", () => {
 
   it("a suspended person cannot write; nothing about a deleted person", async () => {
     await completed("o1");
-    await db().doc("users/cust").update({ isSuspended: true });
+    await suspend("cust");
     await expectCode(review("cust", "o1"), "permission-denied", "account-suspended");
     await db().doc("users/cust").delete();
     await expectCode(review("trav", "o1"), "failed-precondition", "other-unavailable");
@@ -418,8 +420,8 @@ describe("trusted traveler (D2)", () => {
     expect((await get("users/trav"))!.isTrustedTraveler).toBeUndefined();
     await trustOnProfileChange("trav", { ...now, ratingCount: 4 }, now, NOW);
     expect((await get("users/trav"))!.isTrustedTraveler).toBe(true);
-    await db().doc("users/trav").update({ isSuspended: true });
-    await trustOnProfileChange("trav", now, { ...now, isSuspended: true }, NOW);
+    await suspend("trav");
+    await evaluateTrust("trav", NOW);
     expect((await get("users/trav"))!.isTrustedTraveler).toBe(false);
   });
 
@@ -427,7 +429,8 @@ describe("trusted traveler (D2)", () => {
     await deliveries(["a", "b", "c", "d", "e"]);
     await db().doc("users/a").update({ verificationLevel: 0 });
     expect(await evaluateTrust("trav", NOW)).toBeNull();
-    await db().doc("users/a").update({ verificationLevel: 1, isSuspended: true });
+    await db().doc("users/a").update({ verificationLevel: 1 });
+    await suspend("a");
     expect(await evaluateTrust("trav", NOW)).toBeNull();
     await db().doc("users/a").delete();
     expect(await evaluateTrust("trav", NOW)).toBeNull();
@@ -445,7 +448,7 @@ describe("trusted traveler (D2)", () => {
   it("the daily job removes it when a customer is suspended", async () => {
     await deliveries(["a", "b", "c", "d", "e"]);
     expect(await runDailyTrust(NOW, 2)).toMatchObject({ changed: 1, failed: 0 });
-    await db().doc("users/a").update({ isSuspended: true });
+    await suspend("a");
     expect(await runDailyTrust(NOW)).toMatchObject({ changed: 1 });
     expect((await get("users/trav"))!.isTrustedTraveler).toBe(false);
   });
@@ -563,7 +566,7 @@ describe("list entries: the right person, the right type", () => {
     expect(await inbox("cust")).toEqual(["problem_update"]);
     await clearInbox();
     await resolveDisputeHandler(
-      call("boss", { orderId: id, disputeId: await disputeId(), result: "completed" }, { admin: true }),
+      call("boss", { orderId: id, disputeId: await disputeId(), result: "completed", note: "Test note" }, { admin: true }),
       at(6),
     );
     expect(await inbox("cust")).toEqual(["leave_review", "problem_update"]);
@@ -621,7 +624,7 @@ describe("list entries: the right person, the right type", () => {
     await openDisputeHandler(call("cust", { orderId: id, fromStatus: "item_purchased", reason: "no_show", note: null }), at(4));
     const disputeId = String((await get(`orders/${id}`))!.dispute.id);
     await clearInbox();
-    await resolveDisputeHandler(call("boss", { orderId: id, disputeId, result: "cancelled" }, { admin: true }), at(6));
+    await resolveDisputeHandler(call("boss", { orderId: id, disputeId, result: "cancelled", note: "Test note" }, { admin: true }), at(6));
     expect([await inbox("cust"), await inbox("trav")]).toEqual([["problem_update"], ["problem_update"]]);
   });
 
@@ -679,8 +682,8 @@ describe("list entries: the right person, the right type", () => {
   it("suspension: the other person sees the neutral entry", async () => {
     await agreed();
     await clearInbox();
-    await db().doc("users/trav").update({ isSuspended: true });
-    await syncUserRequests("trav", { isSuspended: false }, { isSuspended: true });
+    await suspend("trav");
+    await cleanUpSuspended("trav");
     expect(await inbox("cust")).toEqual(["request_closed"]);
   });
 
@@ -782,7 +785,7 @@ describe("push", () => {
     expect(await pushNotification("on", sender, real())).toBe(true);
     await entry("old", "cust", "new_review");
     expect(await pushNotification("old", sender, new Date(Date.now() + 61 * 60_000))).toBe(false);
-    await db().doc("users/cust").update({ isSuspended: true });
+    await suspend("cust");
     await entry("susp", "cust", "new_review");
     expect(await pushNotification("susp", sender, real())).toBe(false);
     await db().doc("users/cust").delete();
@@ -1174,7 +1177,7 @@ describe("account deletion (plan section 8 table)", () => {
       expect(JSON.stringify((await all(col)).filter((d) => d.fromUid === "cust" || d.toUid === "cust" || d.uid === "cust"))).toBe("[]");
     }
     // An admin can still hide the review of a deleted writer.
-    await moderateReviewHandler(call("boss", { reviewId: "o1_customer", hide: true }, { admin: true }));
+    await moderateReviewHandler(call("boss", { reviewId: "o1_customer", hide: true, reason: "offensive" }, { admin: true }));
     expect(await get("users/trav")).toMatchObject({ ratingAvg: 4, ratingCount: 1 });
   });
 });

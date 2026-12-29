@@ -39,7 +39,8 @@ export type OrderTrigger =
   | "withdrawDispute"
   | "resolveDispute"
   | "job"
-  | "systemEvent";
+  | "systemEvent"
+  | "adminCancel";
 
 export interface OrderMove {
   id: string;
@@ -118,6 +119,14 @@ export const ORDER_MOVES: readonly OrderMove[] = [
     to: ["cancelled"],
     who: ["system"],
     trigger: "systemEvent",
+  },
+  // Phase 9 (D3). The event shows "system" and the neutral reason "closed".
+  {
+    id: "M22",
+    from: ["quote_accepted", "traveler_accepted", "shopping"],
+    to: ["cancelled"],
+    who: ["admin"],
+    trigger: "adminCancel",
   },
 ];
 

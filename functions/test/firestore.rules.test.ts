@@ -35,7 +35,6 @@ const publicProfile = {
   ratingAvg: 0,
   ratingCount: 0,
   completedOrders: 0,
-  isSuspended: false,
 };
 
 const privateProfile = {
@@ -171,7 +170,7 @@ describe("users (public profile)", () => {
 
   it("a suspended user cannot edit their profile", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await updateDoc(doc(ctx.firestore(), "users/alice"), { isSuspended: true });
+      await setDoc(doc(ctx.firestore(), "account_status/alice"), { suspended: true });
     });
     await assertFails(
       updateDoc(doc(db("alice"), "users/alice"), { displayName: "Sara", updatedAt: serverTimestamp() }),
@@ -267,7 +266,7 @@ describe("saved_locations (owner only, max 10)", () => {
     const ref = doc(db("alice"), "saved_locations/alice_4");
     await setDoc(ref, location("alice"));
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await updateDoc(doc(ctx.firestore(), "users/alice"), { isSuspended: true });
+      await setDoc(doc(ctx.firestore(), "account_status/alice"), { suspended: true });
     });
     await assertFails(setDoc(doc(db("alice"), "saved_locations/alice_5"), location("alice")));
     await assertFails(updateDoc(ref, { label: "Work", updatedAt: serverTimestamp() }));
@@ -846,5 +845,76 @@ describe("server-only collections (Phase 8)", () => {
     for (const field of ["isTrustedTraveler", "customerRatingAvg", "customerRatingCount", "ratingAvg"]) {
       await assertFails(updateDoc(doc(db("alice"), "users/alice"), { [field]: 5, updatedAt: serverTimestamp() }));
     }
+  });
+});
+
+describe("Phase 9", () => {
+  const seed = (path: string, data: object): Promise<void> =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, path), data);
+    });
+  const admin = (): Firestore =>
+    env.authenticatedContext("boss", { admin: true }).firestore() as unknown as Firestore;
+
+  it("profiles: one at a time; suspended and missing are denied alike; nobody can list", async () => {
+    await assertSucceeds(getDoc(doc(db("bob"), "users/alice")));
+    await seed("account_status/alice", { suspended: true });
+    await assertFails(getDoc(doc(db("bob"), "users/alice")));
+    await assertFails(getDoc(doc(db("bob"), "users/missing")));
+    await assertSucceeds(getDoc(doc(db("alice"), "users/alice")));
+    await assertSucceeds(getDoc(doc(db("carol"), "users/carol")));
+    await seed("account_status/alice", { suspended: false });
+    await assertSucceeds(getDoc(doc(db("bob"), "users/alice")));
+    await assertFails(getDocs(query(collection(db("bob"), "users"), limit(1))));
+    await assertFails(getDocs(query(collection(admin(), "users"), limit(1))));
+  });
+
+  it("server-only collections stay closed, also with an admin claim", async () => {
+    for (const path of [
+      "account_status/alice", "sanctions/s", "admin_audit_logs/l", "admin_accounts/alice", "moderation/words",
+      "reports/r", "disputes/d", "disputes/d/private/evidence", "order_secrets/o", "push_devices/p",
+      "traveler_verifications/alice/private/review",
+    ]) {
+      await seed(path, { uid: "alice", customerId: "alice", travelerId: "bob" });
+      for (const who of [db(), db("alice"), admin()]) {
+        await assertFails(setDoc(doc(who, path), { uid: "alice" }));
+      }
+      for (const who of [db(), admin()]) await assertFails(getDoc(doc(who, path)));
+    }
+    for (const path of ["account_status/alice", "sanctions/s", "admin_accounts/alice", "traveler_verifications/alice/private/review"]) {
+      await assertFails(getDoc(doc(db("alice"), path)));
+    }
+    await assertFails(getDoc(doc(admin(), "user_private/alice")));
+  });
+
+  it("help requests: read by their person only, never written by the app", async () => {
+    await seed("support_requests/s1", { uid: "alice", status: "waiting", updatedAt: new Date() });
+    await seed("support_requests/s1/messages/m1", { byRole: "admin", text: "Hi", createdAt: new Date() });
+    const mine = (who: Firestore, uid: string, n = 20): ReturnType<typeof getDocs> =>
+      getDocs(query(collection(who, "support_requests"), where("uid", "==", uid), orderBy("updatedAt", "desc"), limit(n)));
+    const messages = (who: Firestore, n = 50): ReturnType<typeof getDocs> =>
+      getDocs(query(collection(who, "support_requests/s1/messages"), orderBy("createdAt"), limit(n)));
+    await assertSucceeds(getDoc(doc(db("alice"), "support_requests/s1")));
+    await assertSucceeds(mine(db("alice"), "alice"));
+    await assertSucceeds(messages(db("alice")));
+    await assertFails(mine(db("alice"), "alice", 21));
+    await assertFails(messages(db("alice"), 51));
+    for (const who of [db(), db("bob"), admin()]) {
+      await assertFails(getDoc(doc(who, "support_requests/s1")));
+      await assertFails(mine(who, "alice"));
+      await assertFails(messages(who));
+    }
+    await assertFails(updateDoc(doc(db("alice"), "support_requests/s1"), { status: "closed" }));
+    await assertFails(setDoc(doc(db("alice"), "support_requests/s1/messages/m2"), { byRole: "admin", text: "x" }));
+    // Suspended people still read the answer.
+    await seed("account_status/alice", { suspended: true });
+    await assertSucceeds(messages(db("alice")));
+  });
+
+  it("identity check: its person reads the status and cannot write it", async () => {
+    await seed("traveler_verifications/alice", { uid: "alice", status: "pending" });
+    await assertSucceeds(getDoc(doc(db("alice"), "traveler_verifications/alice")));
+    await assertFails(getDoc(doc(db("bob"), "traveler_verifications/alice")));
+    await assertFails(setDoc(doc(db("alice"), "traveler_verifications/alice"), { uid: "alice", status: "approved" }));
   });
 });

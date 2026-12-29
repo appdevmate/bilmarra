@@ -8,6 +8,7 @@
 import { DocumentData, FieldPath, FieldValue, Query, QueryDocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 
+import { isAvailable, readPerson } from "./account_status";
 import { ALERT_LIMITS, OPEN_REQUEST_STATUSES, PUSH_LIMITS, REMINDERS } from "./config";
 import { blockRef } from "./conversations";
 import { db } from "./firebase";
@@ -238,12 +239,12 @@ export async function sendTripAlerts(
         tx.get(ref),
         tx.get(countRef),
         tx.get(db().collection("user_private").doc(uid)),
-        tx.get(db().collection("users").doc(uid)),
+        readPerson(tx, uid),
         tx.get(blockRef(uid, travelerId)),
         tx.get(blockRef(travelerId, uid)),
       ]);
       if (entry.exists || a.exists || b.exists) return false;
-      if (!profile.exists || profile.get("isSuspended") === true) return false;
+      if (!isAvailable(profile)) return false;
       if (!prefsFrom(settings.get("notificationPrefs")).tripAlerts) return false;
       const places = count.get("day") === day ? ((count.get("places") as string[] | undefined) ?? []) : [];
       if (places.includes(placeId) || places.length >= ALERT_LIMITS.perDay) return false;

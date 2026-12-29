@@ -340,8 +340,15 @@ export interface SystemEventInput {
   actorUid: string | null;
   /** Extra fields for the request (account deletion scrubs names). */
   requestExtra?: DocumentData;
+  /**
+   * The trip was not ended by its traveler (suspension, removed by an
+   * admin): both people see "closed", and this cause goes to audit_log.
+   */
+  hiddenCause?: string | null;
 }
 
+/** The neutral reason. */
+export const CLOSED = "closed";
 /** Shown to both people. Block and suspension look the same (plan D3). */
 export const SYSTEM_CLOSE_REASON: Record<SystemEvent, string> = {
   trip: "trip_cancelled",
@@ -388,15 +395,16 @@ export async function applySystemEvent(
     if (input.requestExtra) tx.update(requestDoc, input.requestExtra);
     return null;
   }
+  const shown = input.hiddenCause ? CLOSED : SYSTEM_CLOSE_REASON[input.event];
   const deletionAfterPurchase = input.event === "deletion" && outcome.to === "cancelled" && !BEFORE_PURCHASE.includes(status);
   const prepared = await prepareMove(tx, orderId, order, {
     to: outcome.to,
     byRole: "system",
     actorUid: input.actorUid,
     now: input.now,
-    reason: outcome.to === "disputed" ? ON_HOLD : SYSTEM_CLOSE_REASON[input.event],
-    auditReason: SYSTEM_AUDIT_REASON[input.event],
-    closeReason: SYSTEM_CLOSE_REASON[input.event],
+    reason: outcome.to === "disputed" ? ON_HOLD : shown,
+    auditReason: input.hiddenCause ?? SYSTEM_AUDIT_REASON[input.event],
+    closeReason: shown,
     close: outcome.close,
     keepDisputeOpen: deletionAfterPurchase,
     requestExtra: input.requestExtra,

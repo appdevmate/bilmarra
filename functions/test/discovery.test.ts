@@ -16,6 +16,7 @@ import {
   sampleTravelerProfiles,
 } from "../src/sample/sample_data";
 import { hasContactInfo } from "../src/validation";
+import { suspend } from "./helpers/accounts";
 
 function call(uid: string | null, data: unknown = {}): CallableRequest<unknown> {
   return { data, auth: uid ? { uid, token: {} } : undefined } as unknown as CallableRequest<unknown>;
@@ -34,13 +35,14 @@ async function clearFirestore(): Promise<void> {
   });
 }
 
-const profile = { displayName: "Test", city: "doha", isSuspended: false };
+const profile = { displayName: "Test", city: "doha" };
 
 beforeEach(async () => {
   await clearFirestore();
   await db().doc("users/alice").set(profile);
   await db().doc("users/bob").set(profile);
-  await db().doc("users/suspended").set({ ...profile, isSuspended: true });
+  await db().doc("users/suspended").set(profile);
+  await suspend("suspended");
   await db().doc("places/villaggio").set({ category: "malls" });
   await db().doc("trips/t1").set({ travelerId: "bob", status: "published" });
   await db().doc("trips/draft").set({ travelerId: "bob", status: "draft" });
@@ -159,7 +161,7 @@ describe("reportContent", () => {
     expect(parseReportInput({ ...report, note: "   " }).note).toBeNull();
     const bad = [
       null,
-      { ...report, targetType: "user" },
+      { ...report, targetType: "admin" },
       { ...report, reason: "boring" },
       { ...report, note: "x".repeat(301) },
       { ...report, reporterId: "bob" },

@@ -22,6 +22,8 @@ import {
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
+import { isAvailable, readPerson, requireActive } from "./account_status";
+import { adminLog, refuseOwn, requireAdmin, requireNote } from "./admin_guard";
 import { requireUid } from "./auth_guard";
 import { DISPUTE_REASONS, ORDER_CANCEL_REASONS, ORDER_LIMITS } from "./config";
 import { blockRef, conversationRef } from "./conversations";
@@ -115,14 +117,21 @@ function roleIn(order: DocumentData, uid: string): PartyRole | null {
   return null;
 }
 
-/** Reads the order and the caller's profile (must be active). */
-async function readAsParty(tx: Transaction, uid: string, orderId: string): Promise<OrderContext> {
+/**
+ * Reads the order and the caller's profile (must be active; a suspended
+ * person can only add their side to a problem, Phase 9 decision D4).
+ */
+async function readAsParty(
+  tx: Transaction,
+  uid: string,
+  orderId: string,
+  options: { suspendedToo?: boolean } = {},
+): Promise<OrderContext> {
   const [snap, profile] = await Promise.all([
     tx.get(orderRef(orderId)),
-    tx.get(db().collection("users").doc(uid)),
+    readPerson(tx, uid),
   ]);
-  if (!profile.exists) throw refused("profile-required");
-  if (profile.get("isSuspended") === true) throw new HttpsError("permission-denied", "account-suspended");
+  requireActive(options.suspendedToo ? { ...profile, suspended: false } : profile);
   const order = snap.data();
   const role = order ? roleIn(order, uid) : null;
   if (!order || !role) throw new HttpsError("not-found", "order-not-found");
@@ -562,9 +571,9 @@ export async function withdrawDisputeHandler(
     if (statements[ctx.role === "customer" ? "traveler" : "customer"] === true) throw refused("other-answered");
     const [blocked, other] = await Promise.all([
       readBlocked(tx, uid, ctx.otherId),
-      tx.get(db().collection("users").doc(ctx.otherId)),
+      readPerson(tx, ctx.otherId),
     ]);
-    if (blocked || !other.exists || other.get("isSuspended") === true) throw refused("cannot-withdraw");
+    if (blocked || !isAvailable(other)) throw refused("cannot-withdraw");
     const status = await move(tx, orderId, ctx, {
       to: dispute.fromStatus as OrderStatus,
       byRole: ctx.role,
@@ -596,7 +605,7 @@ export async function addDisputeStatementHandler(
   await enforceRateLimit(uid, "addDisputeStatement", now);
 
   return db().runTransaction(async (tx) => {
-    const ctx = await readAsParty(tx, uid, orderId);
+    const ctx = await readAsParty(tx, uid, orderId, { suspendedToo: true });
     const dispute = ctx.order.dispute as DocumentData | null;
     if (!dispute) throw refused("no-problem-open");
     if (dispute.id !== disputeId) throw orderChanged();
@@ -625,25 +634,25 @@ export async function addDisputeStatementHandler(
 
 /**
  * resolveDispute: M18, admins only (custom claim). On an order that account
- * deletion already ended it only closes the open record. No screen until
- * Phase 9.
+ * deletion already ended it only closes the open record. The note is for
+ * admins only (the log).
  */
 export async function resolveDisputeHandler(
   request: CallableRequest<unknown>,
   now: Date = new Date(),
 ): Promise<{ status: OrderStatus }> {
-  const uid = requireUid(request);
-  if (request.auth?.token.admin !== true) throw new HttpsError("permission-denied", "admin-only");
-  const data = input(request, ["orderId", "disputeId", "result"]);
+  const uid = await requireAdmin(request);
+  const data = input(request, ["orderId", "disputeId", "result", "note"]);
   const orderId = parseOrderId(data);
   const disputeId = parseDisputeId(data);
   const result = parseOneOf(data.result, ["completed", "cancelled"] as const, "result");
+  const note = requireNote(data.note);
   await enforceRateLimit(uid, "resolveDispute", now);
 
   return db().runTransaction(async (tx) => {
     const order = (await tx.get(orderRef(orderId))).data();
     if (!order) throw new HttpsError("not-found", "order-not-found");
-    if (roleIn(order, uid)) throw new HttpsError("permission-denied", "own-order");
+    await refuseOwn(tx, uid, [order.customerId, order.travelerId]);
     const status = order.status as OrderStatus;
     const dispute = order.dispute as DocumentData | null;
     if (!dispute) throw refused("no-problem-open");
@@ -680,13 +689,13 @@ export async function resolveDisputeHandler(
         }),
       );
     }
-    tx.create(db().collection("admin_audit_logs").doc(), {
+    adminLog(tx, {
       adminUid: uid,
       action: "resolve_dispute",
       target: `orders/${orderId}`,
       before: status,
-      after,
-      at: FieldValue.serverTimestamp(),
+      after: `admin_${result}`,
+      note,
     });
     return { status: after };
   });

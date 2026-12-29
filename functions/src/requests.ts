@@ -30,12 +30,14 @@ import {
   DocumentSnapshot,
   FieldPath,
   FieldValue,
+  QueryDocumentSnapshot,
   Timestamp,
   Transaction,
 } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
+import { isAvailable, readPerson, requireActive } from "./account_status";
 import { requireUid } from "./auth_guard";
 import {
   BLOCKED_LINK_HOSTS,
@@ -52,9 +54,10 @@ import {
 } from "./config";
 import { blockRef, closeChat, conversationRef, newConversation } from "./conversations";
 import { adminAuth, bucket, db } from "./firebase";
+import { checkWords, systemReport } from "./moderation";
 import { NotificationType, notify } from "./notify";
 import { ORDER_STATUSES, SystemEvent, isFinalOrder } from "./order_moves";
-import { SYSTEM_CLOSE_REASON, applySystemEvent, createOrder, orderRef } from "./order_writes";
+import { CLOSED, SYSTEM_CLOSE_REASON, applySystemEvent, createOrder, orderRef } from "./order_writes";
 import { UPLOAD_PREFIXES, clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { isVisibleStatus, toDate } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
@@ -258,13 +261,6 @@ function parseOfferId(value: unknown): string {
 
 // ---------------------------------------------------------------- helpers
 
-export function requireActive(profile: DocumentSnapshot): DocumentData {
-  const data = profile.data();
-  if (!profile.exists || !data) throw new HttpsError("failed-precondition", "profile-required");
-  if (data.isSuspended === true) throw new HttpsError("permission-denied", "account-suspended");
-  return data;
-}
-
 /** Public summary of a person copied onto a request. Never phone or email. */
 export function personSummary(profile: Record<string, unknown>): DocumentData {
   return {
@@ -396,6 +392,8 @@ export async function createRequestHandler(
   await enforceRateLimit(uid, "createRequest", now);
   const user = await adminAuth().getUser(uid);
   if (!user.phoneNumber) throw new HttpsError("failed-precondition", "phone-required");
+  const texts = [input.itemName, input.description, input.brand, input.instructions];
+  const wordsToCheck = await checkWords(texts);
   // The photo is checked and re-encoded (no metadata) before anything is
   // written, and stored at the request path; the Storage rule lets only the
   // two people read it once the request names it (Phase 6, decision D4).
@@ -418,15 +416,14 @@ export async function createRequestHandler(
   if (photo) await savePhoto(requestPhotoPath(requestRef.id), photo.jpeg);
   const offerRef = requestRef.collection("offers").doc();
   const tripRef = firestore.collection("trips").doc(input.tripId);
-  const profileRef = firestore.collection("users").doc(uid);
   const mine = firestore.collection("trip_requests").where("customerId", "==", uid);
   const openStatuses = [...OPEN_REQUEST_STATUSES];
 
   const write = firestore.runTransaction(async (tx) => {
     const tripFirst = await tx.get(tripRef);
     const travelerOfTrip = String(tripFirst.get("travelerId") ?? "");
-    const [profile, trip, myOpen, mineOnTrip, waiting, iBlocked, blockedMe] = await Promise.all([
-      tx.get(profileRef),
+    const [profile, trip, myOpen, mineOnTrip, waiting, iBlocked, blockedMe, traveler] = await Promise.all([
+      readPerson(tx, uid),
       Promise.resolve(tripFirst),
       tx.get(mine.where("status", "in", openStatuses)),
       tx.get(mine.where("tripId", "==", input.tripId)),
@@ -438,6 +435,7 @@ export async function createRequestHandler(
       ),
       tx.get(blockRef(uid, travelerOfTrip || "none")),
       tx.get(blockRef(travelerOfTrip || "none", uid)),
+      readPerson(tx, travelerOfTrip || "none"),
     ]);
     const customer = requireActive(profile);
     const tripData = trip.data();
@@ -447,7 +445,8 @@ export async function createRequestHandler(
     if (!tripOpenForRequests(tripData, now)) throw new HttpsError("failed-precondition", "trip-closed");
     // Block (D3): neither person can send the other a request. The same
     // answer as a closed trip, so a block is never revealed.
-    if (iBlocked.exists || blockedMe.exists) throw new HttpsError("failed-precondition", "trip-closed");
+    // The same for a suspended traveler whose trips are still being closed.
+    if (iBlocked.exists || blockedMe.exists || traveler.suspended) throw new HttpsError("failed-precondition", "trip-closed");
     if (tripData.isInternational === true) throw new HttpsError("failed-precondition", "international-disabled");
     if (!tripHasRoom(tripData)) throw new HttpsError("failed-precondition", "trip-full");
     const methods = Array.isArray(tripData.deliveryMethods) ? (tripData.deliveryMethods as unknown[]) : [];
@@ -519,6 +518,9 @@ export async function createRequestHandler(
     tx.create(conversationRef(requestRef.id), newConversation(requestRef.id, { tripId: input.tripId, customerId: uid, travelerId }));
     audit(tx, requestRef.id, input.tripId, null, "submitted", "customer", input.suggestedFeeQar, uid);
     tell(tx, requestRef.id, { travelerId }, "traveler", "new_request", "new");
+    if (wordsToCheck.length > 0) {
+      systemReport(tx, { targetType: "request", targetId: requestRef.id, reportedUid: uid, texts, words: wordsToCheck });
+    }
   });
   try {
     await write;
@@ -548,7 +550,7 @@ interface PartyContext {
 async function readAsParty(tx: Transaction, uid: string, requestId: string): Promise<PartyContext> {
   const firestore = db();
   const ref = firestore.collection("trip_requests").doc(requestId);
-  const [snap, profile] = await Promise.all([tx.get(ref), tx.get(firestore.collection("users").doc(uid))]);
+  const [snap, profile] = await Promise.all([tx.get(ref), readPerson(tx, uid)]);
   requireActive(profile);
   const data = snap.data();
   const role = data ? roleOf(data, uid) : null;
@@ -613,14 +615,13 @@ export async function makeOfferHandler(
     const otherId = String(ctx.role === "customer" ? ctx.data.travelerId : ctx.data.customerId);
     const [tripSnap, otherProfile] = await Promise.all([
       tx.get(ctx.tripRef),
-      tx.get(db().collection("users").doc(otherId)),
+      readPerson(tx, otherId),
     ]);
     const trip = tripSnap.data();
     if (!isOpen(ctx.status)) throw new HttpsError("failed-precondition", "not-open");
     // Same as accept: no new offer to someone suspended or deleted (the
     // suspension trigger closes the request soon after anyway).
-    const other = otherProfile.data();
-    if (!otherProfile.exists || !other || other.isSuspended === true) {
+    if (!isAvailable(otherProfile)) {
       throw new HttpsError("failed-precondition", "other-unavailable");
     }
     if (ctx.data.openOfferBy === ctx.role) throw new HttpsError("failed-precondition", "own-offer");
@@ -694,7 +695,7 @@ export async function acceptOfferHandler(
     const [offerSnap, tripSnap, otherProfile] = await Promise.all([
       tx.get(offerRef),
       tx.get(ctx.tripRef),
-      tx.get(firestore.collection("users").doc(otherId)),
+      readPerson(tx, otherId),
     ]);
     const offer = offerSnap.data();
     if (!offer || offer.status !== "open") throw new HttpsError("aborted", "offer-changed");
@@ -704,8 +705,7 @@ export async function acceptOfferHandler(
     if (offer.feeQar !== feeQar) throw new HttpsError("aborted", "offer-changed");
     const expiry = toDate(offer.expiresAt);
     if (!expiry || expiry.getTime() <= now.getTime()) throw new HttpsError("failed-precondition", "offer-expired");
-    const other = otherProfile.data();
-    if (!otherProfile.exists || !other || other.isSuspended === true) {
+    if (!isAvailable(otherProfile)) {
       throw new HttpsError("failed-precondition", "other-unavailable");
     }
     const trip = tripSnap.data();
@@ -979,14 +979,18 @@ export async function syncTripRequests(tripId: string): Promise<number> {
       const nowCancelled = t === undefined || t.status === "cancelled";
       let to: RequestStatus;
       let reason: string;
+      let cause: string | null = null;
       if (nowVisible) {
         if (tripHasRoom(t) || !isOpen(data.status)) return false;
         to = "rejected";
         reason = "trip_full";
       } else if (nowCancelled) {
-        if (!isOpen(data.status)) return systemCancel(tx, doc.ref, data, "trip");
+        // Ended by the system or an admin, not by the traveler: customers
+        // see the neutral "closed" (Phase 9).
+        cause = typeof t?.cancelledBy === "string" ? `trip_${t.cancelledBy}` : null;
+        if (!isOpen(data.status)) return systemCancel(tx, doc.ref, data, "trip", { hiddenCause: cause });
         to = "cancelled";
-        reason = "trip_cancelled";
+        reason = cause ? CLOSED : "trip_cancelled";
       } else {
         if (!isOpen(data.status)) return false; // the order carries on
         to = "expired";
@@ -995,7 +999,7 @@ export async function syncTripRequests(tripId: string): Promise<number> {
       closeOpenOffer(tx, doc.ref, data, "closed");
       tx.update(doc.ref, closedFields(to, reason));
       closeChat(tx, doc.id, data);
-      audit(tx, doc.id, tripId, data.status as RequestStatus, to, "system");
+      audit(tx, doc.id, tripId, data.status as RequestStatus, to, "system", null, null, cause);
       // The traveler ended the trip: only the customer needs to hear it.
       const type = to === "rejected" ? "request_rejected" : to === "expired" ? "request_expired" : "request_closed";
       tell(tx, doc.id, data, "customer", type, "end");
@@ -1022,41 +1026,39 @@ const SUMMARY_FIELDS = [
 ];
 
 /**
- * Keeps requests in step with a profile: on suspension the user's open
- * requests (both sides) are cancelled and their orders follow the "System
- * events" table; when the public name/photo/level changes, the copies on
- * open requests and running orders are refreshed.
+ * Open requests and running orders of a person on one side. Two queries, so
+ * finished orders (they stay "quote_accepted") are never read: a person can
+ * have thousands of them.
+ */
+export async function liveRequestsOf(uid: string, field: "customerId" | "travelerId"): Promise<QueryDocumentSnapshot[]> {
+  const mine = db().collection("trip_requests").where(field, "==", uid);
+  const [open, running] = await Promise.all([
+    mine.where("status", "in", [...OPEN_REQUEST_STATUSES]).get(),
+    mine.where("orderStatus", "in", RUNNING_ORDER_STATUSES).get(),
+  ]);
+  return [...open.docs, ...running.docs];
+}
+
+/**
+ * Keeps requests in step with a profile: when the public name, photo or
+ * level changes, the copies on open requests and running orders are
+ * refreshed. (Suspension: suspension.ts.)
  */
 export async function syncUserRequests(
   uid: string,
   before: DocumentData | undefined,
   after: DocumentData | undefined,
-): Promise<{ updated: number; cancelled: number }> {
-  const out = { updated: 0, cancelled: 0 };
-  if (!after) return out;
-  const suspendedNow = after.isSuspended === true && before?.isSuspended !== true;
-  const summaryChanged = before !== undefined && SUMMARY_FIELDS.some((f) => before[f] !== after[f]);
-  if (!suspendedNow && !summaryChanged) return out;
+): Promise<{ updated: number }> {
+  const out = { updated: 0 };
+  if (!before || !after || !SUMMARY_FIELDS.some((f) => before[f] !== after[f])) return out;
 
   const firestore = db();
   for (const field of ["customerId", "travelerId"] as const) {
-    // Two queries, so finished orders (they stay "quote_accepted") are never
-    // read: a person can have thousands of them.
-    const mine = firestore.collection("trip_requests").where(field, "==", uid);
-    const [open, running] = await Promise.all([
-      mine.where("status", "in", [...OPEN_REQUEST_STATUSES]).get(),
-      mine.where("orderStatus", "in", RUNNING_ORDER_STATUSES).get(),
-    ]);
-    for (const doc of [...open.docs, ...running.docs]) {
+    for (const doc of await liveRequestsOf(uid, field)) {
       const done = await firestore.runTransaction(async (tx) => {
         const fresh = await tx.get(doc.ref);
         const data = fresh.data();
         if (!data || !isLive(data.status)) return null;
-        if (suspendedNow) {
-          // Shown as the neutral "closed" (like a block, plan D3); the real
-          // cause is kept only in audit_log.
-          return (await systemCancel(tx, doc.ref, data, "suspension")) ? ("cancelled" as const) : null;
-        }
         const profile = await tx.get(firestore.collection("users").doc(uid));
         if (!profile.exists) return null;
         const summary = personSummary(profile.data()!);
@@ -1066,7 +1068,6 @@ export async function syncUserRequests(
         );
         return "updated" as const;
       });
-      if (done === "cancelled") out.cancelled++;
       if (done === "updated") out.updated++;
     }
   }
@@ -1092,9 +1093,9 @@ export async function systemCancel(
   ref: DocumentReference,
   data: DocumentData,
   event: SystemEvent,
-  options: { extra?: DocumentData; actorUid?: string | null; now?: Date } = {},
+  options: { extra?: DocumentData; actorUid?: string | null; now?: Date; hiddenCause?: string | null } = {},
 ): Promise<boolean> {
-  const { extra, actorUid = null, now = new Date() } = options;
+  const { extra, actorUid = null, now = new Date(), hiddenCause = null } = options;
   if (data.status === "quote_accepted") {
     const order = (await tx.get(orderRef(ref.id))).data();
     if (!order) {
@@ -1104,10 +1105,10 @@ export async function systemCancel(
       closeChat(tx, ref.id, data);
       return false;
     }
-    return (await applySystemEvent(tx, ref.id, order, { event, now, actorUid, requestExtra: extra })) !== null;
+    return (await applySystemEvent(tx, ref.id, order, { event, now, actorUid, requestExtra: extra, hiddenCause })) !== null;
   }
   closeOpenOffer(tx, ref, data, "closed");
-  tx.update(ref, { ...closedFields("cancelled", SYSTEM_CLOSE_REASON[event]), ...(extra ?? {}) });
+  tx.update(ref, { ...closedFields("cancelled", hiddenCause ? CLOSED : SYSTEM_CLOSE_REASON[event]), ...(extra ?? {}) });
   closeChat(tx, ref.id, data);
   audit(
     tx,
@@ -1118,7 +1119,7 @@ export async function systemCancel(
     "system",
     null,
     actorUid,
-    EVENT_AUDIT[event],
+    hiddenCause ?? EVENT_AUDIT[event],
   );
   // Neutral: the same entry as any other close. The person who did it (a
   // block) gets none.

@@ -10,13 +10,16 @@ service firebase.storage {
     // Uploads need a finished, not suspended profile (cross-service rule).
     function hasActiveProfile(uid) {
       let profile = /databases/(default)/documents/users/$(uid);
+      let status = /databases/(default)/documents/account_status/$(uid);
       return firestore.exists(profile)
-        && firestore.get(profile).data.get('isSuspended', false) != true;
+        && (!firestore.exists(status) || firestore.get(status).data.suspended != true);
     }
 
     // Written only by setProfilePhoto (re-encoded). The owner may delete it.
     match /users/{uid}/avatar.jpg {
-      allow read: if request.auth != null;
+      // The photo of a suspended person is closed like that of a missing one.
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || hasActiveProfile(uid));
       allow create, update: if false;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }

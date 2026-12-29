@@ -1,7 +1,8 @@
 # Order state machine
 
-- Status: v2.1, approved by the owner on 22 Dec 2026 with the Phase 7 plan
-  (docs/plans/phase-7-plan.md, BLM-D-0017).
+- Status: v2.2. v2.1 was approved by the owner on 22 Dec 2026 with the
+  Phase 7 plan (docs/plans/phase-7-plan.md, BLM-D-0017); M22 on 29 Dec 2026
+  with the Phase 9 plan (BLM-D-0019).
 - The transition tests read the move table below from this file and compare
   it with the table in code (`functions/src/order_moves.ts`), so the
   document and the code cannot drift apart.
@@ -55,6 +56,7 @@ Any move not in this table is refused. `|` means "any of".
 | M19 | quote_accepted \| traveler_accepted \| shopping | cancelled | system | trip cancelled or removed, block, suspension, account deletion | none |
 | M20 | item_purchased \| ready_for_handover | disputed | system | block, suspension | none |
 | M21 | item_purchased \| ready_for_handover \| disputed | cancelled | system | account deletion | none |
+| M22 | quote_accepted \| traveler_accepted \| shopping | cancelled | admin | adminCancel | Admin custom claim; both people see "closed", by the system (Phase 9) |
 
 While a `disputes` record is open, the person who did not open it can add one
 statement (reason and note). This is not a move. On a system hold both people

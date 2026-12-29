@@ -31,6 +31,8 @@ import {
 } from "../src/requests";
 import { cancelOrderHandler } from "../src/orders";
 import { cancelTripHandler, publishTripHandler, updateTripHandler } from "../src/trips";
+import { cleanUpSuspended } from "../src/suspension";
+import { suspend } from "./helpers/accounts";
 import { hasExif, jpegWithGps, realJpeg } from "./helpers/images";
 
 const HOUR = 3600_000;
@@ -53,7 +55,6 @@ const profile = {
   ratingAvg: 4.5,
   ratingCount: 2,
   completedOrders: 0,
-  isSuspended: false,
 };
 
 function tripInput(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -365,7 +366,7 @@ describe("createRequest", () => {
     await expectCode(createRequestHandler(call("nophone", reqInput(tripId)), NOW), "failed-precondition", "phone-required");
     await db().doc("users/cust2").delete();
     await expectCode(createRequestHandler(call("cust2", reqInput(tripId)), NOW), "failed-precondition", "profile-required");
-    await db().doc("users/cust3").update({ isSuspended: true });
+    await suspend("cust3");
     await expectCode(createRequestHandler(call("cust3", reqInput(tripId)), NOW), "permission-denied", "account-suspended");
   });
 
@@ -637,14 +638,14 @@ describe("negotiation (D2: making an offer approves it)", () => {
       await expectCode(handler(call("cust2", data), NOW), "not-found", "request-not-found");
       await expectCode(handler(call(null, data), NOW), "unauthenticated");
     }
-    await db().doc("users/trav").update({ isSuspended: true });
+    await suspend("trav");
     await expectCode(accept("trav", id), "permission-denied", "account-suspended");
   });
 
   it("accept is refused when the other party is suspended or gone", async () => {
     const tripId = await publish();
     const id = await ask("cust", tripId);
-    await db().doc("users/cust").update({ isSuspended: true });
+    await suspend("cust");
     await expectCode(accept("trav", id), "failed-precondition", "other-unavailable");
     await expectCode(counter("trav", id, 15), "failed-precondition", "other-unavailable");
     await db().doc("users/cust").delete();
@@ -965,9 +966,8 @@ describe("profile -> requests", () => {
     const open = await ask("cust", tripId);
     const agreed = await ask("cust2", tripId);
     await accept("trav", agreed);
-    await db().doc("users/trav").update({ isSuspended: true });
-    const result = await syncUserRequests("trav", { ...profile, displayName: "Tariq" }, { ...profile, displayName: "Tariq", isSuspended: true });
-    expect(result.cancelled).toBe(2);
+    await suspend("trav");
+    expect(await cleanUpSuspended("trav")).toEqual({ requests: 2, trips: 1, finished: true });
     expect(await req(open)).toMatchObject({ status: "cancelled", closeReason: "closed" });
     expect(await req(agreed)).toMatchObject({ status: "cancelled", closeReason: "closed" });
     // The other person sees the neutral "closed"; the cause is in audit_log only.

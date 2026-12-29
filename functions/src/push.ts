@@ -17,6 +17,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
+import { isAvailable, readPerson, requireActive } from "./account_status";
 import { requireUid } from "./auth_guard";
 import { PUSH_LIMITS, isEmulator } from "./config";
 import { blockRef, conversationRef } from "./conversations";
@@ -125,12 +126,11 @@ export async function registerDeviceHandler(
   const devices = db().collection("push_devices");
   await db().runTransaction(async (tx) => {
     const [profile, old, mine] = await Promise.all([
-      tx.get(db().collection("users").doc(uid)),
+      readPerson(tx, uid),
       tx.get(deviceRef(fid)),
       tx.get(devices.where("uid", "==", uid)),
     ]);
-    if (!profile.exists) throw new HttpsError("failed-precondition", "profile-required");
-    if (profile.get("isSuspended") === true) throw new HttpsError("permission-denied", "account-suspended");
+    requireActive(profile);
     // One phone, one account: a new account takes the phone over. The audit
     // entry never holds the installation id.
     const before: unknown = old.get("uid");
@@ -194,6 +194,8 @@ export function routeFor(type: PushType, params: NotificationParams): string {
   if (type === "new_message" && params.requestId) return `/orders/requests/${params.requestId}/chat`;
   if ((type === "leave_review" || type === "new_review") && params.requestId) return `/orders/requests/${params.requestId}/review`;
   if (type === "friend_joined") return "/profile/invite";
+  if (type === "support_reply" && params.supportId) return `/profile/help/requests/${params.supportId}`;
+  if (type === "identity_result") return "/profile/account";
   if (params.requestId) return `/orders/requests/${params.requestId}`;
   if (params.tripId) return `/trips/${params.tripId}`;
   return "/notifications";
@@ -224,11 +226,11 @@ async function deliver(
   now: Date,
 ): Promise<boolean> {
   const [profile, settings, devices] = await Promise.all([
-    db().collection("users").doc(uid).get(),
+    readPerson(null, uid),
     db().collection("user_private").doc(uid).get(),
     db().collection("push_devices").where("uid", "==", uid).get(),
   ]);
-  if (!profile.exists || profile.get("isSuspended") === true) return false;
+  if (!isAvailable(profile)) return false;
   if (!prefsFrom(settings.get("notificationPrefs"))[group]) return false;
   if (group === "tripAlerts" && isNightInQatar(now)) return false;
   // No phone: nothing to send. The emulator still writes the message down.

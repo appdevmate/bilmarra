@@ -2,17 +2,22 @@ import { FieldValue } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
+import { statusRef } from "./account_status";
+import { clearSanctionNotes } from "./admin_actions";
 import { requireUid } from "./auth_guard";
 import { RECENT_SIGN_IN_SECONDS } from "./config";
+import { preserveEvidence } from "./evidence";
 import { adminAuth, bucket, db } from "./firebase";
 import { enforceRateLimit } from "./rate_limit";
 import { deleteChatData } from "./chat";
+import { deleteIdentityData } from "./identity";
 import { UPLOAD_PREFIXES } from "./images";
 import { deleteInviteData } from "./invites";
 import { deleteOrderData } from "./orders";
 import { deleteDevices, deleteNotifications } from "./push";
 import { deleteRequestData } from "./requests";
 import { deleteReviewData } from "./reviews";
+import { deleteSupportData } from "./support";
 import { deleteTravelerData } from "./trips";
 import { deleteTrustData } from "./trust";
 
@@ -76,6 +81,10 @@ export async function deleteMyAccountHandler(
   await deleteRequestData(uid);
   await deleteOrderData(uid);
   await deleteTravelerData(uid);
+  // Phase 9: photos that a report or problem needs. A failed copy stops the
+  // deletion here, before the chat photos and the sign-in go: the person can
+  // run it again.
+  await preserveEvidence(uid);
   // Phase 6: the user's messages, photos, shared number, blocks, chat state.
   await deleteChatData(uid);
   // Phase 8. The list goes last: closing requests above adds entries.
@@ -83,6 +92,10 @@ export async function deleteMyAccountHandler(
   await deleteTrustData(uid);
   await deleteInviteData(uid);
   await firestore.collection("alert_counts").doc(uid).delete();
+  // Phase 9: help requests, identity check, the notes of sanctions.
+  await deleteSupportData(uid);
+  await deleteIdentityData(uid);
+  await clearSanctionNotes(uid);
   await deleteNotifications(uid);
 
   await bucket().deleteFiles({ prefix: `users/${uid}/` });
@@ -103,6 +116,8 @@ export async function deleteMyAccountHandler(
   } catch (error) {
     if (!isCode(error, "auth/user-not-found")) throw error;
   }
+  // Last: until the sign-in is gone, createProfile must still see a suspension.
+  await statusRef(uid).delete();
   logger.info("account deleted", { method: "self-service" });
   return { deleted: true };
 }

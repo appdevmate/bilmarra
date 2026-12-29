@@ -17,7 +17,6 @@
 import {
   DocumentData,
   DocumentReference,
-  DocumentSnapshot,
   FieldValue,
   Timestamp,
   Transaction,
@@ -25,6 +24,7 @@ import {
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
+import { readPerson, requireActive } from "./account_status";
 import { requireUid } from "./auth_guard";
 import {
   AREA_NAMES,
@@ -39,6 +39,7 @@ import {
   TripStatus,
 } from "./config";
 import { adminAuth, db } from "./firebase";
+import { checkWords, systemReport } from "./moderation";
 import { buildPublicTrip, toDate } from "./public_trip";
 import { AFTER_PURCHASE } from "./order_moves";
 import { enforceRateLimit } from "./rate_limit";
@@ -229,13 +230,6 @@ export function travelerSummaryFrom(profile: Record<string, unknown>): DocumentD
   };
 }
 
-function requireActive(profile: DocumentSnapshot): DocumentData {
-  const data = profile.data();
-  if (!profile.exists || !data) throw new HttpsError("failed-precondition", "profile-required");
-  if (data.isSuspended === true) throw new HttpsError("permission-denied", "account-suspended");
-  return data;
-}
-
 /** Destination fields from a place document (public place, never a person). */
 async function destinationFor(placeId: string, category: TripCategory): Promise<DocumentData> {
   const place = await db().collection("places").doc(placeId).get();
@@ -272,7 +266,7 @@ function audit(
   tripId: string,
   from: TripStatus | null,
   to: TripStatus,
-  actor: "owner" | "system",
+  actor: "owner" | "system" | "admin",
 ): void {
   tx.create(db().collection("audit_log").doc(), {
     type: "trip_status",
@@ -282,6 +276,21 @@ function audit(
     actor,
     at: FieldValue.serverTimestamp(),
   });
+}
+
+function reportWords(tx: Transaction, tripId: string, uid: string, input: TripInput, words: string[]): void {
+  if (words.length === 0) return;
+  systemReport(tx, { targetType: "trip", targetId: tripId, reportedUid: uid, texts: [input.notes], words });
+}
+
+/**
+ * Ends a trip that its traveler did not end: a suspension or an admin
+ * (Phase 9). Writes only. `cancelledBy` makes the trigger close its requests
+ * with the neutral reason; the real cause and the admin are in the logs.
+ */
+export function endTrip(tx: Transaction, trip: DocumentReference, from: TripStatus, by: "system" | "admin"): void {
+  tx.update(trip, { status: "cancelled", cancelledBy: by, updatedAt: FieldValue.serverTimestamp() });
+  audit(tx, trip.id, from, "cancelled", by);
 }
 
 /** The caller's verified phone, from Auth on the server (never the app). */
@@ -306,18 +315,18 @@ export async function publishTripHandler(
   const input = parseTripInput(request.data, now);
   await enforceRateLimit(uid, "publishTrip", now);
   await requirePhone(uid);
+  const wordsToCheck = await checkWords([input.notes]);
   const destination = await destinationFor(input.placeId, input.category);
 
   const firestore = db();
   const tripRef = firestore.collection("trips").doc();
-  const profileRef = firestore.collection("users").doc(uid);
   const openQuery = firestore
     .collection("trips")
     .where("travelerId", "==", uid)
     .where("status", "in", [...OPEN_TRIP_STATUSES]);
 
   await firestore.runTransaction(async (tx) => {
-    const [profile, open] = await Promise.all([tx.get(profileRef), tx.get(openQuery)]);
+    const [profile, open] = await Promise.all([readPerson(tx, uid), tx.get(openQuery)]);
     const data = requireActive(profile);
     if (open.size >= TRIP_LIMITS.maxOpenTrips) {
       throw new HttpsError("resource-exhausted", "open-trips-limit");
@@ -334,6 +343,7 @@ export async function publishTripHandler(
       updatedAt: FieldValue.serverTimestamp(),
     });
     audit(tx, tripRef.id, null, "published", "owner");
+    reportWords(tx, tripRef.id, uid, input, wordsToCheck);
   });
   logger.info("trip published", { tripId: tripRef.id });
   return { tripId: tripRef.id };
@@ -351,7 +361,7 @@ async function readOwnedTrip(tx: Transaction, uid: string, tripId: string): Prom
   const ref = firestore.collection("trips").doc(tripId);
   const [trip, profile] = await Promise.all([
     tx.get(ref),
-    tx.get(firestore.collection("users").doc(uid)),
+    readPerson(tx, uid),
   ]);
   requireActive(profile);
   const data = trip.data();
@@ -374,6 +384,7 @@ export async function updateTripHandler(
   const tripId = parseTripId(isRecord(request.data) ? { tripId: request.data.tripId } : null);
   const input = parseTripInput(request.data, now, ["tripId"]);
   await enforceRateLimit(uid, "updateTrip", now);
+  const wordsToCheck = await checkWords([input.notes]);
   const destination = await destinationFor(input.placeId, input.category);
 
   await db().runTransaction(async (tx) => {
@@ -392,6 +403,8 @@ export async function updateTripHandler(
       ...tripFields(input, destination),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    // Only for new notes: an old, decided report stays closed.
+    if (trip.data.notes !== input.notes) reportWords(tx, tripId, uid, input, wordsToCheck);
   });
   return { tripId };
 }
@@ -570,7 +583,6 @@ const SUMMARY_FIELDS = ["displayName", "photoPath", "ratingAvg", "ratingCount", 
  * Keeps trips in step with their traveler's profile (BLM-R-0010):
  * - profile deleted: nothing (account deletion removes the trips itself,
  *   and this must never bring data back);
- * - suspended: the system cancels the open trips;
  * - name, photo, rating or level changed: the summary on open trips is
  *   refreshed.
  */
@@ -578,14 +590,10 @@ export async function syncTravelerTrips(
   uid: string,
   before: DocumentData | undefined,
   after: DocumentData | undefined,
-): Promise<{ updated: number; cancelled: number }> {
-  const out = { updated: 0, cancelled: 0 };
-  if (!after) return out;
+): Promise<{ updated: number }> {
+  const out = { updated: 0 };
+  if (!before || !after || !SUMMARY_FIELDS.some((f) => before[f] !== after[f])) return out;
   const firestore = db();
-  const suspendedNow = after.isSuspended === true && before?.isSuspended !== true;
-  const summaryChanged =
-    before !== undefined && SUMMARY_FIELDS.some((f) => before[f] !== after[f]);
-  if (!suspendedNow && !summaryChanged) return out;
 
   const open = await firestore
     .collection("trips")
@@ -601,11 +609,6 @@ export async function syncTravelerTrips(
       if (typeof status !== "string" || !(OPEN_TRIP_STATUSES as readonly string[]).includes(status)) {
         return null;
       }
-      if (suspendedNow) {
-        tx.update(doc.ref, { status: "cancelled", updatedAt: FieldValue.serverTimestamp() });
-        audit(tx, doc.id, status as TripStatus, "cancelled", "system");
-        return "cancelled" as const;
-      }
       // Read the profile now, not the event's copy: profile triggers can
       // arrive out of order, and an older name must not win.
       const profile = await tx.get(firestore.collection("users").doc(uid));
@@ -613,7 +616,6 @@ export async function syncTravelerTrips(
       tx.update(doc.ref, { travelerSummary: travelerSummaryFrom(profile.data()!) });
       return "updated" as const;
     });
-    if (done === "cancelled") out.cancelled++;
     if (done === "updated") out.updated++;
   }
   return out;

@@ -45,8 +45,10 @@ import {
   submitDeliveryCodeHandler,
   withdrawDisputeHandler,
 } from "../src/orders";
-import { acceptOfferHandler, createRequestHandler, makeOfferHandler, syncTripRequests, syncUserRequests } from "../src/requests";
+import { acceptOfferHandler, createRequestHandler, makeOfferHandler, syncTripRequests } from "../src/requests";
 import { cancelTripHandler, publishTripHandler, runTripLifecycle } from "../src/trips";
+import { cleanUpSuspended } from "../src/suspension";
+import { makeAdmin, suspend } from "./helpers/accounts";
 
 const HOUR = 3600_000;
 const NOW = new Date("2027-01-10T09:00:00Z");
@@ -72,7 +74,6 @@ const profile = {
   ratingAvg: 0,
   ratingCount: 0,
   completedOrders: 0,
-  isSuspended: false,
 };
 
 async function clearAll(): Promise<void> {
@@ -248,6 +249,7 @@ beforeEach(async () => {
     await adminAuth().createUser({ uid, email: `${uid}@example.com`, ...(phones[uid] ? { phoneNumber: phones[uid] } : {}) });
     await db().doc(`users/${uid}`).set({ ...profile, displayName: uid });
   }
+  await makeAdmin("boss");
   await db().doc("places/villaggio").set({
     name: { ar: "فيلاجيو", en: "Villaggio Mall" },
     category: "malls",
@@ -343,7 +345,7 @@ describe("every status x action x role follows the move table", () => {
       trigger: "resolveDispute",
       to: "completed",
       run: (uid, id) =>
-        onProblem(resolveDisputeHandler, uid, id, { result: "completed" }, at(4), uid === "boss" ? { admin: true } : {}),
+        onProblem(resolveDisputeHandler, uid, id, { result: "completed", note: "Both agree" }, at(4), uid === "boss" ? { admin: true } : {}),
     },
   ];
   const roles = { cust: "customer", trav: "traveler", boss: "admin", cust2: "stranger" } as const;
@@ -415,7 +417,7 @@ describe("every status x action x role follows the move table", () => {
       await expectCode(handler(call("cust", { orderId: id, status: "completed", ...data }), at(3)), "invalid-argument", "invalid-status");
       await expectCode(handler(call("cust", { ...data, orderId: "../x" }), at(3)), "invalid-argument", "invalid-orderId");
     }
-    await db().doc("users/trav").update({ isSuspended: true });
+    await suspend("trav");
     await expectCode(advance(id, "traveler_accepted", "shopping"), "permission-denied", "account-suspended");
   });
 
@@ -840,17 +842,19 @@ describe("problems (D4)", () => {
     await buy(id);
     await problem(id, "cust", "item_purchased");
     const decide = (uid: string, claims: Record<string, unknown>, result = "cancelled"): Promise<unknown> =>
-      onProblem(resolveDisputeHandler, uid, id, { result }, at(9), claims);
+      onProblem(resolveDisputeHandler, uid, id, { result, note: "The item came back" }, at(9), claims);
     await expectCode(decide("boss", {}), "permission-denied", "admin-only");
     await expectCode(decide("boss", { admin: "true" }), "permission-denied", "admin-only");
-    await expectCode(decide("trav", { admin: true }), "permission-denied", "own-order");
+    await expectCode(decide("trav", { admin: true }), "permission-denied", "admin-only");
+    await makeAdmin("trav");
+    await expectCode(decide("trav", { admin: true }), "permission-denied", "own-content");
     await expectCode(decide("boss", { admin: true }, "disputed"), "invalid-argument", "invalid-result");
     await decide("boss", { admin: true });
     expect(await order(id)).toMatchObject({ status: "cancelled", closeReason: "admin_decision", dispute: null });
     expect(await places(tripId)).toBe(0);
     const log = await db().collection("admin_audit_logs").get();
     expect(log.docs.map((d) => d.data())).toMatchObject([
-      { adminUid: "boss", target: `orders/${id}`, before: "disputed", after: "cancelled" },
+      { adminUid: "boss", target: `orders/${id}`, before: "disputed", after: "admin_cancelled", note: "The item came back" },
     ]);
   });
 });
@@ -955,10 +959,9 @@ describe("deadlines and the job (D1)", () => {
 // --------------------------------------------------------- system events
 
 describe("block, suspension, account deletion and trip cancel at every status", () => {
-  const suspend = async (): Promise<void> => {
-    const before = (await db().doc("users/cust").get()).data();
-    await db().doc("users/cust").update({ isSuspended: true });
-    await syncUserRequests("cust", before, { ...before, isSuspended: true });
+  const suspendCustomer = async (): Promise<void> => {
+    await suspend("cust");
+    await cleanUpSuspended("cust");
   };
 
   const expectedNews = (event: string, status: OrderStatus): string[] => {
@@ -991,7 +994,7 @@ describe("block, suspension, account deletion and trip cancel at every status", 
       const old = await db().collection("notifications").get();
       await Promise.all(old.docs.map((d) => d.ref.delete()));
       if (event === "block") await blockUserHandler(call("trav", { requestId: id }), at(5));
-      if (event === "suspension") await suspend();
+      if (event === "suspension") await suspendCustomer();
       if (event === "deletion") await deleteMyAccountHandler(call("cust"));
       if (event === "trip") {
         await db().doc(`trips/${tripId}`).update({ status: "cancelled" });
@@ -1078,7 +1081,7 @@ describe("block, suspension, account deletion and trip cancel at every status", 
     expect((await order(a)).status).toBe("disputed");
     const { id: b } = await agree({ customer: "cust2", tripId });
     await force(b, "delivered");
-    await db().doc("users/trav").update({ isSuspended: true });
+    await suspend("trav");
     await confirmReceiptHandler(call("cust2", { orderId: b, fromStatus: "delivered" }), at(5));
     expect((await order(b)).status).toBe("customer_confirmed");
     await problem(b, "cust2", "customer_confirmed", at(6));
@@ -1118,7 +1121,7 @@ describe("block, suspension, account deletion and trip cancel at every status", 
       "order-changed",
     );
     await expectCode(
-      resolveDisputeHandler(call("boss", { orderId: id, disputeId, result: "cancelled" }, { admin: true }), at(7)),
+      resolveDisputeHandler(call("boss", { orderId: id, disputeId, result: "cancelled", note: "Test note" }, { admin: true }), at(7)),
       "aborted",
       "order-changed",
     );
@@ -1150,7 +1153,7 @@ describe("block, suspension, account deletion and trip cancel at every status", 
     const o = await order(id);
     expect(o).toMatchObject({ status: "cancelled", closeReason: "account_deleted", dispute: { reason: "account_deleted" } });
     await onProblem(addDisputeStatementHandler, "cust", id, { reason: "not_received", note: "I paid already" }, at(9));
-    await onProblem(resolveDisputeHandler, "boss", id, { result: "cancelled" }, at(10), { admin: true });
+    await onProblem(resolveDisputeHandler, "boss", id, { result: "cancelled", note: "Test note" }, at(10), { admin: true });
     expect(await order(id)).toMatchObject({ status: "cancelled", version: o.version, dispute: null });
     expect((await db().doc(`disputes/${String(o.dispute.id)}`).get()).data()).toMatchObject({ status: "resolved" });
   });
@@ -1165,7 +1168,7 @@ describe("block, suspension, account deletion and trip cancel at every status", 
     const disputeId = String((await order(id)).dispute.id);
     expect((await db().doc(`disputes/${disputeId}/private/evidence`).get()).get("messages")).toHaveLength(1);
     await expectCode(withdraw("trav", id, at(7)), "failed-precondition", "cannot-withdraw");
-    await onProblem(resolveDisputeHandler, "boss", id, { result: "completed" }, at(8), { admin: true });
+    await onProblem(resolveDisputeHandler, "boss", id, { result: "completed", note: "Test note" }, at(8), { admin: true });
     expect(await completedOrders("trav")).toBe(1);
     expect((await db().doc("users/cust").get()).exists).toBe(false);
     expect(await secrets(id)).toBeUndefined();

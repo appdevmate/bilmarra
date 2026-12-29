@@ -58,6 +58,17 @@ export const DEFAULT_POLICY_VERSIONS: PolicyVersions = {
   guidelines: "2026-12-15-draft",
 };
 
+/** The stored versions, with the defaults for missing ones. */
+export function currentPolicy(stored: unknown): PolicyVersions {
+  const s = (typeof stored === "object" && stored !== null ? stored : {}) as Record<string, unknown>;
+  const result = { ...DEFAULT_POLICY_VERSIONS };
+  for (const type of POLICY_TYPES) {
+    const v = s[type];
+    if (typeof v === "string" && v.length > 0) result[type] = v;
+  }
+  return result;
+}
+
 /** Per-user call limits: max calls in a rolling window (seconds). */
 export const RATE_LIMITS = {
   createProfile: { max: 5, windowSeconds: 3600 },
@@ -106,6 +117,14 @@ export const RATE_LIMITS = {
   moderateReview: { max: 200, windowSeconds: 86400 },
   registerDevice: { max: 60, windowSeconds: 86400 },
   getInviteCode: { max: 20, windowSeconds: 86400 },
+  // Phase 9 (plan v2, owner approved 29 Dec 2026): help, identity, dashboard.
+  createSupportRequest: { max: 5, windowSeconds: 86400 },
+  replySupport: { max: 30, windowSeconds: 86400 },
+  requestIdentityCheck: { max: 3, windowSeconds: 86400 },
+  adminRead: { max: 3000, windowSeconds: 86400 },
+  adminWrite: { max: 500, windowSeconds: 86400 },
+  adminPhoto: { max: 500, windowSeconds: 86400 },
+  adminRevealContact: { max: 30, windowSeconds: 86400 },
 } as const;
 export type RateLimitedAction = keyof typeof RATE_LIMITS;
 
@@ -387,3 +406,24 @@ export const PUSH_LIMITS = {
 
 /** Trip alerts: one a day per place, five a day per person. */
 export const ALERT_LIMITS = { perDay: 5, peoplePerTrip: 500 } as const;
+
+// ------------------------------------------------------------- Phase 9
+// Owner decisions D1-D5 (29 Dec 2026, BLM-D-0019).
+
+export const ADMIN_LIMITS = { sessionHours: 12, noteMin: 5, noteMax: 500, page: 25 } as const;
+
+/** Shown to the suspended person as a group; the note never is. */
+export const SUSPEND_REASONS = ["prohibited_items", "scam", "offensive", "fake_account", "other"] as const;
+export const REPORT_DECISIONS = ["resolved", "dismissed"] as const;
+/** "mistake": a hidden review is shown again. */
+export const REVIEW_MODERATION_REASONS = ["offensive", "contact_info", "false_review", "mistake", "other"] as const;
+export const REMOVAL_REASONS = ["prohibited_item", "scam", "contact_info", "offensive", "other"] as const;
+
+/** Help requests (SPEC 22-K). Keep in sync with SupportRules in the app. */
+export const SUPPORT_TOPICS = ["account", "order", "trip", "safety", "suspension", "other"] as const;
+export const SUPPORT_LIMITS = { textMin: 10, textMax: 1000, maxOpen: 3, maxMessages: 20 } as const;
+
+export const IDENTITY_REJECT_REASONS = ["unclear", "no_match", "other"] as const;
+
+/** Blocked words (D5): most words in one list, and their length. */
+export const WORD_LIMITS = { maxWords: 500, min: 2, max: 40 } as const;

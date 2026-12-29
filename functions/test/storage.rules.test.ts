@@ -35,9 +35,10 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "users/alice"), { displayName: "Alice", isSuspended: false });
-    await setDoc(doc(db, "users/bob"), { displayName: "Bob", isSuspended: false });
-    await setDoc(doc(db, "users/dana"), { displayName: "Dana", isSuspended: true });
+    await setDoc(doc(db, "users/alice"), { displayName: "Alice" });
+    await setDoc(doc(db, "users/bob"), { displayName: "Bob" });
+    await setDoc(doc(db, "users/dana"), { displayName: "Dana" });
+    await setDoc(doc(db, "account_status/dana"), { suspended: true });
     await uploadBytes(ref(ctx.storage(), "users/alice/avatar.jpg"), small, jpeg);
   });
 });
@@ -155,7 +156,7 @@ describe("request photos (Phase 5)", () => {
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, "users/carol"), { displayName: "Carol", isSuspended: false });
+      await setDoc(doc(db, "users/carol"), { displayName: "Carol" });
       await setDoc(doc(db, "trip_requests/r1"), {
         customerId: "alice",
         travelerId: "bob",
@@ -227,5 +228,24 @@ describe("request photos (Phase 5)", () => {
     await assertFails(uploadBytes(ref(storage("alice"), "request_photos/r1.jpg"), small, jpeg));
     await assertFails(uploadBytes(ref(storage("alice"), "request_photos/new.jpg"), small, jpeg));
     await assertFails(deleteObject(ref(storage("alice"), "request_photos/r1.jpg")));
+  });
+});
+
+describe("Phase 9", () => {
+  it("the photo of a suspended person is closed for others, open for them", async () => {
+    const path = "users/dana/avatar.jpg";
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), path), small, jpeg);
+      await uploadBytes(ref(ctx.storage(), "users/nobody/avatar.jpg"), small, jpeg);
+      await uploadBytes(ref(ctx.storage(), "evidence/reports/r/p.jpg"), small, jpeg);
+    });
+    await assertSucceeds(getBytes(ref(storage("alice"), "users/alice/avatar.jpg")));
+    await assertSucceeds(getBytes(ref(storage("bob"), "users/alice/avatar.jpg")));
+    await assertFails(getBytes(ref(storage("bob"), path)));
+    await assertFails(getBytes(ref(storage("bob"), "users/nobody/avatar.jpg")));
+    await assertSucceeds(getBytes(ref(storage("dana"), path)));
+    const admin = env.authenticatedContext("boss", { admin: true }).storage();
+    await assertFails(getBytes(ref(admin, "evidence/reports/r/p.jpg")));
+    await assertFails(uploadBytes(ref(admin, "evidence/reports/r/x.jpg"), small, jpeg));
   });
 });

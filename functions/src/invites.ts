@@ -5,9 +5,10 @@
  */
 import { randomInt } from "node:crypto";
 
-import { DocumentSnapshot, FieldValue, Transaction } from "firebase-admin/firestore";
+import { FieldValue, Transaction } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 
+import { isAvailable, readPerson, requireActive } from "./account_status";
 import { requireUid } from "./auth_guard";
 import { db } from "./firebase";
 import { notify } from "./notify";
@@ -39,11 +40,10 @@ export async function getInviteCodeHandler(
   if (!(await invitesEnabled())) throw new HttpsError("failed-precondition", "invites-off");
   const code = await db().runTransaction(async (tx) => {
     const [profile, mine] = await Promise.all([
-      tx.get(db().collection("users").doc(uid)),
+      readPerson(tx, uid),
       tx.get(db().collection("invite_codes").where("uid", "==", uid).limit(1)),
     ]);
-    if (!profile.exists) throw new HttpsError("failed-precondition", "profile-required");
-    if (profile.get("isSuspended") === true) throw new HttpsError("permission-denied", "account-suspended");
+    requireActive(profile);
     if (!mine.empty) return mine.docs[0].id;
     const made = newCode();
     tx.create(codeRef(made), { uid, createdAt: FieldValue.serverTimestamp() });
@@ -62,8 +62,7 @@ export async function readInvite(tx: Transaction, uid: string, code: string | nu
   ]);
   const inviter: unknown = invite.get("uid");
   if (typeof inviter !== "string" || inviter === uid || settings.get("referralEnabled") === false) return null;
-  const profile: DocumentSnapshot = await tx.get(db().collection("users").doc(inviter));
-  return profile.exists && profile.get("isSuspended") !== true ? inviter : null;
+  return isAvailable(await readPerson(tx, inviter)) ? inviter : null;
 }
 
 /** Write part for createProfile. */

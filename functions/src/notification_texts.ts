@@ -117,4 +117,16 @@ export const PUSH_TEXTS: Record<PushType, Record<Language, PushText>> = {
     en: { title: "New trip", body: "There is a new trip to a place you saved." },
     ar: { title: "رحلة جديدة", body: "فيه رحلة جديدة لمكان حفظته." },
   },
+  trip_removed: {
+    en: { title: "Your trip was removed", body: "Open Bilmarra to see more." },
+    ar: { title: "انشالت رحلتك", body: "افتح بالمرّة عشان تشوف التفاصيل." },
+  },
+  support_reply: {
+    en: { title: "Bilmarra support", body: "We answered your question." },
+    ar: { title: "دعم بالمرّة", body: "ردينا على سؤالك." },
+  },
+  identity_result: {
+    en: { title: "Identity check", body: "There is news about your identity check." },
+    ar: { title: "التحقق من الهوية", body: "فيه جديد بخصوص التحقق من هويتك." },
+  },
 };

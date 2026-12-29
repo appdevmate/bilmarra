@@ -44,6 +44,10 @@ export const NOTIFICATION_TYPES = {
   new_review: "reviews",
   friend_joined: "reviews",
   trip_alert: "tripAlerts",
+  // Phase 9.
+  trip_removed: "orders",
+  support_reply: "messages",
+  identity_result: "messages",
 } as const satisfies Record<string, NotificationGroup>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
@@ -51,6 +55,7 @@ export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 export interface NotificationParams {
   requestId?: string;
   tripId?: string;
+  supportId?: string;
   /** Milliseconds. */
   deadlineAt?: number;
 }

@@ -7,6 +7,8 @@ import { runOrderLifecycle } from "../lib/orders.js";
 import { runNotificationCleanup, runReminders } from "../lib/reminders.js";
 import { runRequestLifecycle } from "../lib/requests.js";
 import { runReviewPublishing } from "../lib/reviews.js";
+import { runEvidenceCleanup } from "../lib/evidence.js";
+import { runSuspensionCleanup } from "../lib/suspension.js";
 import { runDailyTrust } from "../lib/trust.js";
 import { runTripLifecycle } from "../lib/trips.js";
 
@@ -37,6 +39,9 @@ const orders = await runOrderLifecycle(new Date(Date.now() + hoursAhead * 60 * 6
 console.log(
   `Order job${hoursAhead ? ` (${hoursAhead} hours ahead)` : ""}: ${orders.expired} expired, ${orders.held} on hold, ${orders.completed} completed, ${orders.failed} failed`,
 );
+const suspensions = await runSuspensionCleanup(new Date());
+console.log(`Suspension job: ${suspensions.finished} finished, ${suspensions.failed} failed`);
+await runEvidenceCleanup(new Date());
 const reviews = await runReviewPublishing(new Date());
 console.log(`Review job: ${reviews.published} published, ${reviews.failed} failed`);
 const reminders = await runReminders(new Date());

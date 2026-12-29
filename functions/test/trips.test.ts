@@ -26,6 +26,8 @@ import {
   updateTripHandler,
 } from "../src/trips";
 import { hasContactOrLink } from "../src/validation";
+import { cleanUpSuspended } from "../src/suspension";
+import { suspend } from "./helpers/accounts";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -62,7 +64,6 @@ const profile = {
   ratingAvg: 4.5,
   ratingCount: 2,
   completedOrders: 0,
-  isSuspended: false,
 };
 
 async function clearAll(): Promise<void> {
@@ -232,7 +233,7 @@ describe("publishTrip", () => {
   });
 
   it("refuses a suspended user", async () => {
-    await db().doc("users/alice").update({ isSuspended: true });
+    await suspend("alice");
     await expectCode(publishTripHandler(call("alice", input()), NOW), "permission-denied", "account-suspended");
   });
 
@@ -321,7 +322,7 @@ describe("updateTrip", () => {
 
   it("refuses a suspended owner", async () => {
     const id = await publish();
-    await db().doc("users/alice").update({ isSuspended: true });
+    await suspend("alice");
     await expectCode(updateTripHandler(call("alice", { tripId: id, ...input() }), NOW), "permission-denied", "account-suspended");
   });
 });
@@ -374,7 +375,7 @@ describe("cancelTrip and completeTrip (state table)", () => {
     await expectCode(cancelTripHandler(call("bob", { tripId: id }), NOW), "not-found");
     await expectCode(completeTripHandler(call("bob", { tripId: id }), NOW), "not-found");
     await expectCode(cancelTripHandler(call(null, { tripId: id }), NOW), "unauthenticated");
-    await db().doc("users/alice").update({ isSuspended: true });
+    await suspend("alice");
     await expectCode(cancelTripHandler(call("alice", { tripId: id }), NOW), "permission-denied");
     await expectCode(completeTripHandler(call("alice", { tripId: id }), NOW), "permission-denied");
   });
@@ -496,7 +497,7 @@ describe("profile changes reach the trips (BLM-R-0010)", () => {
     const before = (await db().doc("users/alice").get()).data()!;
     const after = { ...before, displayName: "Alice K", ratingAvg: 4.8 };
     await db().doc("users/alice").set(after);
-    expect(await syncTravelerTrips("alice", before, after)).toEqual({ updated: 1, cancelled: 0 });
+    expect(await syncTravelerTrips("alice", before, after)).toEqual({ updated: 1 });
     expect((await db().doc(`trips/${open}`).get()).get("travelerSummary.displayName")).toBe("Alice K");
     expect((await db().doc(`trips/${done}`).get()).get("travelerSummary.displayName")).toBe("Alice");
   });
@@ -504,17 +505,16 @@ describe("profile changes reach the trips (BLM-R-0010)", () => {
   it("does nothing when nothing public changed, or the profile was deleted", async () => {
     await publish();
     const before = (await db().doc("users/alice").get()).data()!;
-    expect(await syncTravelerTrips("alice", before, { ...before, bio: "new bio" })).toEqual({ updated: 0, cancelled: 0 });
-    expect(await syncTravelerTrips("alice", before, undefined)).toEqual({ updated: 0, cancelled: 0 });
+    expect(await syncTravelerTrips("alice", before, { ...before, bio: "new bio" })).toEqual({ updated: 0 });
+    expect(await syncTravelerTrips("alice", before, undefined)).toEqual({ updated: 0 });
   });
 
   it("cancels open trips when the user is suspended", async () => {
     const a = await publish();
     const b = await publish();
     await db().doc(`trips/${b}`).update({ status: "active" });
-    const before = (await db().doc("users/alice").get()).data()!;
-    const r = await syncTravelerTrips("alice", before, { ...before, isSuspended: true });
-    expect(r).toEqual({ updated: 0, cancelled: 2 });
+    await suspend("alice");
+    expect(await cleanUpSuspended("alice")).toEqual({ requests: 0, trips: 2, finished: true });
     expect(await tripStatus(a)).toBe("cancelled");
     expect(await tripStatus(b)).toBe("cancelled");
   });
@@ -685,12 +685,11 @@ describe("review round 1 additions", () => {
 
   it("suspension cancel is audited as system and stays cancelled when lifted", async () => {
     const id = await publish();
-    const before = (await db().doc("users/alice").get()).data()!;
-    const suspended = { ...before, isSuspended: true };
-    await syncTravelerTrips("alice", before, suspended);
+    await suspend("alice");
+    await cleanUpSuspended("alice");
     const entry = (await audits(id)).find((a) => a.to === "cancelled");
     expect(entry?.actor).toBe("system");
-    await syncTravelerTrips("alice", suspended, { ...suspended, isSuspended: false });
+    await suspend("alice", false);
     expect(await tripStatus(id)).toBe("cancelled");
   });
 

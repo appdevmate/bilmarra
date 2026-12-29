@@ -2,8 +2,9 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import type { UserRecord } from "firebase-admin/auth";
 
+import { isSuspendedStatus, readPerson, requireActive, statusRef } from "./account_status";
 import { requireUid } from "./auth_guard";
-import { DEFAULT_POLICY_VERSIONS, IMAGE_LIMITS, POLICY_TYPES, PolicyVersions } from "./config";
+import { IMAGE_LIMITS, POLICY_TYPES, PolicyVersions, currentPolicy } from "./config";
 import { adminAuth, db } from "./firebase";
 import { clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { readInvite, writeReferral } from "./invites";
@@ -18,13 +19,7 @@ export function level1From(user: Pick<UserRecord, "emailVerified" | "phoneNumber
 /** Current policy versions: app_settings/public, else the code defaults. */
 export async function currentPolicyVersions(): Promise<PolicyVersions> {
   const snap = await db().collection("app_settings").doc("public").get();
-  const stored = snap.get("policyVersions") as Partial<PolicyVersions> | undefined;
-  const result = { ...DEFAULT_POLICY_VERSIONS };
-  for (const type of POLICY_TYPES) {
-    const v = stored?.[type];
-    if (typeof v === "string" && v.length > 0) result[type] = v;
-  }
-  return result;
+  return currentPolicy(snap.get("policyVersions"));
 }
 
 /**
@@ -47,14 +42,18 @@ export async function createProfileHandler(
   }
 
   const user = await adminAuth().getUser(uid);
+  // The dashboard account stays apart from the app (plan section 4).
+  if (user.customClaims?.admin === true) throw new HttpsError("permission-denied", "admin-account");
   const level = level1From(user);
   const acceptedAt = Timestamp.now();
   const publicRef = db().collection("users").doc(uid);
   const privateRef = db().collection("user_private").doc(uid);
 
   const invited = await db().runTransaction(async (tx) => {
-    const existing = await tx.get(publicRef);
+    const [existing, status] = await Promise.all([tx.get(publicRef), tx.get(statusRef(uid))]);
     if (existing.exists) throw new HttpsError("already-exists", "profile-exists");
+    // A deletion that failed half way is no way back in for a suspended id.
+    if (isSuspendedStatus(status)) throw new HttpsError("permission-denied", "account-suspended");
     const inviter = await readInvite(tx, uid, input.inviteCode);
     tx.create(publicRef, {
       displayName: input.displayName,
@@ -68,7 +67,6 @@ export async function createProfileHandler(
       customerRatingAvg: 0,
       customerRatingCount: 0,
       isTrustedTraveler: false,
-      isSuspended: false,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -145,9 +143,7 @@ export async function setProfilePhotoHandler(
     }
   }
   await enforceRateLimit(uid, "setProfilePhoto", now);
-  const profile = await db().collection("users").doc(uid).get();
-  if (!profile.exists) throw new HttpsError("failed-precondition", "profile-required");
-  if (profile.get("isSuspended") === true) throw new HttpsError("permission-denied", "account-suspended");
+  requireActive(await readPerson(null, uid));
   const photo = await preparePhoto(
     "avatar",
     uid,
@@ -158,11 +154,8 @@ export async function setProfilePhotoHandler(
   await savePhoto(path, photo.jpeg);
   try {
     await db().runTransaction(async (tx) => {
-      const snap = await tx.get(db().collection("users").doc(uid));
-      if (!snap.exists || snap.get("isSuspended") === true) {
-        throw new HttpsError("failed-precondition", "profile-required");
-      }
-      tx.update(snap.ref, { photoPath: path, updatedAt: FieldValue.serverTimestamp() });
+      requireActive(await readPerson(tx, uid));
+      tx.update(db().collection("users").doc(uid), { photoPath: path, updatedAt: FieldValue.serverTimestamp() });
     });
   } catch (error) {
     // The account was deleted meanwhile: leave no readable photo behind.

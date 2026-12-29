@@ -5,11 +5,14 @@ rules_version = '2';
 // Phase 4: trips_public, owner read of own trips; Phase 5: trip_requests
 // and their offers, read by the two parties only; Phase 6: conversations,
 // messages, shared_phones, chat_state, blocks; Phase 7: orders, their
-// events, disputes; Phase 8: reviews, notifications).
+// events, disputes; Phase 8: reviews, notifications; Phase 9:
+// support_requests, traveler_verifications).
 // Everything not listed is denied (reports, favorite_counts, rate_limits,
 // order_secrets, admin_audit_logs, rating_votes, traveler_stats,
 // trust_pairs, push_devices, push_log, push_claims, alert_counts,
-// invite_codes, referrals).
+// invite_codes, referrals; Phase 9: account_status, sanctions,
+// admin_accounts, moderation). An admin claim opens nothing here: the
+// dashboard reads and writes only through callables (ADR 0013).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.
 service cloud.firestore {
@@ -28,6 +31,12 @@ service cloud.firestore {
     function isArea(value) {
       return value in ['doha', 'al_rayyan', 'al_wakrah', 'al_khor',
                        'al_shamal', 'umm_salal', 'al_daayen', 'al_shahaniya'];
+    }
+
+    // Phase 9: suspensions are in account_status, which no app can read.
+    function isSuspended(uid) {
+      let status = /databases/$(database)/documents/account_status/$(uid);
+      return exists(status) && get(status).data.suspended == true;
     }
 
     // Soft block: no phone numbers or emails in public text.
@@ -52,10 +61,14 @@ service cloud.firestore {
     // Created and deleted only by functions (createProfile, deleteMyAccount).
     // Never holds email or phone.
     match /users/{uid} {
-      allow read: if signedIn();
+      // For other people a suspended and a missing profile are both denied,
+      // so nobody can tell them apart. The app reads single profiles only.
+      allow get: if isOwner(uid)
+        || (signedIn() && resource != null && !isSuspended(uid));
+      allow list: if false;
       allow create, delete: if false;
       allow update: if isOwner(uid)
-        && resource.data.isSuspended != true
+        && !isSuspended(uid)
         && changedOnly(['displayName', 'photoPath', 'city', 'bio', 'updatedAt'])
         && stampsUpdate()
         && isText(request.resource.data.displayName, 2, 50)
@@ -102,7 +115,7 @@ service cloud.firestore {
       // Writes need a finished, not suspended profile.
       function hasActiveProfile() {
         let profile = /databases/$(database)/documents/users/$(request.auth.uid);
-        return exists(profile) && get(profile).data.get('isSuspended', false) != true;
+        return exists(profile) && !isSuspended(request.auth.uid);
       }
 
       function validLocation(data) {
@@ -288,6 +301,34 @@ service cloud.firestore {
         && resource.data.readAt == null
         && request.resource.data.readAt == request.time;
       allow create, delete: if false;
+    }
+
+    // ---------- support_requests: the person's own questions (Phase 9) ----------
+    // Written only by createSupportRequest, replySupport and the dashboard's
+    // callables. Answers say "admin", never which one.
+    match /support_requests/{supportId} {
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow list: if request.query.limit <= 20
+        && signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+
+      match /messages/{messageId} {
+        function mine() {
+          return signedIn()
+            && get(/databases/$(database)/documents/support_requests/$(supportId)).data.uid == request.auth.uid;
+        }
+        allow get: if mine();
+        allow list: if request.query.limit <= 50 && mine();
+        allow write: if false;
+      }
+    }
+
+    // ---------- traveler_verifications: status for its person (Phase 9) ----------
+    // The reviewer, the note and the provider reference are in /private,
+    // which nobody can read.
+    match /traveler_verifications/{uid} {
+      allow get: if isOwner(uid);
+      allow list, write: if false;
     }
 
     // ---------- places: public destination catalog (read only) ----------

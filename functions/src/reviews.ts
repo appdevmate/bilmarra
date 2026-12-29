@@ -16,8 +16,10 @@ import { DocumentData, FieldPath, FieldValue, QueryDocumentSnapshot, Timestamp, 
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
+import { readPerson, requireActive } from "./account_status";
+import { adminLog, optionalNote, refuseOwn, requireAdmin } from "./admin_guard";
 import { requireUid } from "./auth_guard";
-import { REVIEW_LIMITS, REVIEW_SCORES, ReviewScore } from "./config";
+import { REVIEW_LIMITS, REVIEW_MODERATION_REASONS, REVIEW_SCORES, ReviewScore } from "./config";
 import { db } from "./firebase";
 import { notify } from "./notify";
 import { orderRef } from "./order_writes";
@@ -189,12 +191,11 @@ export async function submitReviewHandler(
   await enforceRateLimit(uid, "submitReview", now);
 
   return db().runTransaction(async (tx) => {
-    const [profile, orderSnap] = await Promise.all([
-      tx.get(db().collection("users").doc(uid)),
+    const [person, orderSnap] = await Promise.all([
+      readPerson(tx, uid),
       tx.get(orderRef(input.orderId)),
     ]);
-    if (!profile.exists) throw refused("profile-required");
-    if (profile.get("isSuspended") === true) throw new HttpsError("permission-denied", "account-suspended");
+    const profile = requireActive(person);
     const order = orderSnap.data();
     const role: ReviewRole | null = order?.customerId === uid ? "customer" : order?.travelerId === uid ? "traveler" : null;
     if (!order || !role) throw new HttpsError("not-found", "order-not-found");
@@ -221,8 +222,8 @@ export async function submitReviewHandler(
       byRole: role,
       toRole: OTHER[role],
       fromSummary: {
-        displayName: (profile.get("displayName") as string | undefined) ?? "",
-        photoPath: (profile.get("photoPath") as string | null | undefined) ?? null,
+        displayName: (profile.displayName as string | undefined) ?? "",
+        photoPath: (profile.photoPath as string | null | undefined) ?? null,
       },
       scores: input.scores,
       text: input.text,
@@ -306,25 +307,27 @@ export async function runReviewPublishing(
 
 /**
  * moderateReview: an admin (custom claim) hides a published review or shows
- * it again. The average is worked out again. No screen until Phase 9.
+ * it again. The average is worked out again.
  */
 export async function moderateReviewHandler(
   request: CallableRequest<unknown>,
   now: Date = new Date(),
 ): Promise<{ state: "published" | "hidden" }> {
-  const uid = requireUid(request);
-  if (request.auth?.token.admin !== true) throw new HttpsError("permission-denied", "admin-only");
-  const data = record(request.data, ["reviewId", "hide"]);
+  const uid = await requireAdmin(request);
+  const data = record(request.data, ["reviewId", "hide", "reason", "note"]);
   if (typeof data.reviewId !== "string" || !ID_PATTERN.test(data.reviewId)) throw invalid("reviewId");
   if (typeof data.hide !== "boolean") throw invalid("hide");
   const hide = data.hide;
+  const reason = data.reason;
+  if (typeof reason !== "string" || !(REVIEW_MODERATION_REASONS as readonly string[]).includes(reason)) throw invalid("reason");
+  const note = optionalNote(data.note);
   const ref = reviews().doc(data.reviewId);
   await enforceRateLimit(uid, "moderateReview", now);
 
   return db().runTransaction(async (tx) => {
     const review = (await tx.get(ref)).data();
     if (!review || review.state === "waiting") throw new HttpsError("not-found", "review-not-found");
-    if (review.fromUid === uid || review.toUid === uid) throw new HttpsError("permission-denied", "own-review");
+    await refuseOwn(tx, uid, [review.fromUid, review.toUid]);
     const to = hide ? ("hidden" as const) : ("published" as const);
     if (review.state === to) return { state: to };
     const vote = await prepareVote(tx, review, ref.id, {
@@ -333,13 +336,15 @@ export async function moderateReviewHandler(
     });
     tx.update(ref, { state: to });
     writeVote(tx, vote);
-    tx.create(db().collection("admin_audit_logs").doc(), {
+    adminLog(tx, {
       adminUid: uid,
       action: hide ? "hide_review" : "show_review",
       target: `reviews/${ref.id}`,
+      targetUid: String(review.fromUid),
       before: review.state as string,
       after: to,
-      at: FieldValue.serverTimestamp(),
+      reason,
+      note,
     });
     return { state: to };
   });

@@ -105,7 +105,7 @@ describe("createProfile", () => {
     const pub = (await db().doc("users/alice").get()).data()!;
     expect(pub.displayName).toBe("Sara Al-Kuwari");
     expect(pub.verificationLevel).toBe(1);
-    expect(pub.isSuspended).toBe(false);
+    expect(pub).not.toHaveProperty("isSuspended");
     expect(pub).not.toHaveProperty("email");
     expect(pub).not.toHaveProperty("phone");
     expect(pub.createdAt).toBeDefined();

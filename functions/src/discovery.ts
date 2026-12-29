@@ -8,6 +8,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 
+import { isAvailable, readPerson, requireActive } from "./account_status";
 import { requireUid } from "./auth_guard";
 import {
   FAVORITES_MAX,
@@ -59,15 +60,6 @@ export function parseSetFavoriteInput(data: unknown): SetFavoriteInput {
   return { type: type as FavoriteType, targetId, saved };
 }
 
-/** Throws unless the caller has a profile that is not suspended. */
-async function requireActiveProfile(uid: string): Promise<void> {
-  const profile = await db().collection("users").doc(uid).get();
-  if (!profile.exists) throw new HttpsError("failed-precondition", "profile-required");
-  if (profile.get("isSuspended") === true) {
-    throw new HttpsError("permission-denied", "account-suspended");
-  }
-}
-
 export function favoriteId(uid: string, type: FavoriteType, targetId: string): string {
   return `${uid}_${type}_${targetId}`;
 }
@@ -83,41 +75,38 @@ export async function setFavoriteHandler(
   const uid = requireUid(request);
   const input = parseSetFavoriteInput(request.data);
   await enforceRateLimit(uid, "setFavorite");
-  await requireActiveProfile(uid);
+  requireActive(await readPerson(null, uid));
   if (input.type === "traveler" && input.targetId === uid) {
     throw invalid("targetId");
   }
 
   const firestore = db();
-  const targetRef = firestore
-    .collection(input.type === "traveler" ? "users" : "places")
-    .doc(input.targetId);
   const favoriteRef = firestore
     .collection("favorites")
     .doc(favoriteId(uid, input.type, input.targetId));
   const counterRef = firestore.collection("favorite_counts").doc(uid);
-  const profileRef = firestore.collection("users").doc(uid);
 
   await firestore.runTransaction(async (tx) => {
     const [favorite, counter, profile, settings] = await Promise.all([
       tx.get(favoriteRef),
       tx.get(counterRef),
-      tx.get(profileRef),
+      readPerson(tx, uid),
       tx.get(firestore.collection("user_private").doc(uid)),
     ]);
     // Read again inside the transaction: an account deleted (or suspended)
     // meanwhile makes this transaction retry and then fail, so no favorite
     // is left behind for a user who no longer exists.
-    if (!profile.exists) throw new HttpsError("failed-precondition", "profile-required");
-    if (profile.get("isSuspended") === true) {
-      throw new HttpsError("permission-denied", "account-suspended");
-    }
+    requireActive(profile);
     // Never below 0 (account deletion of a followed traveler decrements).
     const count = Math.max(0, Number(counter.get("count") ?? 0));
     if (input.saved) {
       if (favorite.exists) return;
-      const target = await tx.get(targetRef);
-      if (!target.exists) throw new HttpsError("not-found", "target-not-found");
+      // A suspended traveler looks the same as a missing one.
+      const found =
+        input.type === "traveler"
+          ? isAvailable(await readPerson(tx, input.targetId))
+          : (await tx.get(firestore.collection("places").doc(input.targetId))).exists;
+      if (!found) throw new HttpsError("not-found", "target-not-found");
       if (count >= FAVORITES_MAX) {
         throw new HttpsError("resource-exhausted", "favorites-limit");
       }
@@ -143,7 +132,7 @@ export async function setFavoriteHandler(
 }
 
 export interface ReportInput {
-  targetType: "trip" | "conversation" | "review";
+  targetType: "trip" | "conversation" | "review" | "user";
   targetId: string;
   reason: ReportReason;
   note: string | null;
@@ -153,7 +142,7 @@ export function parseReportInput(data: unknown): ReportInput {
   if (!isRecord(data)) throw invalid("input");
   onlyKeys(data, ["targetType", "targetId", "reason", "note"]);
   const { targetType, targetId, reason, note } = data;
-  if (targetType !== "trip" && targetType !== "conversation" && targetType !== "review") throw invalid("targetType");
+  if (targetType !== "trip" && targetType !== "conversation" && targetType !== "review" && targetType !== "user") throw invalid("targetType");
   if (typeof targetId !== "string" || !ID_PATTERN.test(targetId)) throw invalid("targetId");
   if (typeof reason !== "string" || !(REPORT_REASONS as readonly string[]).includes(reason)) {
     throw invalid("reason");
@@ -169,8 +158,8 @@ export function parseReportInput(data: unknown): ReportInput {
 }
 
 /**
- * reportContent: one report per user per trip or conversation, kept for
- * moderators (Phase 9). The reporter is taken from the sign-in, never from
+ * reportContent: one report per user per trip, conversation, review
+ * or person, for the dashboard. The reporter is taken from the sign-in, never from
  * input. A conversation report (Phase 6) needs the caller to be one of its
  * two people and copies the last messages as evidence (never a phone
  * number: numbers are not stored in messages).
@@ -181,10 +170,10 @@ export async function reportContentHandler(
   const uid = requireUid(request);
   const input = parseReportInput(request.data);
   await enforceRateLimit(uid, "reportContent");
-  await requireActiveProfile(uid);
+  requireActive(await readPerson(null, uid));
 
   const firestore = db();
-  let extra: Record<string, unknown> = {};
+  let extra: Record<string, unknown>;
   if (input.targetType === "conversation") {
     const request = await firestore.collection("trip_requests").doc(input.targetId).get();
     const customerId: unknown = request.get("customerId");
@@ -200,8 +189,22 @@ export async function reportContentHandler(
     // Phase 8: a copy of the text and stars stays, also after the writer
     // deletes their account.
     extra = await reviewForReport(uid, input.targetId);
+  } else if (input.targetType === "user") {
+    // Phase 9: a profile. A suspended person looks like a missing one.
+    if (input.targetId === uid) throw invalid("targetId");
+    const person = await readPerson(null, input.targetId);
+    if (!isAvailable(person)) throw new HttpsError("not-found", "target-not-found");
+    extra = {
+      reportedUid: input.targetId,
+      evidence: [
+        {
+          text: [person.data?.displayName, person.data?.bio].filter((t) => typeof t === "string").join("\n"),
+          photoPath: (person.data?.photoPath as string | null | undefined) ?? null,
+        },
+      ],
+    };
   } else {
-    await checkTripTarget(uid, input.targetId);
+    extra = await tripForReport(uid, input.targetId);
   }
   const reportRef = firestore
     .collection("reports")
@@ -227,7 +230,8 @@ export async function reportContentHandler(
   return { reported: true };
 }
 
-async function checkTripTarget(uid: string, tripId: string): Promise<void> {
+/** What a trip report keeps (since Phase 9): the traveler and the notes. */
+async function tripForReport(uid: string, tripId: string): Promise<Record<string, unknown>> {
   const trip = await db().collection("trips").doc(tripId).get();
   const status: unknown = trip.get("status");
   if (
@@ -238,4 +242,8 @@ async function checkTripTarget(uid: string, tripId: string): Promise<void> {
     throw new HttpsError("not-found", "target-not-found");
   }
   if (trip.get("travelerId") === uid) throw invalid("targetId");
+  return {
+    reportedUid: trip.get("travelerId") as string,
+    evidence: [{ text: (trip.get("notes") as string | null | undefined) ?? null }],
+  };
 }

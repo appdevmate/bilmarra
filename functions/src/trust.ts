@@ -5,9 +5,10 @@
  * Kept apart from verificationLevel on purpose: a "3" would suggest that
  * the identity check (Level 2, Phase 9) was done.
  */
-import { DocumentData, DocumentSnapshot, FieldPath, FieldValue, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
+import { DocumentData, FieldPath, FieldValue, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 
+import { Person, isAvailable, isSuspendedStatus, statusRef } from "./account_status";
 import { TRUST_RULES } from "./config";
 import { db } from "./firebase";
 import { toDate } from "./public_trip";
@@ -58,15 +59,18 @@ export function isTrusted(had: boolean, f: TrustFacts): boolean {
   );
 }
 
-async function profilesOf(ids: string[]): Promise<DocumentSnapshot[]> {
+async function peopleOf(ids: string[]): Promise<Person[]> {
   if (ids.length === 0) return [];
-  return db().getAll(...ids.map((id) => db().collection("users").doc(id)));
+  const [profiles, statuses] = await Promise.all([
+    db().getAll(...ids.map((id) => db().collection("users").doc(id))),
+    db().getAll(...ids.map(statusRef)),
+  ]);
+  return ids.map((uid, i) => ({ uid, data: profiles[i].data(), suspended: isSuspendedStatus(statuses[i]) }));
 }
 
-const counts = (p: DocumentSnapshot): boolean =>
-  p.exists && p.get("isSuspended") !== true && Number(p.get("verificationLevel") ?? 0) >= 1;
+const counts = (p: Person): boolean => isAvailable(p) && Number(p.data?.verificationLevel ?? 0) >= 1;
 
-async function factsFor(uid: string, profile: DocumentData, now: Date): Promise<TrustFacts> {
+async function factsFor(uid: string, profile: DocumentData, now: Date): Promise<Omit<TrustFacts, "suspended">> {
   const firestore = db();
   const [pairs, votes, problems] = await Promise.all([
     firestore.collection("trust_pairs").where("travelerId", "==", uid).limit(300).get(),
@@ -74,16 +78,15 @@ async function factsFor(uid: string, profile: DocumentData, now: Date): Promise<
     firestore.collection("orders").where("travelerId", "==", uid).where("status", "==", "disputed").get(),
   ]);
   const [customers, raters] = await Promise.all([
-    profilesOf(pairs.docs.map((d) => String(d.get("customerId")))),
-    profilesOf(votes.docs.map((d) => String(d.get("fromUid")))),
+    peopleOf(pairs.docs.map((d) => String(d.get("customerId")))),
+    peopleOf(votes.docs.map((d) => String(d.get("fromUid")))),
   ]);
   const created = toDate(profile.createdAt);
   return {
-    suspended: profile.isSuspended === true,
     level: Number(profile.verificationLevel ?? 0),
     accountAgeDays: created ? (now.getTime() - created.getTime()) / DAY_MS : 0,
     customers: customers.filter(counts).length,
-    suspendedCustomers: customers.filter((p) => p.get("isSuspended") === true).length,
+    suspendedCustomers: customers.filter((p) => p.suspended).length,
     scores: votes.docs.filter((_, i) => counts(raters[i])).map((d) => Number(d.get("score"))),
     publicAverage: Number(profile.ratingAvg ?? 0),
     publicCount: Number(profile.ratingCount ?? 0),
@@ -105,12 +108,13 @@ export async function evaluateTrust(uid: string, now: Date = new Date()): Promis
   if (!had && Number(profile.completedOrders ?? 0) < TRUST_RULES.customers) return null;
   const facts = await factsFor(uid, profile, now);
   return db().runTransaction(async (tx) => {
-    const fresh = (await tx.get(ref)).data();
+    const [snap, status] = await Promise.all([tx.get(ref), tx.get(statusRef(uid))]);
+    const fresh = snap.data();
     if (!fresh) return null;
     const before = fresh.isTrustedTraveler === true;
     const next = isTrusted(before, {
       ...facts,
-      suspended: fresh.isSuspended === true,
+      suspended: isSuspendedStatus(status),
       level: Number(fresh.verificationLevel ?? 0),
       publicAverage: Number(fresh.ratingAvg ?? 0),
       publicCount: Number(fresh.ratingCount ?? 0),
@@ -129,7 +133,7 @@ export async function evaluateTrust(uid: string, now: Date = new Date()): Promis
   });
 }
 
-const TRUST_FIELDS = ["ratingAvg", "ratingCount", "completedOrders", "isSuspended", "verificationLevel"];
+const TRUST_FIELDS = ["ratingAvg", "ratingCount", "completedOrders", "verificationLevel"];
 
 /** From onUserProfileWritten: only when something that counts changed. */
 export async function trustOnProfileChange(
