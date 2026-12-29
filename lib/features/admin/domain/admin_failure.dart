@@ -1,0 +1,52 @@
+/// What went wrong, in groups that the admin can act on.
+enum AdminFailureCode {
+  own,
+  decided,
+  changed,
+  purchased,
+  notAllowed,
+  adminTarget,
+  rate,
+  gone,
+  network,
+  sessionEnded,
+  noAccess,
+  wrongPassword,
+  tooManyTries,
+  unknown,
+}
+
+class AdminFailure implements Exception {
+  const AdminFailure(this.code);
+
+  final AdminFailureCode code;
+
+  @override
+  String toString() => 'AdminFailure(${code.name})';
+}
+
+/// Maps a callable error. The message is a fixed key from the functions.
+AdminFailure mapAdminError(String code, String? message) {
+  final String key = message ?? '';
+  return AdminFailure(switch (key) {
+    'own-content' => AdminFailureCode.own,
+    'already-decided' => AdminFailureCode.decided,
+    'order-changed' || 'no-problem-open' => AdminFailureCode.changed,
+    'has-purchased-orders' => AdminFailureCode.purchased,
+    'move-not-allowed' ||
+    'not-open' ||
+    'trip-ended' ||
+    'support-closed' ||
+    'level1-first' ||
+    'identity-unavailable' => AdminFailureCode.notAllowed,
+    'target-is-admin' => AdminFailureCode.adminTarget,
+    'admin-only' || 'email-not-verified' => AdminFailureCode.noAccess,
+    _ => switch (code) {
+      'unauthenticated' => AdminFailureCode.sessionEnded,
+      'resource-exhausted' => AdminFailureCode.rate,
+      'not-found' when key.endsWith('-not-found') => AdminFailureCode.gone,
+      'unavailable' || 'deadline-exceeded' => AdminFailureCode.network,
+      _ => AdminFailureCode.unknown,
+    },
+  });
+}

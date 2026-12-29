@@ -1,0 +1,517 @@
+import 'dart:async';
+
+import 'package:bilmarra/features/admin/domain/admin_command.dart';
+import 'package:bilmarra/features/admin/domain/admin_failure.dart';
+import 'package:bilmarra/features/admin/domain/admin_query.dart';
+import 'package:bilmarra/features/admin/presentation/admin_widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers/fake_admin.dart';
+
+Future<void> tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// The confirm button of the open dialog.
+Finder confirm(String label) => find.descendant(
+  of: find.byType(AlertDialog),
+  matching: find.widgetWithText(FilledButton, label),
+);
+Finder action(String label) => find.widgetWithText(ActionButton, label);
+Finder get noteField => find.descendant(
+  of: find.byType(AlertDialog),
+  matching: find.byType(TextFormField),
+);
+
+Future<void> choose(WidgetTester tester, String reason) async {
+  await tap(tester, find.byType(DropdownButtonFormField<String>));
+  await tap(tester, find.text(reason).last);
+}
+
+void main() {
+  group('sign-in', () {
+    testWidgets('a guest sees only the sign-in page, then the page asked for', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        auth: FakeAdminAuth(admin: null),
+        location: '/users/t1',
+      );
+      expect(find.text('Sign in to the dashboard'), findsOneWidget);
+      expect(admin.pages, isEmpty);
+      expect(admin.queries, isEmpty);
+
+      await tap(tester, find.text('Sign in'));
+      expect(find.text('Required'), findsNWidgets(2));
+      await tester.enterText(find.byType(TextFormField).first, 'a@b.qa');
+      await tester.enterText(find.byType(TextFormField).last, 'secret');
+      await tap(tester, find.text('Sign in'));
+      expect(router.state.uri.path, '/users/t1');
+      expect(find.text('Khalid'), findsOneWidget);
+    });
+
+    testWidgets('no admin right, wrong password, too many tries', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdminAuth auth = FakeAdminAuth(admin: null);
+      await pumpAdmin(tester, auth: auth);
+      await tester.enterText(find.byType(TextFormField).first, 'a@b.qa');
+      await tester.enterText(find.byType(TextFormField).last, 'secret');
+      for (final (AdminFailureCode code, String text)
+          in <(AdminFailureCode, String)>[
+            (
+              AdminFailureCode.noAccess,
+              'This account cannot use the dashboard.',
+            ),
+            (AdminFailureCode.wrongPassword, 'The email or password is wrong.'),
+            (
+              AdminFailureCode.tooManyTries,
+              'Too many tries. Please wait and try again.',
+            ),
+          ]) {
+        auth.failure = AdminFailure(code);
+        await tap(tester, find.text('Sign in'));
+        expect(find.text(text), findsOneWidget);
+      }
+    });
+
+    testWidgets('signing out closes every page', (WidgetTester tester) async {
+      await pumpAdmin(tester, location: '/users/t1');
+      await tap(tester, find.text('Sign out'));
+      expect(find.text('Sign in to the dashboard'), findsOneWidget);
+      expect(find.text('Khalid'), findsNothing);
+    });
+
+    testWidgets('an outside address is never opened after sign-in', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter router = await pumpAdmin(tester);
+      router.go('/sign-in?from=//evil.example');
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/overview');
+    });
+  });
+
+  group('overview', () {
+    testWidgets('shows what waits and the numbers, and opens a queue', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(tester, admin: admin);
+      expect(find.text('1,234'), findsOneWidget);
+      expect(find.text('Nothing is waiting'), findsNWidgets(2));
+      expect(find.text('21 in total'), findsOneWidget);
+      await tap(tester, find.text('Show as a table'));
+      expect(find.text('Dec 20, 2026'), findsOneWidget);
+      await tap(tester, find.text('Problems').last);
+      expect(router.state.uri.path, '/problems');
+      expect(admin.queries.last.status, 'open');
+    });
+
+    testWidgets('90 days shows weeks', (WidgetTester tester) async {
+      await pumpAdmin(tester);
+      expect(find.text('New users per day'), findsOneWidget);
+      await tap(tester, find.text('90 days'));
+      expect(find.text('New users per week'), findsOneWidget);
+    });
+
+    testWidgets('an error has "Try again"', (WidgetTester tester) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..readFailure = const AdminFailure(AdminFailureCode.network);
+      await pumpAdmin(tester, admin: admin);
+      expect(find.text('No connection to the servers.'), findsOneWidget);
+      admin.readFailure = null;
+      await tap(tester, find.text('Try again'));
+      expect(find.text('1,234'), findsOneWidget);
+    });
+  });
+
+  // Every page in both languages, on a PC and on a narrow tablet. A layout
+  // that overflows fails the test by itself.
+  const List<String> all = <String>[
+    '/overview',
+    '/reports',
+    '/reports/r1',
+    '/problems',
+    '/problems/p1',
+    '/users',
+    '/users/t1',
+    '/trips',
+    '/trips/trip1',
+    '/requests',
+    '/requests/o1',
+    '/support',
+    '/support/s1',
+    '/identity',
+    '/identity/c1',
+    '/settings',
+    '/log',
+  ];
+  for (final (String locale, Size size, bool dark) in <(String, Size, bool)>[
+    ('en', const Size(1360, 2400), false),
+    ('ar', const Size(1360, 2400), true),
+    ('en', const Size(600, 900), true),
+    ('ar', const Size(600, 900), false),
+  ]) {
+    testWidgets('every page: $locale, ${size.width.toInt()} wide', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter router = await pumpAdmin(
+        tester,
+        locale: locale,
+        size: size,
+        dark: dark,
+      );
+      for (final String page in all) {
+        router.go(page);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: page);
+        expect(find.byIcon(Icons.error_outline), findsNothing, reason: page);
+        expect(find.byIcon(Icons.refresh), findsOneWidget, reason: page);
+      }
+    });
+  }
+
+  testWidgets('a narrow page keeps the menu in a drawer', (
+    WidgetTester tester,
+  ) async {
+    final GoRouter router = await pumpAdmin(tester, size: const Size(800, 900));
+    expect(find.text('Activity log'), findsNothing);
+    await tap(tester, find.byIcon(Icons.menu));
+    await tap(tester, find.text('Activity log'));
+    expect(router.state.uri.path, '/log');
+    expect(find.byType(Drawer), findsNothing);
+    // The person of this entry has no account any more.
+    expect(find.textContaining('Deleted account'), findsOneWidget);
+    expect(find.textContaining('Note: Two reports'), findsOneWidget);
+  });
+
+  testWidgets('an unknown address has a way back', (WidgetTester tester) async {
+    final GoRouter router = await pumpAdmin(tester, location: '/nothing');
+    expect(find.text('This page does not exist.'), findsOneWidget);
+    await tap(tester, find.text('Overview'));
+    expect(router.state.uri.path, '/overview');
+  });
+
+  group('lists', () {
+    testWidgets('filter by status; empty; load more', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()..secondPage = true;
+      await pumpAdmin(tester, admin: admin, location: '/requests');
+      expect(find.text('Coffee'), findsOneWidget);
+      await tap(tester, find.text('Load more'));
+      expect(find.text('Tea'), findsOneWidget);
+      expect(find.text('Load more'), findsNothing);
+
+      await tap(tester, find.byType(DropdownMenu<String?>));
+      await tap(tester, find.text('Cancelled').last);
+      expect(admin.queries.last.status, 'cancelled');
+      expect(find.text('Nothing here'), findsOneWidget);
+    });
+
+    testWidgets('a search is not in the address', (WidgetTester tester) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/users',
+      );
+      await tester.enterText(find.byType(TextField), 'khalid@example.com');
+      await tap(tester, find.byIcon(Icons.search));
+      expect(admin.queries.last.search, 'khalid@example.com');
+      expect('${router.state.uri}', '/users');
+      await tap(tester, find.byIcon(Icons.close));
+      expect(admin.queries.last.search, isNull);
+    });
+
+    testWidgets('one person: requests as traveler, then the filter goes', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      await pumpAdmin(tester, admin: admin, location: '/users/t1');
+      await tap(tester, find.widgetWithText(TextButton, 'As traveler'));
+      expect(admin.queries.last.kind, AdminListKind.requests);
+      expect(admin.queries.last.userId, 't1');
+      expect(admin.queries.last.status, 'travelerId');
+      expect(find.text('Only about: Khalid'), findsOneWidget);
+      await tap(tester, find.byTooltip('Remove filter'));
+      expect(admin.queries.last.userId, isNull);
+      expect(admin.queries.last.status, isNull);
+    });
+  });
+
+  group('actions', () {
+    testWidgets('suspend: needs a reason and a note, shows a loader', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      await pumpAdmin(tester, admin: admin, location: '/users/t1');
+      await tap(tester, action('Suspend'));
+      await tap(tester, confirm('Suspend'));
+      expect(find.text('Choose a reason.'), findsOneWidget);
+      expect(find.text('Write 5 to 500 characters.'), findsOneWidget);
+      expect(admin.commands, isEmpty);
+
+      await choose(tester, 'Scam');
+      await tester.enterText(noteField, '  Two reports ');
+      admin.gate = Completer<void>();
+      final int loaded = admin.pages.length;
+      await tester.tap(confirm('Suspend'));
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      admin.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(admin.commands.single.function, 'setSuspension');
+      expect(admin.commands.single.data, <String, Object?>{
+        'uid': 't1',
+        'suspended': true,
+        'reason': 'scam',
+        'note': 'Two reports',
+      });
+      expect(find.text('Done. It is in the log.'), findsOneWidget);
+      expect(admin.pages.length, loaded + 1);
+    });
+
+    testWidgets('a suspended person can be let in again', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..change = <String, Object?>{
+          'suspended': true,
+          'suspensionReason': 'scam',
+          'cleanupDone': false,
+        };
+      await pumpAdmin(tester, admin: admin, location: '/users/t1');
+      expect(find.text('Suspended: Scam'), findsOneWidget);
+      expect(find.textContaining('Refresh in a moment'), findsOneWidget);
+      expect(action('Suspend'), findsNothing);
+      await tap(tester, action('Lift the suspension'));
+      await tester.enterText(noteField, 'It was a mistake');
+      await tap(tester, confirm('Lift the suspension'));
+      expect(admin.commands.single.data['suspended'], false);
+    });
+
+    testWidgets('an error stays in the dialog and nothing is lost', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..runFailure = const AdminFailure(AdminFailureCode.purchased);
+      await pumpAdmin(tester, admin: admin, location: '/trips/trip1');
+      await tap(tester, action('Remove this trip'));
+      await choose(tester, 'Scam');
+      await tap(tester, confirm('Remove this trip'));
+      expect(
+        find.textContaining('An item was already bought on this trip'),
+        findsOneWidget,
+      );
+      admin.runFailure = null;
+      await tap(tester, confirm('Remove this trip'));
+      expect(admin.commands.single.function, 'adminCancelTrip');
+      expect(admin.commands.single.data['reason'], 'scam');
+    });
+
+    testWidgets('a problem: two buttons, or one when the order ended', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/problems/p1',
+      );
+      expect(find.text('It is tea'), findsOneWidget);
+      expect(find.text('Nothing written yet'), findsOneWidget);
+      expect(action('Close the problem'), findsNothing);
+      await tap(tester, action('Order is cancelled'));
+      await tester.enterText(noteField, 'Both agree');
+      await tap(tester, confirm('Order is cancelled'));
+      expect(admin.commands.single.data, <String, Object?>{
+        'orderId': 'o1',
+        'disputeId': 'p1',
+        'result': 'cancelled',
+        'note': 'Both agree',
+      });
+
+      admin.change = <String, Object?>{'orderStatus': 'expired'};
+      router.go('/problems/p2');
+      await tester.pumpAndSettle();
+      expect(action('Order is completed'), findsNothing);
+      await tap(tester, action('Close the problem'));
+      await tester.enterText(noteField, 'Already ended');
+      await tap(tester, confirm('Close the problem'));
+      expect(admin.commands.last.data['result'], 'cancelled');
+    });
+
+    testWidgets('a decided problem has no buttons', (
+      WidgetTester tester,
+    ) async {
+      await pumpAdmin(
+        tester,
+        admin: FakeAdmin()
+          ..change = <String, Object?>{
+            'status': 'resolved',
+            'resolution': 'admin_completed',
+          },
+        location: '/problems/p1',
+      );
+      expect(find.text('Decided: completed'), findsOneWidget);
+      expect(action('Order is completed'), findsNothing);
+    });
+
+    testWidgets('a report of a review: hide it, then dismiss the report', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..change = <String, Object?>{
+          'targetType': 'review',
+          'targetId': 'rev1',
+          'reviewState': 'published',
+        };
+      await pumpAdmin(tester, admin: admin, location: '/reports/r1');
+      expect(action('Open what was reported'), findsNothing);
+      await tap(tester, action('Hide the review'));
+      await choose(tester, 'Offensive');
+      await tap(tester, confirm('Hide the review'));
+      expect(admin.commands.single.data['hide'], true);
+      await tap(tester, action('Dismiss'));
+      await tester.enterText(noteField, 'Not a problem');
+      await tap(tester, confirm('Dismiss'));
+      expect(admin.commands.last.data['decision'], 'dismissed');
+    });
+
+    testWidgets('an order after purchase cannot be cancelled by hand', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/requests/o1',
+      );
+      expect(action('Cancel this request'), findsOneWidget);
+      admin.change = <String, Object?>{'orderStatus': 'item_purchased'};
+      router.go('/requests/o2');
+      await tester.pumpAndSettle();
+      expect(action('Cancel this request'), findsNothing);
+    });
+
+    testWidgets('support: an empty answer is not sent; then answer and close', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      await pumpAdmin(tester, admin: admin, location: '/support/s1');
+      await tap(tester, action('Send'));
+      expect(find.text('Required'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Open Profile.');
+      await tap(tester, action('Send'));
+      expect(admin.commands.single.data, <String, Object?>{
+        'supportId': 's1',
+        'text': 'Open Profile.',
+      });
+      await tap(tester, action('Close the question'));
+      await tap(tester, confirm('Close the question'));
+      expect(admin.commands.last.function, 'closeSupport');
+    });
+
+    testWidgets('identity check: marked as a test; approve or not', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      await pumpAdmin(tester, admin: admin, location: '/identity/c1');
+      expect(find.textContaining('Test version'), findsOneWidget);
+      await tap(tester, action('Do not accept'));
+      await choose(tester, 'Not clear');
+      await tap(tester, confirm('Do not accept'));
+      expect(admin.commands.single.data, <String, Object?>{
+        'uid': 'c1',
+        'decision': 'reject',
+        'reason': 'unclear',
+        'note': null,
+      });
+      await tap(tester, action('Approve'));
+      await tap(tester, confirm('Approve'));
+      expect(admin.commands.last.data.containsKey('reason'), false);
+    });
+
+    testWidgets('settings: words and the invite switch', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      await pumpAdmin(tester, admin: admin, location: '/settings');
+      await tester.enterText(find.byType(TextField).first, 'drugs\nx');
+      await tap(tester, action('Save'));
+      expect(find.textContaining('Each line needs'), findsOneWidget);
+      expect(admin.commands, isEmpty);
+      await tester.enterText(find.byType(TextField).first, 'drugs\nمخدرات\n');
+      await tap(tester, action('Save'));
+      expect(admin.commands.single.data, <String, Object?>{
+        'refuse': <String>['drugs', 'مخدرات'],
+        'check': <String>['alcohol'],
+      });
+      await tap(tester, find.byType(Switch));
+      expect(admin.commands.last.data, <String, Object?>{
+        'referralEnabled': false,
+      });
+      expect(find.text('Off'), findsNWidgets(2));
+    });
+  });
+
+  group('private data', () {
+    testWidgets('email and photos load only after a tap', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/users/t1',
+      );
+      expect(admin.privateLooks, isEmpty);
+      expect(find.text('khalid@example.com'), findsNothing);
+      await tap(tester, action('Show email and phone'));
+      expect(find.text('khalid@example.com'), findsOneWidget);
+      expect(find.text('Not added'), findsOneWidget);
+
+      router.go('/reports/r1');
+      await tester.pumpAndSettle();
+      expect(find.text('Shared a phone number (not copied)'), findsOneWidget);
+      await tap(tester, action('Show photo'));
+      expect(admin.privateLooks, <String>['contact/t1', 'report/r1/1']);
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('own content is refused with a clear text', (
+      WidgetTester tester,
+    ) async {
+      await pumpAdmin(
+        tester,
+        admin: FakeAdmin()
+          ..readFailure = const AdminFailure(AdminFailureCode.own),
+        location: '/requests/o1',
+      );
+      expect(find.textContaining('your own account'), findsOneWidget);
+    });
+  });
+
+  test('the texts of a command never carry an empty reason', () {
+    expect(
+      AdminCommand.liftSuspension('u', note: 'ok').data.containsKey('reason'),
+      false,
+    );
+  });
+}

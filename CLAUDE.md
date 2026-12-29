@@ -78,6 +78,8 @@ unimplemented feature is complete.
 
     flutter pub get
     flutter gen-l10n
+    dart run tool/gen_admin_l10n.dart      # texts of the dashboard
+    flutter run -d chrome -t lib/main_admin.dart   # dashboard (emulators)
     dart format --output=none --set-exit-if-changed lib test
     flutter analyze
     flutter test

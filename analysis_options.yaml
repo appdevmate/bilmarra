@@ -6,6 +6,8 @@ analyzer:
     - android/**
     - ios/**
     - lib/core/localization/generated/**
+    - lib/features/admin/l10n/generated/**
+    - web/**
   language:
     strict-casts: true
     strict-raw-types: true

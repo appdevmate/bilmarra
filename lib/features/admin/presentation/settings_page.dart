@@ -1,0 +1,199 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../shared/widgets/state_views.dart';
+import '../application/admin_providers.dart';
+import '../domain/admin_command.dart';
+import '../domain/admin_data.dart';
+import '../domain/admin_query.dart';
+import '../l10n/generated/admin_localizations.dart';
+import 'admin_widgets.dart';
+import 'command_dialog.dart';
+
+class AdminSettingsPage extends StatelessWidget {
+  const AdminSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final AdminLocalizations l = context.l;
+    return AdminDetail(
+      kind: AdminPageKind.settings,
+      id: 'public',
+      title: l.navSettings,
+      builder: (BuildContext context, AdminData d) => <Widget>[
+        AdminSection(
+          title: l.inviteSwitch,
+          children: <Widget>[_InviteSwitch(enabled: d.flag('referralEnabled'))],
+        ),
+        AdminSection(
+          title: l.wordsTitle,
+          help: l.wordsHelp,
+          children: <Widget>[
+            _WordsForm(refuse: d.strings('refuse'), check: d.strings('check')),
+          ],
+        ),
+        // No callable can switch these on.
+        AdminSection(
+          title: l.offTitle,
+          children: <Widget>[
+            InfoRow(l.offInternational, l.offValue),
+            InfoRow(l.offRestricted, l.offValue),
+          ],
+        ),
+        AdminSection(
+          title: l.policiesTitle,
+          children: <Widget>[
+            for (final MapEntry<String, Object?> e
+                in d.child('policyVersions')?.json.entries ??
+                    const <MapEntry<String, Object?>>[])
+              InfoRow(e.key, '${e.value}'),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _InviteSwitch extends ConsumerStatefulWidget {
+  const _InviteSwitch({required this.enabled});
+
+  final bool enabled;
+
+  @override
+  ConsumerState<_InviteSwitch> createState() => _InviteSwitchState();
+}
+
+class _InviteSwitchState extends ConsumerState<_InviteSwitch> {
+  bool _busy = false;
+  Object? _error;
+
+  Future<void> _set(bool on) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ProviderContainer container = ProviderScope.containerOf(
+      context,
+      listen: false,
+    );
+    try {
+      await ref
+          .read(adminRepositoryProvider)
+          .run(AdminCommand.setInvites(enabled: on));
+      reloadAll(container);
+      await container.read(
+        adminPageProvider((kind: AdminPageKind.settings, id: 'public')).future,
+      );
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AdminLocalizations l = context.l;
+    return Column(
+      children: <Widget>[
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.inviteSwitch),
+          subtitle: Text(l.inviteSwitchHelp),
+          secondary: _busy
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          value: widget.enabled,
+          onChanged: _busy ? null : _set,
+        ),
+        InlineError(_error == null ? null : failureText(l, _error!)),
+      ],
+    );
+  }
+}
+
+class _WordsForm extends ConsumerStatefulWidget {
+  const _WordsForm({required this.refuse, required this.check});
+
+  final List<String> refuse;
+  final List<String> check;
+
+  @override
+  ConsumerState<_WordsForm> createState() => _WordsFormState();
+}
+
+class _WordsFormState extends ConsumerState<_WordsForm> {
+  late final TextEditingController _refuse = TextEditingController(
+    text: widget.refuse.join('\n'),
+  );
+  late final TextEditingController _check = TextEditingController(
+    text: widget.check.join('\n'),
+  );
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _refuse.dispose();
+    _check.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final AdminLocalizations l = context.l;
+    final List<String>? refuse = AdminRules.parseWords(_refuse.text);
+    final List<String>? check = AdminRules.parseWords(_check.text);
+    if (refuse == null || check == null) {
+      setState(() => _error = l.wordsInvalid);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(adminRepositoryProvider)
+          .run(AdminCommand.updateWords(refuse: refuse, check: check));
+      messenger.showSnackBar(SnackBar(content: Text(l.saved)));
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = failureText(l, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AdminLocalizations l = context.l;
+    Widget field(TextEditingController c, String label) => Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: 16),
+      child: TextField(
+        controller: c,
+        enabled: !_busy,
+        minLines: 6,
+        maxLines: 14,
+        decoration: InputDecoration(labelText: label, alignLabelWithHint: true),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const SizedBox(height: 8),
+        field(_refuse, l.wordsRefuse),
+        field(_check, l.wordsCheck),
+        InlineError(_error),
+        ActionButton(
+          icon: Icons.save_outlined,
+          label: l.save,
+          busy: _busy,
+          onPressed: _save,
+        ),
+      ],
+    );
+  }
+}
