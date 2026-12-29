@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/user_text.dart';
 import '../application/admin_providers.dart';
 import '../domain/admin_data.dart';
 import '../domain/admin_query.dart';
@@ -188,7 +189,9 @@ class _AdminListPageState extends ConsumerState<AdminListPage> {
             avatar: const Icon(Icons.person_outline),
             label: Text(
               l.onlyPerson(
-                list?.names[widget.userId] as String? ?? widget.userId!,
+                UserText.isolate(
+                  list?.names[widget.userId] as String? ?? widget.userId!,
+                ),
               ),
             ),
             deleteButtonTooltipMessage: l.removeFilter,

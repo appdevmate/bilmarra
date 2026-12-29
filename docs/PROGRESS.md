@@ -9,7 +9,11 @@ can write to support; D5 blocked words "refuse" and "check".
 Company review: security, architecture, design and QA APPROVE (round 2), code
 review APPROVE (round 3). Open Low findings are listed for Phase 10:
 BLM-T-0100 to BLM-T-0104. The owner has not accepted them yet.
-Owner check (BLM-T-0099): NOT done yet. Question for the owner: may the
+Owner check (BLM-T-0099), 29 Dec 2026: sign-in, Overview, support answer,
+suspend and lift, activity log, report, and Arabic work on the owner's PC and
+phone; the dashboard also in dark mode. Small display fixes from it are done
+(both reviewers APPROVE), not yet seen on the devices. Still open: dark mode
+on the phone. Question for the owner: may the
 phone app get a darker green for its buttons (BLM-T-0101)?
 Branch `claude/project-thread-kghsnf`.
 
@@ -117,7 +121,9 @@ automatic tests.
 
 ## Last check run, Phase 9 (29 Dec 2026)
 - `flutter analyze`: No issues found. `dart format`: 0 changed.
-- `flutter test`: 717 passed, 0 failed.
+- `flutter test`: 717 passed, 0 failed. After the small fixes of the owner
+  check: 716 passed and 1 failed (it looked for the old text); that test was
+  corrected and its file `admin_test.dart` passed.
 - Backend tests (run in 4 parts): 774 passed. `tsc` and `eslint`: clean.
 - `npm --prefix functions run test:e2e`: 29 passed.
 

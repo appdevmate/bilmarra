@@ -231,7 +231,8 @@ class AdminSection extends StatelessWidget {
           children: <Widget>[
             Semantics(
               header: true,
-              child: Text(title, style: theme.textTheme.titleMedium),
+              // Can be the name of a person.
+              child: UserText(title, style: theme.textTheme.titleMedium),
             ),
             if (help != null)
               Padding(
@@ -507,7 +508,8 @@ class EvidenceList extends StatelessWidget {
                 if (m.text('senderId') != null || m.time('at') != null)
                   Text(
                     <String>[
-                      ?names[m.text('senderId')],
+                      if (names[m.text('senderId')] case final String n)
+                        UserText.isolate(n),
                       if (m.time('at') != null) context.when(m.time('at')),
                     ].join(' · '),
                     style: theme.textTheme.labelMedium?.copyWith(

@@ -57,7 +57,7 @@ class SupportPage extends StatelessWidget {
                           : Icons.person_outline,
                     ),
                     title: Text(
-                      '${m.text('byRole') == 'admin' ? l.team : name} · '
+                      '${m.text('byRole') == 'admin' ? l.team : UserText.isolate(name)} · '
                       '${context.when(m.time('at'))}',
                       style: Theme.of(context).textTheme.labelMedium,
                     ),

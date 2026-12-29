@@ -272,7 +272,7 @@ void main() {
       expect(admin.queries.last.kind, AdminListKind.requests);
       expect(admin.queries.last.userId, 't1');
       expect(admin.queries.last.status, 'travelerId');
-      expect(find.text('Only about: Khalid'), findsOneWidget);
+      expect(find.text('Only about: \u2068Khalid\u2069'), findsOneWidget);
       await tap(tester, find.byTooltip('Remove filter'));
       expect(admin.queries.last.userId, isNull);
       expect(admin.queries.last.status, isNull);
