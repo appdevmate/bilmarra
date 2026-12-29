@@ -6,7 +6,11 @@ Suite. Owner approved plan v2 on 29 Dec 2026 (BLM-D-0019): D1 dashboard
 website on the owner's PC, no hosting; D2 one admin; D3 stop a trip, an open
 request, or an order before purchase; D4 suspended people see the reason and
 can write to support; D5 blocked words "refuse" and "check".
-@@REVIEW@@
+Company review: security, architecture, design and QA APPROVE (round 2), code
+review APPROVE (round 3). Open Low findings are listed for Phase 10:
+BLM-T-0100 to BLM-T-0104. The owner has not accepted them yet.
+Owner check (BLM-T-0099): NOT done yet. Question for the owner: may the
+phone app get a darker green for its buttons (BLM-T-0101)?
 Branch `claude/project-thread-kghsnf`.
 
 Phase 8 (reviews and notifications): BUILT on 28 Dec 2026 on the Firebase
