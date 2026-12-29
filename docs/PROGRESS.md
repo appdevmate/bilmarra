@@ -1,6 +1,10 @@
 # Bilmarra progress
 
 ## Current phase
+Phase 9 (admin dashboard): PLAN v2 written and company-reviewed on 29 Dec
+2026 (docs/plans/phase-9-plan.md), waiting for the owner's OK. Nothing is
+built yet. Branch `claude/project-thread-kghsnf` (on top of Phase 8).
+
 Phase 8 (reviews and notifications): BUILT on 28 Dec 2026 on the Firebase
 Emulator Suite. Owner approved plan v2 on 28 Dec 2026 (BLM-D-0018): D1
 reviews open 7 days, hidden until both wrote; D2 trusted traveler badge; D3
