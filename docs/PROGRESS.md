@@ -1,9 +1,13 @@
 # Bilmarra progress
 
 ## Current phase
-Phase 9 (admin dashboard): PLAN v2 written and company-reviewed on 29 Dec
-2026 (docs/plans/phase-9-plan.md), waiting for the owner's OK. Nothing is
-built yet. Branch `claude/project-thread-kghsnf` (on top of Phase 8).
+Phase 9 (admin dashboard): BUILT on 29 Dec 2026 on the Firebase Emulator
+Suite. Owner approved plan v2 on 29 Dec 2026 (BLM-D-0019): D1 dashboard
+website on the owner's PC, no hosting; D2 one admin; D3 stop a trip, an open
+request, or an order before purchase; D4 suspended people see the reason and
+can write to support; D5 blocked words "refuse" and "check".
+@@REVIEW@@
+Branch `claude/project-thread-kghsnf`.
 
 Phase 8 (reviews and notifications): BUILT on 28 Dec 2026 on the Firebase
 Emulator Suite. Owner approved plan v2 on 28 Dec 2026 (BLM-D-0018): D1
@@ -77,6 +81,25 @@ plan on 15 Dec 2026 (D1 email + phone + Google + Apple, D2 browse without an
 account, D3 phone needed before the first trip or request).
 Owner emulator check PASSED on 15 Dec 2026 (see below). Phase 2 is DONE.
 Phase 1: DONE (owner emulator check passed 15 Dec 2026).
+
+## Done (Phase 9)
+- Backend: 17 admin callables behind one guard, a log entry for every change
+  and every look at private data, suspension with clean-up, reports of
+  people, copies of photo evidence, blocked words, support, numbers.
+- Dashboard (`lib/main_admin.dart`): sign-in, Overview, Reports, Problems,
+  Users, Trips, Requests and orders, Support, Identity checks, Settings,
+  Activity log. Arabic and English, light and dark, PC and tablet.
+- App: Help page (12 questions and "Write to us"), banner for suspended
+  people, "Report this person", identity check, "This is not allowed".
+
+## Mocked (Phase 9)
+- Identity check: `MockIdentityProvider`, emulators only, labelled "Test
+  version". Nothing is really checked.
+
+## Phase 9: what was not tested
+- The dashboard on Windows with `tool\run_admin.ps1` (owner check).
+- Two-step sign-in, web App Check, hosting: not built (Phase 11).
+- Seed data has no reports or problems: they are made by using the app.
 
 ## Done (Phase 8)
 - Backend: `submitReview`, `moderateReview` (admin, no screen until Phase 9),

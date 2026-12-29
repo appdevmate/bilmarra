@@ -24,9 +24,9 @@ Conventions:
 
 | Collection | Purpose | Key fields | Client can write | Read access | Phase |
 |---|---|---|---|---|---|
-| users | Public profile | displayName, photoPath (= users/{uid}/avatar.jpg), city, bio, ratingAvg (server only), ratingCount (server only), verificationLevel (server only), completedOrders (server only), isSuspended (server only); Phase 8, server only: customerRatingAvg, customerRatingCount, isTrustedTraveler | own doc (displayName, photoPath, city, bio only) | signed-in users | 2 |
-| user_private | Private profile (doc id = uid) | email, phone, country (server only, from Auth / createProfile), preferredLanguage, acceptedPolicies[{type, version, acceptedAt}] (server only, append-only), ageConfirmed18 (server only), notificationPrefs{orders, messages, reviews, tripAlerts} (4 booleans, Phase 8) | own doc: preferredLanguage and notificationPrefs only | owner only (admins via functions) | 2 |
-| traveler_verifications | Level 2 identity checks | uid, provider, providerRef, status (server only), reviewedBy, reviewedAt. No document images. | create request only | owner + admin | 9 |
+| users | Public profile | displayName, photoPath (= users/{uid}/avatar.jpg), city, bio, ratingAvg (server only), ratingCount (server only), verificationLevel (server only), completedOrders (server only); Phase 8, server only: customerRatingAvg, customerRatingCount, isTrustedTraveler | own doc (displayName, photoPath, city, bio only) | get: signed-in users, not when suspended (the owner always); no lists | 2 |
+| user_private | Private profile (doc id = uid) | email, phone, country (server only, from Auth / createProfile), preferredLanguage, acceptedPolicies[{type, version, acceptedAt}] (server only, append-only), ageConfirmed18 (server only), suspension{reason, at} (Phase 9, server only, for the banner), notificationPrefs{orders, messages, reviews, tripAlerts} (4 booleans, Phase 8) | own doc: preferredLanguage and notificationPrefs only | owner only (admins via functions) | 2 |
+| traveler_verifications | Level 2 identity checks (doc id = uid; Phase 9: MOCK provider only, ADR 0014) | uid, status (pending/approved/rejected/revoked), reason (group), createdAt, decidedAt (all server only). `/private/review`: provider, reference, admin id, note. No document images | none (requestIdentityCheck, decideIdentityCheck) | the person, get only; `/private` nobody | 9 |
 | trips | Published trips | travelerId, travelerSummary{displayName, photoPath, ratingAvg, ratingCount, verificationLevel, isTrustedTraveler (Phase 8)} (denormalised, server only), destination{placeId, name{ar,en}, category, areaId, areaName{ar,en}, point (the public place, GeoPoint)}, category (top level, copy of destination.category; Phase 4 publish must write both the same), startArea{id, name{ar,en}}, departureAt, expectedReturnAt, deliveryMethods[], capacity{maxRequests, smallItemsOnly, noFragile, maxWeightKg}, minServiceFeeQar, acceptedRequests (server only), status (server only), isInternational=false, isSample, notes, createdAt, updatedAt | none (callables publishTrip, updateTrip, cancelTrip, completeTrip; status moves also by the tripLifecycle job) | signed-in users: get and list for status published/active (lists filter on those statuses, at most 20); the owner can read all own trips in any status. Guests: no access (they read trips_public) | 3 read / 4 write |
 | trips_public | Guest copy of a visible trip (doc id = trip id). Written only by the onTripWritten trigger, removed when the trip leaves published/active | travelerId, travelerSummary, destination, category, startArea, deliveryMethods, capacity, minServiceFeeQar, acceptedRequests, status, isInternational, isSample; departureAt rounded down and expectedReturnAt rounded up to the hour; createdAt rounded down; timesRounded=true. No notes, no updatedAt. The tripLifecycle job also removes stale copies | none | everyone incl. guests: get and list for status published/active, at most 20 | 4 |
 | places | Destination catalog (public places only) | name{ar,en}, category, areaId, areaName{ar,en}, point (GeoPoint), isSample | none | everyone; lists at most 100 | 3 |
@@ -53,7 +53,7 @@ Conventions:
 | referrals | Who invited whom (doc id = new uid) | inviterUid, createdAt | none (createProfile) | nobody | 8 |
 | disputes | One problem of an order. Doc id `{orderId}_{order version}` | orderId, customerId, travelerId, openedBy, byRole, reason, note (0-500), status, resolution, times (all server only) | none (openDispute, withdrawDispute, resolveDispute; job) | the opener only, get only (admin in Phase 9) | 7/9 |
 | disputes/{id}/private | `evidence` and `evidence_at_deletion` (last 30 chat messages, never a phone number) and `statement_customer` / `statement_traveler` (the other side) | uid, reason, note; messages[] | none (addDisputeStatement) | nobody (admin in Phase 9) | 7/9 |
-| reports | Abuse reports (Phase 3: trips; Phase 6: conversations; Phase 8: reviews). Doc id `{uid}_{targetType}_{targetId}` (one per user per target) | reporterId, targetType (trip/conversation/review), targetId, reportedUid (conversation, review), evidence[] (conversation: last 30 messages: id, senderId, kind, text, photoPath, createdAt; never a phone number), reason (prohibited_item/scam/contact_info/offensive/other), note (0-300), status (server only), createdAt | none (only the `reportContent` callable) | none from the app (admin via functions, Phase 9) | 3/9 |
+| reports | Abuse reports (Phase 3: trips; Phase 6: conversations; Phase 8: reviews; Phase 9: people, and requests by the word list: doc id `system_{type}_{id}`, source `system`, words[]). Doc id `{uid}_{targetType}_{targetId}` (one per user per target) | reporterId, targetType (trip/conversation/review), targetId, reportedUid (conversation, review), evidence[] (conversation: last 30 messages: id, senderId, kind, text, photoPath, createdAt; never a phone number), reason (prohibited_item/scam/contact_info/offensive/other), note (0-300), status (server only), createdAt | none (only the `reportContent` callable) | none from the app (admin via functions, Phase 9) | 3/9 |
 | favorites | Followed travelers / saved destinations. Doc id `{uid}_{type}_{targetId}` | uid, type(traveler/destination), targetId, alerts (destination only, Phase 8, server only), createdAt, updatedAt | none (only the `setFavorite` callable) | owner only (query must filter uid == own uid) | 3 |
 | favorite_counts | Per-user favorites counter (doc id = uid), max 100 | count | none | none (server only) | 3 |
 | saved_locations | Saved delivery spots (22-J). Doc id `{uid}_{0-9}` (max 10, enforced in rules) | uid, label (1-40), areaId (Qatar municipality id), details (0-200, optional; exact map point added in Phase 3), createdAt, updatedAt | own | owner only | 2 |
@@ -61,7 +61,13 @@ Conventions:
 | rate_limits | Per-user call counters (doc id = uid) | {action: {count, startedAt}} | none | none (server only) | 2 |
 | audit_log | Status moves and chat safety events, no personal data | type (trip_status/request_status/order_status/chat/trust/push_device), ids, from, to, actor (type), actorUid, reason (e.g. blocked), at | none | none (server only; admin view Phase 9) | 4 |
 | account_deletions | Deletion audit, no personal data | deletedAt, method | none | none (server only) | 2 |
-| admin_audit_logs | Every admin change | adminUid, action, target, before, after, at | none | admins only | 9 |
+| admin_audit_logs | Every admin change, and every look at private data (ADR 0013) | adminUid, action, target (a path), targetUid, before, after, reason, note, at | none | nobody (adminList) | 9 |
+| admin_accounts | The admin's own app accounts (doc id = that uid): decisions about them are refused | adminUid | none (make_admin.mjs) | nobody | 9 |
+| account_status | Suspended or not (doc id = uid). Missing = active | suspended, reason, cleanupDone, updatedAt | none (setSuspension) | nobody | 9 |
+| sanctions | History of suspensions | uid, action (suspended/lifted), reason, note (removed when the account is deleted), adminUid, at | none | nobody (adminGet) | 9 |
+| moderation | Doc `words`: blocked words (ADR 0014) | refuse[], check[] (at most 500 each), updatedAt | none (updateBlockedWords) | nobody | 9 |
+| support_requests | Questions to the team | uid, topic, orderId, status (waiting/answered/closed), messageCount, createdAt, updatedAt | none (createSupportRequest, replySupport, answerSupport, closeSupport) | the person; lists at most 20 | 9 |
+| support_requests/{id}/messages | The texts | byRole (person/admin), text (1-1000), createdAt | none | the person; lists at most 50 | 9 |
 
 ## Composite indexes (firestore.indexes.json; checked by functions/test/indexes.test.ts)
 - saved_locations: uid ASC, createdAt DESC (Phase 2)
@@ -82,6 +88,13 @@ Conventions:
 - reviews: toUid, toRole, fromUid, state ASC, publishedAt DESC (Phase 8, one pair)
 - reviews: state ASC, revealAt ASC (Phase 8, publishing job)
 - notifications: uid ASC, createdAt DESC (Phase 8)
+- Phase 9, lists of the dashboard: reports, disputes, trip_requests and
+  traveler_verifications (status, createdAt both ways); support_requests
+  (status, updatedAt both ways) and (uid, updatedAt); reports (reportedUid,
+  createdAt); trip_requests (orderStatus / customerId / travelerId,
+  createdAt); trips (travelerId / isSample, createdAt); orders (status,
+  closedAt), (customerId / travelerId, status); users (isSample, createdAt);
+  admin_audit_logs (targetUid, at); account_status (suspended, updatedAt)
 Planned:
 - orders: none. The job uses the single field deadlineAt (automatic); the
   Orders tab lists trip_requests (Phase 7)
@@ -196,3 +209,14 @@ Model: lib/features/trips/domain/trip.dart.
 - Account deletion: the table in section 8 of the plan.
 - `reports` accepts targetType `review` and keeps a copy of the text, the
   scores and the writer's id.
+
+## Phase 9 notes
+- Built 29 Dec 2026 from docs/plans/phase-9-plan.md. Design: ADR 0013 and
+  0014. Decisions BLM-D-0019.
+- Storage: `evidence/{reports|disputes}/{id}/...` holds copies of photos.
+  Nobody can read it by rules; the dashboard gets a photo through
+  `adminGetPhoto`.
+- Admins have no extra rights in the rules files.
+- Different from the plan: orders have no `isSample` field (sample travelers
+  cannot sign in, so they have no orders); no scripts for old data (there is
+  no real project, and the emulators start empty).
