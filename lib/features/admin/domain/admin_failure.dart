@@ -46,6 +46,9 @@ AdminFailure mapAdminError(String code, String? message) {
       'resource-exhausted' => AdminFailureCode.rate,
       'not-found' when key.endsWith('-not-found') => AdminFailureCode.gone,
       'unavailable' || 'deadline-exceeded' => AdminFailureCode.network,
+      // The browser could not reach the server. An error of the server itself
+      // comes as "INTERNAL".
+      'internal' when key == 'internal' => AdminFailureCode.network,
       _ => AdminFailureCode.unknown,
     },
   });

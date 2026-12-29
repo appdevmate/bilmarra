@@ -127,8 +127,7 @@ class ReportPage extends StatelessWidget {
     if (list is! List<Object?>) return null;
     final List<String> days = <String>[
       for (final Object? at in list)
-        if (at is num)
-          context.day(DateTime.fromMillisecondsSinceEpoch(at.toInt())),
+        if (at is num) context.day(QatarTime.at(at.toInt())),
     ];
     return days.isEmpty ? null : days.join(' · ');
   }

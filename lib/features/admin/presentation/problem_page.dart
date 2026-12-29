@@ -120,23 +120,29 @@ class ProblemPage extends StatelessWidget {
     String orderStatus,
   ) {
     final bool ended = AdminRules.endedOrders.contains(orderStatus);
-    Widget button(String label, IconData icon, {required bool completed}) =>
-        ActionButton(
-          icon: icon,
-          label: label,
-          onPressed: () => askAndRun(
-            context,
-            title: label,
-            help: l.problemHelp,
-            noteRequired: true,
-            command: (_, String? note) => AdminCommand.resolveProblem(
-              orderId: orderId,
-              problemId: id,
-              completed: completed,
-              note: note,
-            ),
-          ),
-        );
+    Widget button(
+      String label,
+      IconData icon, {
+      required bool completed,
+      bool danger = false,
+    }) => ActionButton(
+      danger: danger,
+      icon: icon,
+      label: label,
+      onPressed: () => askAndRun(
+        context,
+        title: label,
+        help: ended ? l.problemEnded : l.problemHelp,
+        noteRequired: true,
+        danger: danger,
+        command: (_, String? note) => AdminCommand.resolveProblem(
+          orderId: orderId,
+          problemId: id,
+          completed: completed,
+          note: note,
+        ),
+      ),
+    );
     return AdminSection(
       title: l.decideTitle,
       help: ended ? l.problemEnded : l.problemHelp,
@@ -153,7 +159,12 @@ class ProblemPage extends StatelessWidget {
               )
             else ...<Widget>[
               button(l.problemCompleted, Icons.check, completed: true),
-              button(l.problemCancelled, Icons.close, completed: false),
+              button(
+                l.problemCancelled,
+                Icons.close,
+                completed: false,
+                danger: true,
+              ),
             ],
           ],
         ),

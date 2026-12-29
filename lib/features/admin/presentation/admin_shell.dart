@@ -25,7 +25,7 @@ class AdminShell extends StatelessWidget {
     final Widget page = SafeArea(
       child: Column(
         children: <Widget>[
-          const _TestBanner(),
+          const AdminTestBanner(),
           Expanded(child: child),
         ],
       ),
@@ -55,8 +55,9 @@ class AdminShell extends StatelessWidget {
   }
 }
 
-class _TestBanner extends StatelessWidget {
-  const _TestBanner();
+/// Always visible, also before signing in.
+class AdminTestBanner extends StatelessWidget {
+  const AdminTestBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +110,8 @@ class _Menu extends ConsumerWidget {
           title: Text(label),
           onTap: () {
             if (inDrawer) Navigator.of(context).pop();
+            // The menu opens a fresh list.
+            ref.read(adminSearchProvider.notifier).set(null);
             context.go(location);
           },
         ),

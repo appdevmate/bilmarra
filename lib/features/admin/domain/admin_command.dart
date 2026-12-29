@@ -168,13 +168,22 @@ abstract final class AdminRules {
       for (final String line in text.split('\n'))
         if (line.trim().isNotEmpty) line.trim(),
     };
-    final RegExp letter = RegExp(r'\p{L}', unicode: true);
-    final bool ok =
-        words.length <= wordsMax &&
-        words.every(
-          (String w) =>
-              w.length >= wordMin && w.length <= wordMax && letter.hasMatch(w),
-        );
-    return ok ? words.toList() : null;
+    return words.length <= wordsMax && badWordLine(text) == null
+        ? words.toList()
+        : null;
+  }
+
+  static final RegExp _letter = RegExp(r'\p{L}', unicode: true);
+
+  /// The first line that breaks a rule (from 1), or null.
+  static int? badWordLine(String text) {
+    for (final (int i, String line) in text.split('\n').indexed) {
+      final String w = line.trim();
+      if (w.isEmpty) continue;
+      if (w.length < wordMin || w.length > wordMax || !_letter.hasMatch(w)) {
+        return i + 1;
+      }
+    }
+    return null;
   }
 }

@@ -3494,7 +3494,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get faqReportA =>
-      'افتح المحادثة عشان تحظر أو تبلّغ. تقدر بعد تبلّغ عن رحلة أو تقييم أو ملف شخصي. الشخص ما يعرف من بلّغ.';
+      'افتح المحادثة عشان تحظر أو تبلّغ. وتقدر كذلك تبلّغ عن رحلة أو تقييم أو ملف شخصي. الشخص ما يعرف من بلّغ.';
 
   @override
   String get faqLevelsQ => 'وش معنى المستويات والشارة؟';

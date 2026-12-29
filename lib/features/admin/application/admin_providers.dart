@@ -17,6 +17,8 @@ final adminRepositoryProvider = Provider<AdminRepository>(
   (ref) => FirebaseAdminRepository(
     ref.watch(functionsProvider),
     onSessionEnded: (AdminFailureCode code) {
+      // An answer that comes after "Sign out" changes nothing.
+      if (ref.read(adminSessionProvider).value == null) return;
       ref.read(signInNoticeProvider.notifier).show(code);
       unawaited(ref.read(adminAuthRepositoryProvider).signOut());
     },
@@ -42,19 +44,69 @@ final signInNoticeProvider = NotifierProvider<SignInNotice, AdminFailureCode?>(
   SignInNotice.new,
 );
 
+/// Loads again for each new session. Without one, nothing is asked.
+AdminRepository _signedIn(Ref ref) {
+  final String? admin = ref.watch(
+    adminSessionProvider.select((AsyncValue<String?> s) => s.value),
+  );
+  if (admin == null) throw const AdminFailure(AdminFailureCode.sessionEnded);
+  return ref.watch(adminRepositoryProvider);
+}
+
+/// The text in the search field of the users. Only in memory, because it can
+/// be an email or a phone number, and gone after signing out.
+class AdminSearch extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(adminSessionProvider.select((AsyncValue<String?> s) => s.value));
+    return null;
+  }
+
+  void set(String? text) => state = text;
+}
+
+final adminSearchProvider = NotifierProvider<AdminSearch, String?>(
+  AdminSearch.new,
+);
+
+/// The addresses seen, for the Back button. Going back removes the last one.
+class AdminHistory extends Notifier<List<String>> {
+  @override
+  List<String> build() {
+    ref.watch(adminSessionProvider.select((AsyncValue<String?> s) => s.value));
+    return const <String>[];
+  }
+
+  static const int _max = 50;
+
+  void visited(String address) {
+    final int n = state.length;
+    if (n > 0 && state.last == address) return;
+    state = n > 1 && state[n - 2] == address
+        ? state.sublist(0, n - 1)
+        : <String>[...state.skip(n >= _max ? 1 : 0), address];
+  }
+
+  /// Where Back goes from [address]; null: nothing before it.
+  String? before(String address) {
+    final int i = state.lastIndexOf(address);
+    return i > 0 ? state[i - 1] : null;
+  }
+}
+
+final adminHistoryProvider = NotifierProvider<AdminHistory, List<String>>(
+  AdminHistory.new,
+);
+
 final adminOverviewProvider = FutureProvider.autoDispose.family<AdminData, int>(
-  (ref, int days) {
-    ref.watch(adminSessionProvider);
-    return ref.watch(adminRepositoryProvider).overview(days);
-  },
+  (ref, int days) => _signedIn(ref).overview(days),
 );
 
 /// One page. Private pages are written in the log each time they load.
 final adminPageProvider = FutureProvider.autoDispose
-    .family<AdminData, AdminPageKey>((ref, AdminPageKey key) {
-      ref.watch(adminSessionProvider);
-      return ref.watch(adminRepositoryProvider).page(key);
-    });
+    .family<AdminData, AdminPageKey>(
+      (ref, AdminPageKey key) => _signedIn(ref).page(key),
+    );
 
 class AdminListState {
   const AdminListState({
@@ -92,8 +144,15 @@ class AdminListController extends AsyncNotifier<AdminListState> {
 
   @override
   Future<AdminListState> build() async {
-    ref.watch(adminSessionProvider);
-    return _read(await ref.watch(adminRepositoryProvider).list(query));
+    final AdminRepository repository = _signedIn(ref);
+    if (query.search != null) {
+      // Each search is written in the log: coming back from a person does not
+      // search again.
+      final void Function() close = ref.keepAlive().close;
+      final Timer timer = Timer(const Duration(minutes: 5), close);
+      ref.onDispose(timer.cancel);
+    }
+    return _read(await repository.list(query));
   }
 
   static AdminListState _read(AdminData page, [AdminListState? before]) =>

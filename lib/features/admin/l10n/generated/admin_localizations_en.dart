@@ -248,6 +248,7 @@ class AdminLocalizationsEn extends AdminLocalizations {
       'accepted': 'Accepted',
       'replaced': 'Replaced',
       'declined': 'Declined',
+      'countered': 'Answered with another fee',
       'admin_completed': 'Decided: completed',
       'admin_cancelled': 'Decided: cancelled',
       'withdrawn': 'Taken back by the person',
@@ -283,6 +284,12 @@ class AdminLocalizationsEn extends AdminLocalizations {
       'order_expired': 'Time limit passed',
       'admin_decision': 'Decided by the team',
       'late': 'Time limit passed',
+      'on_hold': 'Put on hold by the system',
+      'trip_full': 'The trip is full',
+      'trip_cancelled': 'The trip was cancelled',
+      'trip_closed': 'The trip ended',
+      'offer_expired': 'The offer ran out of time',
+      'declined': 'Declined by the other person',
       'other': 'Other',
     });
     return '$_temp0';
@@ -429,6 +436,7 @@ class AdminLocalizationsEn extends AdminLocalizations {
       locale: localeName,
       other: '$count different people reported them',
       one: '1 person reported them',
+      zero: 'Nobody reported them',
     );
     return '$_temp0';
   }
@@ -493,17 +501,17 @@ class AdminLocalizationsEn extends AdminLocalizations {
       'This closes the report only. Suspend the person or remove the content first if you need to.';
 
   @override
-  String get problemCompleted => 'Order is completed';
+  String get problemCompleted => 'Finish the order as completed';
 
   @override
-  String get problemCancelled => 'Order is cancelled';
+  String get problemCancelled => 'Cancel the order';
 
   @override
   String get problemClose => 'Close the problem';
 
   @override
   String get problemHelp =>
-      'Both people are told that there is news. Your note stays in the log only.';
+      'Both people are told that there is news. Your note stays in the log only. You cannot change this later.';
 
   @override
   String get problemEnded =>
@@ -867,7 +875,7 @@ class AdminLocalizationsEn extends AdminLocalizations {
   String get inviteSwitch => 'Invite codes';
 
   @override
-  String get inviteSwitchHelp => 'Off: nobody can see or use a code.';
+  String get inviteSwitchHelp => 'When off, nobody can see or use a code.';
 
   @override
   String get wordsTitle => 'Blocked words';
@@ -883,8 +891,59 @@ class AdminLocalizationsEn extends AdminLocalizations {
   String get wordsCheck => 'Check: it goes through and you get a report';
 
   @override
-  String get wordsInvalid =>
-      'Each line needs 2 to 40 characters with a letter, at most 500 lines.';
+  String wordsBadLine(int line) {
+    return 'Line $line: write 2 to 40 characters, with at least one letter.';
+  }
+
+  @override
+  String get wordsTooMany => 'At most 500 lines.';
+
+  @override
+  String tripStatusName(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'published': 'Published',
+      'active': 'Active',
+      'completed': 'Completed',
+      'cancelled': 'Cancelled',
+      'expired': 'Expired',
+      'other': 'Unknown',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String logWord(String word) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'on': 'On',
+      'off': 'Off',
+      'set': 'Filled',
+      'empty': 'Empty',
+      'refuse': 'Refuse list',
+      'check': 'Check list',
+      'level': 'level',
+      'admin': 'Admin',
+      'none': 'None',
+      'other': 'Unknown',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String policyName(String policy) {
+    String _temp0 = intl.Intl.selectLogic(policy, {
+      'terms': 'Terms of use',
+      'privacy': 'Privacy policy',
+      'guidelines': 'Community guidelines',
+      'other': 'Policy',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get goBack => 'Back';
+
+  @override
+  String get ownRow => 'About your own account. You cannot open it.';
 
   @override
   String get offTitle => 'Off until a lawyer has looked';

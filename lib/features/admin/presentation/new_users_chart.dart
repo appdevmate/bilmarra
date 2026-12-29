@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../domain/admin_data.dart';
 import '../l10n/generated/admin_localizations.dart';
 import 'admin_widgets.dart';
@@ -20,6 +21,16 @@ int axisTop(int highest) {
     if (top >= highest && top.isEven) return top;
   }
   return size * 10;
+}
+
+/// The day of a bar, or its first and last day.
+String periodText(BuildContext context, AdminData p, {required bool weekly}) {
+  final String from = context.day(p.time('from'));
+  if (!weekly) return from;
+  return context.l.dateRange(
+    from,
+    context.day(p.time('to')?.subtract(const Duration(days: 1))),
+  );
 }
 
 /// New users over time: one bar per day or week, or the same as a table.
@@ -53,13 +64,13 @@ class _NewUsersCardState extends State<NewUsersCard> {
             children: <Widget>[
               for (final AdminData p in widget.points.reversed)
                 InfoRow(
-                  context.day(p.time('from')),
+                  periodText(context, p, weekly: widget.weekly),
                   numberText(context, p.count('count')),
                 ),
             ],
           )
         else
-          _Bars(widget.points),
+          _Bars(widget.points, weekly: widget.weekly),
         const SizedBox(height: 8),
         TextButton.icon(
           onPressed: () => setState(() => _table = !_table),
@@ -72,9 +83,10 @@ class _NewUsersCardState extends State<NewUsersCard> {
 }
 
 class _Bars extends StatelessWidget {
-  const _Bars(this.points);
+  const _Bars(this.points, {required this.weekly});
 
   final List<AdminData> points;
+  final bool weekly;
 
   static const double _height = 180;
 
@@ -121,7 +133,7 @@ class _Bars extends StatelessWidget {
                         // The whole column answers the mouse, not only the bar.
                         child: Tooltip(
                           message: context.l.chartPoint(
-                            context.day(p.time('from')),
+                            periodText(context, p, weekly: weekly),
                             p.count('count'),
                           ),
                           child: ColoredBox(
@@ -134,9 +146,9 @@ class _Bars extends StatelessWidget {
                                   horizontal: 1,
                                 ),
                                 height: _height * p.count('count') / top,
-                                decoration: BoxDecoration(
-                                  color: colors.primary,
-                                  borderRadius: const BorderRadius.vertical(
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  borderRadius: BorderRadius.vertical(
                                     top: Radius.circular(4),
                                   ),
                                 ),

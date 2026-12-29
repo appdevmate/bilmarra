@@ -240,8 +240,8 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'approved': 'مقبول',
       'rejected': 'غير مقبول',
       'revoked': 'مسحوب',
-      'published': 'منشورة',
-      'active': 'نشطة',
+      'published': 'منشور',
+      'active': 'نشط',
       'completed': 'مكتمل',
       'cancelled': 'ملغي',
       'expired': 'منتهي',
@@ -261,6 +261,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'accepted': 'مقبول',
       'replaced': 'مستبدل',
       'declined': 'مرفوض',
+      'countered': 'رد بأجرة ثانية',
       'admin_completed': 'القرار: مكتمل',
       'admin_cancelled': 'القرار: ملغي',
       'withdrawn': 'سحبه الشخص',
@@ -296,6 +297,12 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'order_expired': 'انتهت المهلة',
       'admin_decision': 'قرار الفريق',
       'late': 'انتهت المهلة',
+      'on_hold': 'علّقه النظام',
+      'trip_full': 'الرحلة ممتلئة',
+      'trip_cancelled': 'الرحلة انلغت',
+      'trip_closed': 'الرحلة انتهت',
+      'offer_expired': 'انتهت مهلة العرض',
+      'declined': 'رفضه الطرف الثاني',
       'other': 'ثاني',
     });
     return '$_temp0';
@@ -439,8 +446,11 @@ class AdminLocalizationsAr extends AdminLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count أشخاص مختلفين بلّغوا عنه',
+      other: '$count شخص مختلف بلّغوا عنه',
+      few: '$count أشخاص مختلفين بلّغوا عنه',
+      two: 'شخصين مختلفين بلّغوا عنه',
       one: 'شخص واحد بلّغ عنه',
+      zero: 'ما بلّغ عنه أحد',
     );
     return '$_temp0';
   }
@@ -478,7 +488,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
   String get photoGone => 'الصورة ما عادت موجودة';
 
   @override
-  String get openTarget => 'افتح المبلّغ عنه';
+  String get openTarget => 'افتح المحتوى المبلّغ عنه';
 
   @override
   String reviewState(String state) {
@@ -486,7 +496,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
   }
 
   @override
-  String get hideReview => 'اخفِ التقييم';
+  String get hideReview => 'أخفِ التقييم';
 
   @override
   String get showReview => 'أظهر التقييم';
@@ -505,17 +515,17 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'هذا يقفل البلاغ فقط. إذا لزم، أوقف الشخص أو احذف المحتوى أول.';
 
   @override
-  String get problemCompleted => 'الطلب مكتمل';
+  String get problemCompleted => 'أنهِ الطلب كمكتمل';
 
   @override
-  String get problemCancelled => 'الطلب ملغي';
+  String get problemCancelled => 'ألغِ الطلب';
 
   @override
   String get problemClose => 'اقفل المشكلة';
 
   @override
   String get problemHelp =>
-      'الطرفين يوصلهم إن فيه جديد. ملاحظتك تبقى في السجل فقط.';
+      'الطرفين يوصلهم إن فيه جديد. ملاحظتك تبقى في السجل فقط. ما تقدر تغيّر القرار بعدين.';
 
   @override
   String get problemEnded => 'هذا الطلب منتهي. أنت تقفل المشكلة فقط.';
@@ -608,7 +618,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
   String get tripReturn => 'الرجوع';
 
   @override
-  String get tripArea => 'يبدأ من';
+  String get tripArea => 'تبدأ من';
 
   @override
   String get tripPlaces => 'الأماكن المحجوزة';
@@ -874,7 +884,8 @@ class AdminLocalizationsAr extends AdminLocalizations {
   String get inviteSwitch => 'رموز الدعوة';
 
   @override
-  String get inviteSwitchHelp => 'مقفل: ما أحد يقدر يشوف الرمز أو يستخدمه.';
+  String get inviteSwitchHelp =>
+      'إذا كان مقفل، ما أحد يقدر يشوف الرمز أو يستخدمه.';
 
   @override
   String get wordsTitle => 'الكلمات الممنوعة';
@@ -890,8 +901,59 @@ class AdminLocalizationsAr extends AdminLocalizations {
   String get wordsCheck => 'مراجعة: يمر ويوصلك بلاغ';
 
   @override
-  String get wordsInvalid =>
-      'كل سطر من 2 إلى 40 حرف وفيه حرف واحد على الأقل، وبحد أقصى 500 سطر.';
+  String wordsBadLine(int line) {
+    return 'السطر $line: اكتب من 2 إلى 40 حرف، وفيه حرف أبجدي واحد على الأقل.';
+  }
+
+  @override
+  String get wordsTooMany => 'بحد أقصى 500 سطر.';
+
+  @override
+  String tripStatusName(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'published': 'منشورة',
+      'active': 'نشطة',
+      'completed': 'مكتملة',
+      'cancelled': 'ملغية',
+      'expired': 'منتهية',
+      'other': 'غير معروفة',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String logWord(String word) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'on': 'مفتوح',
+      'off': 'مقفل',
+      'set': 'موجودة',
+      'empty': 'فاضية',
+      'refuse': 'قائمة الرفض',
+      'check': 'قائمة المراجعة',
+      'level': 'مستوى',
+      'admin': 'مشرف',
+      'none': 'بدون',
+      'other': 'غير معروف',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String policyName(String policy) {
+    String _temp0 = intl.Intl.selectLogic(policy, {
+      'terms': 'شروط الاستخدام',
+      'privacy': 'سياسة الخصوصية',
+      'guidelines': 'إرشادات المجتمع',
+      'other': 'سياسة',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get goBack => 'رجوع';
+
+  @override
+  String get ownRow => 'يخص حسابك. ما تقدر تفتحه.';
 
   @override
   String get offTitle => 'مقفلة لين يراجعها محامي';

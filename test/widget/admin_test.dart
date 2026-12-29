@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:bilmarra/features/admin/domain/admin_command.dart';
 import 'package:bilmarra/features/admin/domain/admin_failure.dart';
@@ -32,6 +34,25 @@ Future<void> choose(WidgetTester tester, String reason) async {
   await tap(tester, find.byType(DropdownButtonFormField<String>));
   await tap(tester, find.text(reason).last);
 }
+
+/// Page titles in the ARB files.
+final Map<String, Map<String, String>> titles = <String, Map<String, String>>{
+  for (final (String path, String key) in <(String, String)>[
+    ('overview', 'navOverview'),
+    ('settings', 'navSettings'),
+    for (final AdminListKind k in AdminListKind.values)
+      (k.name, 'nav${k.name[0].toUpperCase()}${k.name.substring(1)}'),
+  ])
+    path: <String, String>{
+      for (final String lang in <String>['ar', 'en'])
+        lang:
+            (jsonDecode(
+                  File('lib/features/admin/l10n/arb/admin_$lang.arb')
+                      .readAsStringSync(),
+                ) as Map<String, Object?>)[key]!
+                as String,
+    },
+};
 
 void main() {
   group('sign-in', () {
@@ -110,7 +131,7 @@ void main() {
       expect(find.text('Nothing is waiting'), findsNWidgets(2));
       expect(find.text('21 in total'), findsOneWidget);
       await tap(tester, find.text('Show as a table'));
-      expect(find.text('Dec 20, 2026'), findsOneWidget);
+      expect(find.text('Dec 21, 2026'), findsOneWidget);
       await tap(tester, find.text('Problems').last);
       expect(router.state.uri.path, '/problems');
       expect(admin.queries.last.status, 'open');
@@ -176,6 +197,15 @@ void main() {
         expect(tester.takeException(), isNull, reason: page);
         expect(find.byIcon(Icons.error_outline), findsNothing, reason: page);
         expect(find.byIcon(Icons.refresh), findsOneWidget, reason: page);
+        expect(
+          Directionality.of(tester.element(find.byIcon(Icons.refresh))),
+          locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        );
+        final Finder title = find.descendant(
+          of: find.byType(ListView).last,
+          matching: find.text(titles[page.split('/')[1]]![locale]!),
+        );
+        if (page.split('/').length == 2) expect(title, findsWidgets);
       }
     });
   }
@@ -246,6 +276,241 @@ void main() {
       await tap(tester, find.byTooltip('Remove filter'));
       expect(admin.queries.last.userId, isNull);
       expect(admin.queries.last.status, isNull);
+    });
+  });
+
+  group('the way back', () {
+    testWidgets('filters stay in the address and after a page', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/reports?from=2026-12-01&to=2026-12-05',
+      );
+      expect(admin.queries.last.status, 'open');
+      // Midnight in Qatar is 21:00 UTC. The last day is included.
+      expect(
+        admin.queries.last.from,
+        DateTime.utc(2026, 11, 30, 21).millisecondsSinceEpoch,
+      );
+      expect(
+        admin.queries.last.to,
+        DateTime.utc(2026, 12, 5, 21).millisecondsSinceEpoch,
+      );
+      await tap(tester, find.byType(DropdownMenu<String?>));
+      await tap(tester, find.text('All').last);
+      expect(admin.queries.last.status, isNull);
+      expect(admin.queries.last.from, isNotNull);
+
+      await tap(tester, find.text('Person · Scam'));
+      expect(router.state.uri.path, '/reports/r1');
+      final int asked = admin.queries.length;
+      await tap(tester, find.byTooltip('Back'));
+      expect(router.state.uri.queryParameters, <String, String>{
+        'status': 'all',
+        'from': '2026-12-01',
+        'to': '2026-12-05',
+      });
+      expect(admin.queries.length, asked + 1);
+      expect(admin.queries.last.status, isNull);
+      await tap(tester, find.byTooltip('Clear dates'));
+      expect(admin.queries.last.from, isNull);
+    });
+
+    testWidgets('a search is not asked again; the menu starts fresh', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/users',
+      );
+      await tester.enterText(find.byType(TextField), 'khalid@example.com');
+      await tap(tester, find.byIcon(Icons.search));
+      final int asked = admin.queries.length;
+      await tap(tester, find.text('Khalid'));
+      await tap(tester, find.byTooltip('Back'));
+      expect('${router.state.uri}', '/users');
+      expect(find.text('khalid@example.com'), findsOneWidget);
+      expect(admin.queries.length, asked);
+      await tap(tester, find.text('Users').first);
+      expect(admin.queries.last.search, isNull);
+    });
+
+    testWidgets('page to page, then a direct link', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter router = await pumpAdmin(tester, location: '/problems/p1');
+      await tap(tester, action('Open the request'));
+      await tap(tester, action('Open the trip'));
+      for (final String path in <String>['/requests/o1', '/problems/p1']) {
+        await tap(tester, find.byTooltip('Back'));
+        expect(router.state.uri.path, path);
+      }
+      await tap(tester, find.text('Sign out'));
+      router.go('/sign-in?from=/trips/trip1');
+      await tester.enterText(find.byType(TextFormField).first, 'a@b.qa');
+      await tester.enterText(find.byType(TextFormField).last, 'secret');
+      await tap(tester, find.text('Sign in'));
+      expect(router.state.uri.path, '/trips/trip1');
+      await tap(tester, find.byTooltip('Back'));
+      expect(router.state.uri.path, '/trips');
+    });
+  });
+
+  testWidgets('signing out asks the server nothing more', (
+    WidgetTester tester,
+  ) async {
+    final FakeAdmin admin = FakeAdmin();
+    final FakeAdminAuth auth = FakeAdminAuth()
+      ..onSignOut = () =>
+          admin.readFailure = const AdminFailure(AdminFailureCode.sessionEnded);
+    await pumpAdmin(tester, admin: admin, auth: auth, location: '/reports');
+    final int asked = admin.queries.length;
+    await tap(tester, find.text('Sign out'));
+    expect(admin.queries.length, asked);
+    expect(find.text('Sign in to the dashboard'), findsOneWidget);
+    expect(find.text('Please sign in again.'), findsNothing);
+    // The sign-in page says too that these are test servers.
+    expect(find.textContaining('Test servers'), findsOneWidget);
+  });
+
+  group('what the lists and pages show', () {
+    testWidgets('a row about the own account opens nothing', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..changeRow = <String, Object?>{'id': null, 'own': true};
+      for (final String list in <String>['/reports', '/log']) {
+        final GoRouter router = await pumpAdmin(
+          tester,
+          admin: admin,
+          location: list,
+        );
+        await tap(tester, find.textContaining('About your own account'));
+        expect(router.state.uri.path, list);
+      }
+    });
+
+    testWidgets('a log entry says what it is about and opens it', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..changeRow = <String, Object?>{
+          'action': 'resolve_dispute',
+          'target': 'orders/o1',
+          'targetUids': <Object?>['c1', 't1'],
+          'before': 'disputed',
+          'after': 'admin_completed',
+          'reason': null,
+        };
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/log',
+      );
+      expect(find.textContaining('On: Request'), findsOneWidget);
+      expect(find.textContaining('سارة\nKhalid'), findsOneWidget);
+      expect(
+        find.textContaining('On hold → Decided: completed'),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Problem decided'));
+      expect(router.state.uri.path, '/requests/o1');
+    });
+
+    testWidgets('log words are in the language of the page', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..changeRow = <String, Object?>{
+          'before': 'pending, level 1',
+          'after': 'refuse: +1 -0',
+        };
+      await pumpAdmin(tester, admin: admin, location: '/log', locale: 'ar');
+      expect(find.textContaining('ينتظر, مستوى 1'), findsOneWidget);
+      expect(find.textContaining('قائمة الرفض: +1 -0'), findsOneWidget);
+    });
+
+    testWidgets('a report by the word list, about a deleted account', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..change = <String, Object?>{
+          'source': 'system',
+          'words': <Object?>['knife'],
+          'reporter': null,
+          'reported': person('gone', '', deleted: true),
+          'differentReporters': 0,
+          'reporterCreatedAt': <Object?>[],
+          'evidence': <Object?>[
+            <String, Object?>{'text': 'A knife', 'photo': null},
+            <String, Object?>{
+              'text': null,
+              'scores': <String, Object?>{'overall': 1},
+            },
+          ],
+        };
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/reports/r1',
+      );
+      expect(find.textContaining('Words found: knife'), findsOneWidget);
+      expect(find.text('Nobody reported them'), findsOneWidget);
+      expect(find.text('Reported by'), findsNothing);
+      expect(find.text('A knife'), findsOneWidget);
+      expect(find.text('Overall: 1'), findsOneWidget);
+      await tap(tester, find.text('Deleted account'));
+      expect(router.state.uri.path, '/reports/r1');
+    });
+
+    testWidgets('the chat kept when an account was deleted', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..change = <String, Object?>{
+          'evidenceAtDeletion': <Object?>[
+            <String, Object?>{'senderId': 'c1', 'text': 'Bye', 'photo': 3},
+          ],
+        };
+      await pumpAdmin(tester, admin: admin, location: '/problems/p1');
+      expect(find.text('Chat when the account was deleted'), findsOneWidget);
+      expect(find.text('Bye'), findsOneWidget);
+      await tap(tester, action('Show photo').at(1));
+      expect(admin.privateLooks, <String>['problem_at_deletion/p1/3']);
+    });
+
+    testWidgets('all 11 facts of a person', (WidgetTester tester) async {
+      await pumpAdmin(tester, location: '/users/t1');
+      for (int i = 101; i <= 111; i++) {
+        expect(find.text('$i'), findsOneWidget);
+      }
+    });
+
+    testWidgets('a trip, a review and an account have their own words', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter router = await pumpAdmin(
+        tester,
+        locale: 'ar',
+        location: '/trips/trip1',
+      );
+      expect(find.text('منشورة'), findsOneWidget);
+      router.go('/users/t1');
+      await tester.pumpAndSettle();
+      expect(find.text('نشط'), findsOneWidget);
+    });
+
+    testWidgets('times are Qatar times on every PC', (
+      WidgetTester tester,
+    ) async {
+      await pumpAdmin(tester, location: '/log');
+      // 22:30 UTC on 14 Dec.
+      expect(find.textContaining('Dec 15, 2026 1:30'), findsOneWidget);
     });
   });
 
@@ -337,9 +602,10 @@ void main() {
       expect(find.text('It is tea'), findsOneWidget);
       expect(find.text('Nothing written yet'), findsOneWidget);
       expect(action('Close the problem'), findsNothing);
-      await tap(tester, action('Order is cancelled'));
+      await tap(tester, action('Cancel the order'));
+      expect(find.textContaining('You cannot change this'), findsWidgets);
       await tester.enterText(noteField, 'Both agree');
-      await tap(tester, confirm('Order is cancelled'));
+      await tap(tester, confirm('Cancel the order'));
       expect(admin.commands.single.data, <String, Object?>{
         'orderId': 'o1',
         'disputeId': 'p1',
@@ -350,7 +616,7 @@ void main() {
       admin.change = <String, Object?>{'orderStatus': 'expired'};
       router.go('/problems/p2');
       await tester.pumpAndSettle();
-      expect(action('Order is completed'), findsNothing);
+      expect(action('Finish the order as completed'), findsNothing);
       await tap(tester, action('Close the problem'));
       await tester.enterText(noteField, 'Already ended');
       await tap(tester, confirm('Close the problem'));
@@ -370,7 +636,7 @@ void main() {
         location: '/problems/p1',
       );
       expect(find.text('Decided: completed'), findsOneWidget);
-      expect(action('Order is completed'), findsNothing);
+      expect(action('Finish the order as completed'), findsNothing);
     });
 
     testWidgets('a report of a review: hide it, then dismiss the report', (
@@ -455,7 +721,7 @@ void main() {
       await pumpAdmin(tester, admin: admin, location: '/settings');
       await tester.enterText(find.byType(TextField).first, 'drugs\nx');
       await tap(tester, action('Save'));
-      expect(find.textContaining('Each line needs'), findsOneWidget);
+      expect(find.textContaining('Line 2: write 2 to 40'), findsOneWidget);
       expect(admin.commands, isEmpty);
       await tester.enterText(find.byType(TextField).first, 'drugs\nمخدرات\n');
       await tap(tester, action('Save'));
@@ -467,6 +733,8 @@ void main() {
       expect(admin.commands.last.data, <String, Object?>{
         'referralEnabled': false,
       });
+      expect(find.text('Saved'), findsWidgets);
+      expect(find.text('Terms of use'), findsOneWidget);
       expect(find.text('Off'), findsNWidgets(2));
     });
   });

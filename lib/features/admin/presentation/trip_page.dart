@@ -34,7 +34,7 @@ class TripPage extends StatelessWidget {
           AdminSection(
             title: d.localized('placeName', context.language) ?? l.tripTitle,
             children: <Widget>[
-              AdminStatus(status),
+              AdminStatus(status, label: l.tripStatusName(status)),
               const SizedBox(height: 8),
               if (d.flag('isSample')) Text(l.sample),
               if (by != null && by != 'traveler') Text(l.cancelledByUs),

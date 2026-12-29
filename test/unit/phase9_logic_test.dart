@@ -166,11 +166,15 @@ void main() {
           path == 'lib/main_admin.dart') {
         continue;
       }
-      expect(
-        f.readAsStringSync(),
-        isNot(contains('features/admin')),
-        reason: path,
-      );
+      // Also an import like '../admin/...'.
+      for (final RegExpMatch m in RegExp(
+        r"^(?:import|export) '([^']+)'",
+        multiLine: true,
+      ).allMatches(f.readAsStringSync())) {
+        final Uri target = Uri.parse(path).resolve(m[1]!);
+        expect('$target', isNot(contains('features/admin/')), reason: path);
+        expect('$target', isNot(endsWith('main_admin.dart')), reason: path);
+      }
     }
   });
 }

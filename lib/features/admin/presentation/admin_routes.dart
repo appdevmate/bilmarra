@@ -10,13 +10,42 @@ abstract final class AdminRoutes {
   static const String overview = '/overview';
   static const String settings = '/settings';
 
-  static String list(AdminListKind kind, {String? status, String? userId}) =>
-      Uri(
-        path: '/${kind.name}',
-        queryParameters: status == null && userId == null
-            ? null
-            : <String, String>{'status': ?status, 'user': ?userId},
-      ).toString();
+  /// In the address for "every status" of a list that opens on its queue.
+  static const String allStatuses = 'all';
+
+  static String list(
+    AdminListKind kind, {
+    String? status,
+    String? userId,
+    DateTimeRange? dates,
+  }) {
+    final Map<String, String> query = <String, String>{
+      'status': ?status,
+      'user': ?userId,
+      if (dates != null) ...<String, String>{
+        'from': _day(dates.start),
+        'to': _day(dates.end),
+      },
+    };
+    return Uri(
+      path: '/${kind.name}',
+      queryParameters: query.isEmpty ? null : query,
+    ).toString();
+  }
+
+  static String _day(DateTime d) => d.toIso8601String().substring(0, 10);
+
+  /// The days in an address; null when they are missing or wrong.
+  static DateTimeRange? dates(Map<String, String> query) {
+    final RegExp day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+    DateTime? read(String key) =>
+        day.hasMatch(query[key] ?? '') ? DateTime.tryParse(query[key]!) : null;
+    final DateTime? from = read('from');
+    final DateTime? to = read('to');
+    return from == null || to == null || to.isBefore(from)
+        ? null
+        : DateTimeRange(start: from, end: to);
+  }
 
   static String page(AdminPageKind kind, String id) =>
       '/${sectionOf(kind).name}/$id';

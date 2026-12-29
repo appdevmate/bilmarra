@@ -458,13 +458,13 @@ abstract class AdminLocalizations {
   /// No description provided for @statusName.
   ///
   /// In en, this message translates to:
-  /// **'{status, select, open{Waiting} resolved{Resolved} dismissed{Dismissed} waiting{Waiting for us} answered{Answered} closed{Closed} pending{Waiting} approved{Approved} rejected{Not accepted} revoked{Taken back} published{Published} active{Active} completed{Completed} cancelled{Cancelled} expired{Expired} submitted{Sent} reviewing{Seen} negotiating{Talking about the fee} quote_accepted{Fee agreed} traveler_accepted{Confirmed} shopping{Shopping} item_purchased{Item bought} ready_for_handover{Ready to hand over} delivered{Delivered} customer_confirmed{Customer confirmed} disputed{On hold} hidden{Hidden} suspended{Suspended} accepted{Accepted} replaced{Replaced} declined{Declined} admin_completed{Decided: completed} admin_cancelled{Decided: cancelled} withdrawn{Taken back by the person} other{Unknown}}'**
+  /// **'{status, select, open{Waiting} resolved{Resolved} dismissed{Dismissed} waiting{Waiting for us} answered{Answered} closed{Closed} pending{Waiting} approved{Approved} rejected{Not accepted} revoked{Taken back} published{Published} active{Active} completed{Completed} cancelled{Cancelled} expired{Expired} submitted{Sent} reviewing{Seen} negotiating{Talking about the fee} quote_accepted{Fee agreed} traveler_accepted{Confirmed} shopping{Shopping} item_purchased{Item bought} ready_for_handover{Ready to hand over} delivered{Delivered} customer_confirmed{Customer confirmed} disputed{On hold} hidden{Hidden} suspended{Suspended} accepted{Accepted} replaced{Replaced} declined{Declined} countered{Answered with another fee} admin_completed{Decided: completed} admin_cancelled{Decided: cancelled} withdrawn{Taken back by the person} other{Unknown}}'**
   String statusName(String status);
 
   /// No description provided for @reasonName.
   ///
   /// In en, this message translates to:
-  /// **'{reason, select, prohibited_item{Prohibited item} prohibited_items{Prohibited items} scam{Scam} contact_info{Contact details} offensive{Offensive} fake_account{Fake account} false_review{False review} mistake{It was a mistake} unclear{Not clear} no_match{Details do not match} not_received{Not received} wrong_item{Wrong item} damaged{Damaged} no_show{Did not come} payment{Payment} no_answer{No answer} account_deleted{Account deleted} blocked{Blocked} closed{Closed by the system} by_customer{Cancelled by the customer} by_traveler{Cancelled by the traveler} order_expired{Time limit passed} admin_decision{Decided by the team} late{Time limit passed} other{Other}}'**
+  /// **'{reason, select, prohibited_item{Prohibited item} prohibited_items{Prohibited items} scam{Scam} contact_info{Contact details} offensive{Offensive} fake_account{Fake account} false_review{False review} mistake{It was a mistake} unclear{Not clear} no_match{Details do not match} not_received{Not received} wrong_item{Wrong item} damaged{Damaged} no_show{Did not come} payment{Payment} no_answer{No answer} account_deleted{Account deleted} blocked{Blocked} closed{Closed by the system} by_customer{Cancelled by the customer} by_traveler{Cancelled by the traveler} order_expired{Time limit passed} admin_decision{Decided by the team} late{Time limit passed} on_hold{Put on hold by the system} trip_full{The trip is full} trip_cancelled{The trip was cancelled} trip_closed{The trip ended} offer_expired{The offer ran out of time} declined{Declined by the other person} other{Other}}'**
   String reasonName(String reason);
 
   /// No description provided for @actionName.
@@ -614,7 +614,7 @@ abstract class AdminLocalizations {
   /// No description provided for @differentReporters.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{1 person reported them} other{{count} different people reported them}}'**
+  /// **'{count, plural, =0{Nobody reported them} one{1 person reported them} other{{count} different people reported them}}'**
   String differentReporters(int count);
 
   /// No description provided for @reporterAccounts.
@@ -728,13 +728,13 @@ abstract class AdminLocalizations {
   /// No description provided for @problemCompleted.
   ///
   /// In en, this message translates to:
-  /// **'Order is completed'**
+  /// **'Finish the order as completed'**
   String get problemCompleted;
 
   /// No description provided for @problemCancelled.
   ///
   /// In en, this message translates to:
-  /// **'Order is cancelled'**
+  /// **'Cancel the order'**
   String get problemCancelled;
 
   /// No description provided for @problemClose.
@@ -746,7 +746,7 @@ abstract class AdminLocalizations {
   /// No description provided for @problemHelp.
   ///
   /// In en, this message translates to:
-  /// **'Both people are told that there is news. Your note stays in the log only.'**
+  /// **'Both people are told that there is news. Your note stays in the log only. You cannot change this later.'**
   String get problemHelp;
 
   /// No description provided for @problemEnded.
@@ -1430,7 +1430,7 @@ abstract class AdminLocalizations {
   /// No description provided for @inviteSwitchHelp.
   ///
   /// In en, this message translates to:
-  /// **'Off: nobody can see or use a code.'**
+  /// **'When off, nobody can see or use a code.'**
   String get inviteSwitchHelp;
 
   /// No description provided for @wordsTitle.
@@ -1457,11 +1457,47 @@ abstract class AdminLocalizations {
   /// **'Check: it goes through and you get a report'**
   String get wordsCheck;
 
-  /// No description provided for @wordsInvalid.
+  /// No description provided for @wordsBadLine.
   ///
   /// In en, this message translates to:
-  /// **'Each line needs 2 to 40 characters with a letter, at most 500 lines.'**
-  String get wordsInvalid;
+  /// **'Line {line}: write 2 to 40 characters, with at least one letter.'**
+  String wordsBadLine(int line);
+
+  /// No description provided for @wordsTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 500 lines.'**
+  String get wordsTooMany;
+
+  /// No description provided for @tripStatusName.
+  ///
+  /// In en, this message translates to:
+  /// **'{status, select, published{Published} active{Active} completed{Completed} cancelled{Cancelled} expired{Expired} other{Unknown}}'**
+  String tripStatusName(String status);
+
+  /// No description provided for @logWord.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, on{On} off{Off} set{Filled} empty{Empty} refuse{Refuse list} check{Check list} level{level} admin{Admin} none{None} other{Unknown}}'**
+  String logWord(String word);
+
+  /// No description provided for @policyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{policy, select, terms{Terms of use} privacy{Privacy policy} guidelines{Community guidelines} other{Policy}}'**
+  String policyName(String policy);
+
+  /// No description provided for @goBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get goBack;
+
+  /// No description provided for @ownRow.
+  ///
+  /// In en, this message translates to:
+  /// **'About your own account. You cannot open it.'**
+  String get ownRow;
 
   /// No description provided for @offTitle.
   ///

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/widgets/user_text.dart';
@@ -78,9 +79,11 @@ class AdminPage<T> extends StatelessWidget {
     required this.onRefresh,
     required this.builder,
     this.header = const <Widget>[],
+    this.onBack,
     super.key,
   });
 
+  final VoidCallback? onBack;
   final String title;
   final AsyncValue<T> value;
   final VoidCallback onRefresh;
@@ -109,6 +112,12 @@ class AdminPage<T> extends StatelessWidget {
               for (final Widget child in <Widget>[
                 Row(
                   children: <Widget>[
+                    if (onBack != null)
+                      IconButton(
+                        onPressed: onBack,
+                        tooltip: l.goBack,
+                        icon: const BackButtonIcon(),
+                      ),
                     Expanded(
                       child: Semantics(
                         header: true,
@@ -184,6 +193,15 @@ class AdminDetail extends ConsumerWidget {
       title: title,
       value: ref.watch(adminPageProvider(key)),
       onRefresh: () => ref.invalidate(adminPageProvider(key)),
+      // To the page before this one, or to the list after a direct link.
+      onBack: kind == AdminPageKind.settings
+          ? null
+          : () => context.go(
+              ref
+                      .read(adminHistoryProvider.notifier)
+                      .before('${GoRouterState.of(context).uri}') ??
+                  AdminRoutes.list(AdminRoutes.sectionOf(kind)),
+            ),
       builder: builder,
     );
   }
@@ -311,6 +329,7 @@ class AdminStatus extends StatelessWidget {
       'cancelled' ||
       'expired' ||
       'declined' ||
+      'countered' ||
       'replaced' ||
       'withdrawn' => (StatusTone.closed, Icons.remove_circle_outline),
       _ => (StatusTone.waiting, Icons.sync),
@@ -421,13 +440,19 @@ class _AdminPhotoState extends ConsumerState<AdminPhoto> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Tooltip(
-          message: l.showPhotoNote,
-          child: ActionButton(
-            icon: Icons.image_outlined,
-            label: l.showPhoto,
-            busy: _busy,
-            onPressed: _load,
+        ActionButton(
+          icon: Icons.image_outlined,
+          label: l.showPhoto,
+          busy: _busy,
+          onPressed: _load,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            l.showPhotoNote,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         InlineError(
@@ -465,6 +490,7 @@ class EvidenceList extends StatelessWidget {
       (AdminData m) =>
           m.text('text') == null &&
           m.number('photo') == null &&
+          m.child('scores') == null &&
           m.text('kind') != 'phone',
     )) {
       return Text(l.evidenceNone);
@@ -488,6 +514,14 @@ class EvidenceList extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                if (m.child('scores') case final AdminData scores)
+                  Text(
+                    <String>[
+                      for (final String s in scores.json.keys)
+                        '${AppLocalizations.of(context).reviewScoreName(s)}: '
+                            '${scores.count(s)}',
+                    ].join(' · '),
+                  ),
                 if (m.text('kind') == 'phone')
                   Text(l.phoneMessage)
                 else if (m.text('text') case final String text)
@@ -507,6 +541,20 @@ class EvidenceList extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The loader inside a button. A screen reader says that it is loading.
+class SmallLoader extends StatelessWidget {
+  const SmallLoader({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 20,
+    child: CircularProgressIndicator(
+      strokeWidth: 2,
+      semanticsLabel: AppLocalizations.of(context).loading,
+    ),
+  );
 }
 
 /// A normal-size button (the theme makes full-width ones for the phone).
@@ -535,12 +583,7 @@ class ActionButton extends StatelessWidget {
           : Theme.of(context).colorScheme.onPrimaryContainer,
     ),
     onPressed: busy ? null : onPressed,
-    icon: busy
-        ? const SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : Icon(icon, size: 20),
+    icon: busy ? const SmallLoader() : Icon(icon, size: 20),
     label: Text(label),
   );
 }

@@ -185,12 +185,7 @@ class _CommandDialogState extends ConsumerState<CommandDialog> {
               foregroundColor: widget.danger ? colors.onError : null,
             ),
             onPressed: _busy ? null : _run,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(widget.title),
+            child: _busy ? const SmallLoader() : Text(widget.title),
           ),
         ],
       ),

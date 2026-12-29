@@ -31,29 +31,36 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
     ..onDispose(changed.dispose)
     ..listen(adminSessionProvider, (_, _) => changed.value++);
 
-  GoRoute section(AdminListKind kind, [Widget Function(String id)? page]) =>
+  // Side by side, not one inside the other: a list is closed while one of its
+  // pages is open, and its address with the filters brings it back.
+  List<GoRoute> section(
+    AdminListKind kind, [
+    Widget Function(String id)? page,
+  ]) => <GoRoute>[
+    GoRoute(
+      path: '/${kind.name}',
+      pageBuilder: (_, GoRouterState s) => NoTransitionPage<void>(
+        key: s.pageKey,
+        child: AdminListPage(
+          kind: kind,
+          status: s.uri.queryParameters['status'],
+          userId: s.uri.queryParameters['user'],
+          dates: AdminRoutes.dates(s.uri.queryParameters),
+        ),
+      ),
+    ),
+    if (page != null)
       GoRoute(
-        path: '/${kind.name}',
+        path: '/${kind.name}/:id',
         pageBuilder: (_, GoRouterState s) => NoTransitionPage<void>(
           key: s.pageKey,
-          child: AdminListPage(
-            key: ValueKey<Uri>(s.uri),
-            kind: kind,
-            status: s.uri.queryParameters['status'],
-            userId: s.uri.queryParameters['user'],
+          child: KeyedSubtree(
+            key: ValueKey<String>(s.uri.path),
+            child: page(s.pathParameters['id']!),
           ),
         ),
-        routes: <RouteBase>[
-          if (page != null)
-            GoRoute(
-              path: ':id',
-              pageBuilder: (_, GoRouterState s) => NoTransitionPage<void>(
-                key: s.pageKey,
-                child: page(s.pathParameters['id']!),
-              ),
-            ),
-        ],
-      );
+      ),
+  ];
 
   final GoRouter router = GoRouter(
     initialLocation: AdminRoutes.overview,
@@ -102,14 +109,14 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, _) =>
                 const NoTransitionPage<void>(child: OverviewPage()),
           ),
-          section(AdminListKind.reports, (String id) => ReportPage(id)),
-          section(AdminListKind.problems, (String id) => ProblemPage(id)),
-          section(AdminListKind.users, (String id) => UserPage(id)),
-          section(AdminListKind.trips, (String id) => TripPage(id)),
-          section(AdminListKind.requests, (String id) => RequestPage(id)),
-          section(AdminListKind.support, (String id) => SupportPage(id)),
-          section(AdminListKind.identity, (String id) => IdentityPage(id)),
-          section(AdminListKind.log),
+          ...section(AdminListKind.reports, (String id) => ReportPage(id)),
+          ...section(AdminListKind.problems, (String id) => ProblemPage(id)),
+          ...section(AdminListKind.users, (String id) => UserPage(id)),
+          ...section(AdminListKind.trips, (String id) => TripPage(id)),
+          ...section(AdminListKind.requests, (String id) => RequestPage(id)),
+          ...section(AdminListKind.support, (String id) => SupportPage(id)),
+          ...section(AdminListKind.identity, (String id) => IdentityPage(id)),
+          ...section(AdminListKind.log),
           GoRoute(
             path: AdminRoutes.settings,
             pageBuilder: (_, _) =>
@@ -119,7 +126,20 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  void remember() {
+    final Uri uri = router.routerDelegate.currentConfiguration.uri;
+    if (uri.path.length < 2 || uri.path == AdminRoutes.signIn) return;
+    // After the frame: a provider cannot change while the page is built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.mounted) ref.read(adminHistoryProvider.notifier).visited('$uri');
+    });
+  }
+
+  router.routerDelegate.addListener(remember);
+  ref.onDispose(() {
+    router.routerDelegate.removeListener(remember);
+    router.dispose();
+  });
   return router;
 });
 
@@ -134,7 +154,16 @@ const List<LocalizationsDelegate<dynamic>> _delegates =
 /// Fields with a line around them (easier to find on a wide page), text
 /// buttons that are easy to read, and messages above the bottom edge (the
 /// auth emulator shows its own line there).
+///
+/// A PC page has more small text on buttons than the phone: the green is
+/// darker in light mode and lighter in dark mode (contrast above 4.5).
 ThemeData _adminTheme(ThemeData theme) => theme.copyWith(
+  colorScheme: theme.brightness == Brightness.light
+      ? theme.colorScheme.copyWith(primary: const Color(0xFF0E7A65))
+      : theme.colorScheme.copyWith(
+          primary: const Color(0xFF5FD3BA),
+          onPrimary: const Color(0xFF00382E),
+        ),
   inputDecorationTheme: const InputDecorationTheme(
     border: OutlineInputBorder(),
   ),

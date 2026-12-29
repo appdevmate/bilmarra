@@ -23,6 +23,9 @@ class FakeAdminAuth implements AdminAuthRepository {
 
   String? admin;
   AdminFailure? failure;
+
+  /// Told when the person signs out.
+  void Function()? onSignOut;
   final StreamController<String?> _changes =
       StreamController<String?>.broadcast();
 
@@ -39,10 +42,14 @@ class FakeAdminAuth implements AdminAuthRepository {
   }
 
   @override
-  Future<void> signOut() async => _changes.add(admin = null);
+  Future<void> signOut() async {
+    onSignOut?.call();
+    _changes.add(admin = null);
+  }
 }
 
-final int _at = DateTime(2026, 12, 14, 10).millisecondsSinceEpoch;
+/// 14 Dec 2026, 22:30 UTC: the next day in Qatar.
+final int _at = DateTime.utc(2026, 12, 14, 22, 30).millisecondsSinceEpoch;
 
 Map<String, Object?> person(
   String uid,
@@ -72,12 +79,16 @@ class FakeAdmin implements AdminRepository {
   final List<String> privateLooks = <String>[];
   bool secondPage = false;
 
+  /// Replaces fields of the rows.
+  Map<String, Object?> changeRow = <String, Object?>{};
+
   /// Replaces fields of a page.
   Map<String, Object?> change = <String, Object?>{};
 
   @override
   Future<AdminData> overview(int days) async {
     if (readFailure != null) throw readFailure!;
+    final int step = 86400000 * (days == 90 ? 7 : 1);
     return AdminData(<String, Object?>{
       'days': days,
       'totalUsers': 1234,
@@ -88,7 +99,11 @@ class FakeAdmin implements AdminRepository {
       'joinedByInvite': 2,
       'newUsers': <Object?>[
         for (int i = 0; i < 7; i++)
-          <String, Object?>{'from': _at + i * 86400000, 'to': 0, 'count': i},
+          <String, Object?>{
+            'from': _at + i * step,
+            'to': _at + (i + 1) * step,
+            'count': i,
+          },
       ],
       'waiting': <String, Object?>{
         'problems': <String, Object?>{'count': 2, 'oldestAt': _at},
@@ -153,7 +168,7 @@ class FakeAdmin implements AdminRepository {
           'id': 'l1',
           'action': 'suspend',
           'target': 'users/gone',
-          'targetUid': 'gone',
+          'targetUids': <Object?>['gone'],
           'before': 'active',
           'after': 'suspended',
           'reason': 'scam',
@@ -182,10 +197,11 @@ class FakeAdmin implements AdminRepository {
           <String, Object?>{
             ...rows[query.kind]!,
             'at': _at,
+            ...changeRow,
             if (cursor != null) 'itemName': 'Tea',
           },
       ],
-      'names': _names,
+      if (query.kind != AdminListKind.users) 'names': _names,
       'next': secondPage && cursor == null ? 'cursor1' : null,
     });
   }
@@ -314,7 +330,22 @@ class FakeAdmin implements AdminRepository {
         'ratingAvg': 4.5,
         'ratingCount': 6,
         'suspended': false,
-        'facts': <String, Object?>{'trips': 3, 'reports': 2},
+        'facts': <String, Object?>{
+          for (final (int i, String f) in <String>[
+            'trips',
+            'requestsAsCustomer',
+            'requestsAsTraveler',
+            'completedOrders',
+            'cancelledOrders',
+            'problemsOpenedByThem',
+            'problemsOpenedByOthers',
+            'reports',
+            'differentReporters',
+            'blockedByOthers',
+            'mostOrdersWithOnePerson',
+          ].indexed)
+            f: 101 + i,
+        },
         'sanctions': <Object?>[],
       },
       AdminPageKind.trip => <String, Object?>{

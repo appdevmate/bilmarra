@@ -46,7 +46,7 @@ class AdminSettingsPage extends StatelessWidget {
             for (final MapEntry<String, Object?> e
                 in d.child('policyVersions')?.json.entries ??
                     const <MapEntry<String, Object?>>[])
-              InfoRow(e.key, '${e.value}'),
+              InfoRow(l.policyName(e.key), '${e.value}'),
           ],
         ),
       ],
@@ -76,6 +76,8 @@ class _InviteSwitchState extends ConsumerState<_InviteSwitch> {
       context,
       listen: false,
     );
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String saved = context.l.saved;
     try {
       await ref
           .read(adminRepositoryProvider)
@@ -84,6 +86,7 @@ class _InviteSwitchState extends ConsumerState<_InviteSwitch> {
       await container.read(
         adminPageProvider((kind: AdminPageKind.settings, id: 'public')).future,
       );
+      messenger.showSnackBar(SnackBar(content: Text(saved)));
     } on Object catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -100,12 +103,7 @@ class _InviteSwitchState extends ConsumerState<_InviteSwitch> {
           contentPadding: EdgeInsets.zero,
           title: Text(l.inviteSwitch),
           subtitle: Text(l.inviteSwitchHelp),
-          secondary: _busy
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : null,
+          secondary: _busy ? const SmallLoader() : null,
           value: widget.enabled,
           onChanged: _busy ? null : _set,
         ),
@@ -134,6 +132,8 @@ class _WordsFormState extends ConsumerState<_WordsForm> {
   );
   bool _busy = false;
   String? _error;
+  String? _refuseError;
+  String? _checkError;
 
   @override
   void dispose() {
@@ -142,14 +142,23 @@ class _WordsFormState extends ConsumerState<_WordsForm> {
     super.dispose();
   }
 
+  /// Says which line is wrong.
+  static String? _problem(AdminLocalizations l, String text) {
+    final int? line = AdminRules.badWordLine(text);
+    if (line != null) return l.wordsBadLine(line);
+    return AdminRules.parseWords(text) == null ? l.wordsTooMany : null;
+  }
+
   Future<void> _save() async {
     final AdminLocalizations l = context.l;
     final List<String>? refuse = AdminRules.parseWords(_refuse.text);
     final List<String>? check = AdminRules.parseWords(_check.text);
-    if (refuse == null || check == null) {
-      setState(() => _error = l.wordsInvalid);
-      return;
-    }
+    setState(() {
+      _error = null;
+      _refuseError = _problem(l, _refuse.text);
+      _checkError = _problem(l, _check.text);
+    });
+    if (refuse == null || check == null) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -170,22 +179,27 @@ class _WordsFormState extends ConsumerState<_WordsForm> {
   @override
   Widget build(BuildContext context) {
     final AdminLocalizations l = context.l;
-    Widget field(TextEditingController c, String label) => Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: 16),
-      child: TextField(
-        controller: c,
-        enabled: !_busy,
-        minLines: 6,
-        maxLines: 14,
-        decoration: InputDecoration(labelText: label, alignLabelWithHint: true),
-      ),
-    );
+    Widget field(TextEditingController c, String label, String? error) =>
+        Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: 16),
+          child: TextField(
+            controller: c,
+            enabled: !_busy,
+            minLines: 6,
+            maxLines: 14,
+            decoration: InputDecoration(
+              labelText: label,
+              alignLabelWithHint: true,
+              errorText: error,
+            ),
+          ),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         const SizedBox(height: 8),
-        field(_refuse, l.wordsRefuse),
-        field(_check, l.wordsCheck),
+        field(_refuse, l.wordsRefuse, _refuseError),
+        field(_check, l.wordsCheck, _checkError),
         InlineError(_error),
         ActionButton(
           icon: Icons.save_outlined,

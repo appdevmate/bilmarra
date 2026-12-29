@@ -47,12 +47,19 @@ class AdminRow extends StatelessWidget {
         '${l.traveler}: ${name('travelerId')}';
     final DateTime? at = row.time('at');
     final String id = row.text('id') ?? '';
+    final _LogTarget target = _LogTarget(row.text('target'));
     final (
       String title,
       List<String> lines,
       String? status,
       String? location,
     ) = switch (kind) {
+      AdminListKind.reports || AdminListKind.log when row.flag('own') => (
+        l.ownRow,
+        const <String>[],
+        null,
+        null,
+      ),
       AdminListKind.reports => (
         '${l.targetName(row.text('targetType') ?? '')} · '
             '${l.reasonName(row.text('reason') ?? '')}',
@@ -113,19 +120,21 @@ class AdminRow extends StatelessWidget {
       AdminListKind.log => (
         l.actionName(row.text('action') ?? ''),
         <String>[
-          if (row.text('targetUid') != null) name('targetUid'),
-          l.logTarget(row.text('target') ?? '-'),
+          for (final String uid in row.strings('targetUids'))
+            names[uid] as String? ?? l.deletedPerson,
+          if (target.name(l) case final String t) l.logTarget(t),
           if (row.text('before') != null || row.text('after') != null)
             l.logBefore(
-              _step(l, row.text('before')),
-              _step(l, row.text('after')),
+              _words(l, row.text('before')),
+              _words(l, row.text('after')),
             ),
           if (row.text('reason') case final String r)
             '${l.reason}: ${l.reasonName(r)}',
           if (row.text('note') case final String n) '${l.note}: $n',
+          ?target.id,
         ],
         null,
-        null,
+        target.address,
       ),
     };
     return ListTile(
@@ -133,16 +142,69 @@ class AdminRow extends StatelessWidget {
       subtitle: Text(
         <String>[...lines, if (at != null) context.when(at)].join('\n'),
       ),
+      leading: row.flag('own') ? const Icon(Icons.lock_outline) : null,
       isThreeLine: lines.isNotEmpty,
-      trailing: status == null ? null : AdminStatus(status),
+      trailing: status == null
+          ? null
+          : AdminStatus(
+              status,
+              label: kind == AdminListKind.trips
+                  ? l.tripStatusName(status)
+                  : null,
+            ),
       onTap: location == null ? null : () => context.go(location),
     );
   }
 
-  /// A status word in the language of the page, or the raw value.
-  static String _step(AdminLocalizations l, String? value) {
-    if (value == null) return '-';
-    final String name = l.statusName(value);
-    return name == l.statusName('other') ? value : name;
-  }
+  /// The words of a log entry ("pending, level 1") in the language of the
+  /// page. Numbers stay.
+  static String _words(AdminLocalizations l, String? value) =>
+      value?.replaceAllMapped(RegExp('[a-z_]+'), (Match m) {
+        final String word = m[0]!;
+        for (final String Function(String) name in <String Function(String)>[
+          l.logWord,
+          l.statusName,
+        ]) {
+          if (name(word) != name('other')) return name(word);
+        }
+        return word;
+      }) ??
+      '-';
+}
+
+/// What a log entry is about: "trips/abc".
+extension type const _LogTarget(String? path) {
+  String get _collection => path?.split('/').first ?? '';
+
+  String? get id => (path ?? '').contains('/') ? path!.split('/').last : null;
+
+  AdminPageKind? get _page => switch (_collection) {
+    'reports' => AdminPageKind.report,
+    'disputes' => AdminPageKind.problem,
+    'trip_requests' || 'orders' => AdminPageKind.request,
+    'support_requests' => AdminPageKind.support,
+    'traveler_verifications' => AdminPageKind.identity,
+    'users' when id != null => AdminPageKind.user,
+    'trips' => AdminPageKind.trip,
+    'moderation' || 'app_settings' => AdminPageKind.settings,
+    _ => null,
+  };
+
+  String? name(AdminLocalizations l) => switch (_page) {
+    AdminPageKind.report => l.reportTitle,
+    AdminPageKind.problem => l.problemTitle,
+    AdminPageKind.request => l.requestTitle,
+    AdminPageKind.support => l.supportTitle,
+    AdminPageKind.identity => l.identityTitle,
+    AdminPageKind.user => l.userTitle,
+    AdminPageKind.trip => l.tripTitle,
+    AdminPageKind.settings => l.navSettings,
+    null => _collection == 'reviews' ? l.targetName('review') : null,
+  };
+
+  String? get address => switch (_page) {
+    null => null,
+    AdminPageKind.settings => AdminRoutes.settings,
+    final AdminPageKind p => AdminRoutes.page(p, id ?? ''),
+  };
 }
