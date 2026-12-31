@@ -109,6 +109,9 @@ describe("firestore.indexes.json covers the app's queries", () => {
     ["orders", ["travelerId ASCENDING", "status ASCENDING"]],
     ["users", ["isSample ASCENDING", "createdAt ASCENDING"]],
     ["admin_audit_logs", ["targetUids CONTAINS", "at DESCENDING"]],
+    ["trip_requests", ["detailsKept ASCENDING", "endedAt ASCENDING"]],
+    ["admin_audit_logs", ["hasNote ASCENDING", "at ASCENDING"]],
+    ["sanctions", ["hasNote ASCENDING", "at ASCENDING"]],
     ["account_status", ["suspended ASCENDING", "updatedAt DESCENDING"]],
   ])("dashboard and clean-up (Phase 9): %s %j", (group, fields) => {
     expect(has(group, fields)).toBe(true);

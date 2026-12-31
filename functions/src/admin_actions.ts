@@ -89,6 +89,7 @@ export async function setSuspensionHandler(
       action: suspended ? "suspended" : "lifted",
       reason,
       note,
+      hasNote: note !== null,
       adminUid,
       at: FieldValue.serverTimestamp(),
     });
@@ -115,8 +116,17 @@ export async function clearAdminNotes(uid: string): Promise<void> {
     db().collection("sanctions").where("uid", "==", uid).get(),
     db().collection("admin_audit_logs").where("targetUids", "array-contains", uid).get(),
   ]);
-  for (const doc of [...sanctions.docs, ...log.docs]) {
-    if (doc.get("note") !== null) await doc.ref.update({ note: null });
+  for (const doc of log.docs) {
+    if (doc.get("note") !== null) await doc.ref.update({ note: null, hasNote: false });
+  }
+  // The history itself stays 12 months more (D1). A second run after a
+  // failed deletion must not start the 12 months again.
+  for (const doc of sanctions.docs) {
+    await doc.ref.update({
+      note: null,
+      hasNote: false,
+      accountDeletedAt: (doc.get("accountDeletedAt") as unknown) ?? FieldValue.serverTimestamp(),
+    });
   }
 }
 

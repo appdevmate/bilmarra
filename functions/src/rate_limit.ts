@@ -33,6 +33,6 @@ export async function enforceRateLimit(
     const next: Window = inWindow
       ? { count: current!.count + 1, startedAt: current!.startedAt }
       : { count: 1, startedAt: Timestamp.fromDate(now) };
-    tx.set(ref, { [action]: next }, { merge: true });
+    tx.set(ref, { [action]: next, updatedAt: Timestamp.fromDate(now) }, { merge: true });
   });
 }

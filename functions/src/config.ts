@@ -436,3 +436,17 @@ export const WORD_LIMITS = { maxWords: 500, min: 2, max: 40 } as const;
 
 /** D3: how long the phone and email of a suspended, deleted account stay blocked. */
 export const REJOIN_BLOCK_DAYS = 365;
+
+/** D1: how long data is kept after its end (docs/data-retention.md). */
+export const RETENTION = {
+  /** Messages, photos and private texts of an ended request. */
+  detailsMonths: 6,
+  /** Trips, requests, orders, logs, invites. */
+  historyMonths: 24,
+  /** Decided reports and problems, closed questions, old suspensions. */
+  decidedMonths: 12,
+  /** What an admin wrote in a note. */
+  noteMonths: 12,
+  /** Counters that nobody used. */
+  counterDays: 30,
+} as const;

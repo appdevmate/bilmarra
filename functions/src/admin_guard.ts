@@ -83,6 +83,8 @@ const entryData = (e: AdminEntry): FirebaseFirestore.DocumentData => ({
   after: e.after ?? null,
   reason: e.reason ?? null,
   note: e.note ?? null,
+  // The clean-up job finds old notes with this (retention.ts).
+  hasNote: (e.note ?? null) !== null,
   at: FieldValue.serverTimestamp(),
 });
 

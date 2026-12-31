@@ -70,6 +70,7 @@ export async function createSupportRequestHandler(
       orderId,
       status: "waiting",
       messageCount: 1,
+      closedAt: null,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -153,7 +154,11 @@ export async function closeSupportHandler(request: CallableRequest<unknown>, now
     if (!ticket) throw notFound();
     await refuseOwn(tx, adminUid, [ticket.uid]);
     if (ticket.status === "closed") return;
-    tx.update(supportRef(id), { status: "closed", updatedAt: FieldValue.serverTimestamp() });
+    tx.update(supportRef(id), {
+      status: "closed",
+      closedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
     adminLog(tx, {
       adminUid,
       action: "close_support",

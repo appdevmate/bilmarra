@@ -53,6 +53,7 @@ import {
   updateProfileHandler,
 } from "./profile";
 import { runRejoinCleanup } from "./rejoin";
+import { runRetention } from "./retention";
 import { ID_HASH_SECRET, ORDER_CODE_SECRET } from "./secrets";
 import {
   acceptOfferHandler,
@@ -224,6 +225,11 @@ export const dailyTrust = onSchedule({ ...jobOptions, schedule: "every day 03:00
 
 /** Once a day (Phase 10): blocks of suspended people that ended. */
 export const dailyCleanup = onSchedule({ ...jobOptions, schedule: "every day 04:00" }, () => runJobs([() => runRejoinCleanup()]));
+
+/** Once a day (Phase 10, D1): data that was kept long enough. Alone, because it may need all its time. */
+export const dailyRetention = onSchedule({ ...jobOptions, schedule: "every day 04:30" }, async () => {
+  await runRetention();
+});
 
 /**
  * Scheduled trip job. On a real project this uses Cloud Scheduler (needs

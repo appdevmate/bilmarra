@@ -287,6 +287,7 @@ export function writeMove(tx: Transaction, orderId: string, prepared: PreparedMo
   // ---- copy on the request (the Orders list sorts by updatedAt)
   tx.update(db().collection("trip_requests").doc(orderId), {
     orderStatus: to,
+    ...(final ? { endedAt: nowTs } : {}),
     ...(to === "cancelled" || to === "expired"
       ? { status: "cancelled", closeReason: input.closeReason ?? null, closedAt: FieldValue.serverTimestamp() }
       : {}),

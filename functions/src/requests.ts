@@ -502,6 +502,10 @@ export async function createRequestHandler(
       tripSummary: tripSummaryFrom(tripData),
       customerSummary: personSummary(customer),
       isSample: false,
+      // For the clean-up job (retention.ts): when it ended, with or without
+      // an order, and whether the private texts and photos are still here.
+      endedAt: null,
+      detailsKept: true,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
       agreedAt: null,
@@ -602,6 +606,7 @@ function closedFields(status: RequestStatus, reason: string): DocumentData {
     openOfferExpiresAt: null,
     updatedAt: FieldValue.serverTimestamp(),
     closedAt: FieldValue.serverTimestamp(),
+    endedAt: FieldValue.serverTimestamp(),
   };
 }
 
