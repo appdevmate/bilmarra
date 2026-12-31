@@ -21,6 +21,8 @@ extension AuthMessages on AppLocalizations {
     AppFailureCode.notAvailable => authErrorNotAvailable,
     AppFailureCode.policyOutdated => authErrorPolicyOutdated,
     AppFailureCode.profileExists => authErrorProfileExists,
+    AppFailureCode.textNotAllowed => profileTextNotAllowed,
+    AppFailureCode.blocked => accountBlocked,
     AppFailureCode.unknown => errorGeneric,
   };
 

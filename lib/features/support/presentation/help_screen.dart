@@ -37,7 +37,10 @@ class HelpScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    final bool ready = ref.watch(sessionStatusProvider) == SessionStatus.ready;
+    // Also without a profile (Phase 10): a person who cannot make one can ask.
+    final SessionStatus session = ref.watch(sessionStatusProvider);
+    final bool ready =
+        session == SessionStatus.ready || session == SessionStatus.needsProfile;
     Widget heading(String text) => Semantics(
       header: true,
       child: Text(

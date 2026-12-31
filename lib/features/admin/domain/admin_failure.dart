@@ -8,6 +8,12 @@ enum AdminFailureCode {
   adminTarget,
   rate,
   gone,
+
+  /// No block for this phone or email (Phase 10, D3).
+  noBlock,
+
+  /// The suspended account still exists: lift the suspension instead.
+  accountExists,
   network,
   sessionEnded,
   noAccess,
@@ -40,6 +46,8 @@ AdminFailure mapAdminError(String code, String? message) {
     'support-closed' ||
     'level1-first' ||
     'identity-unavailable' => AdminFailureCode.notAllowed,
+    'block-not-found' => AdminFailureCode.noBlock,
+    'account-exists' => AdminFailureCode.accountExists,
     'target-is-admin' => AdminFailureCode.adminTarget,
     'admin-only' || 'email-not-verified' => AdminFailureCode.noAccess,
     _ => switch (code) {

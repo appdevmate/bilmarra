@@ -341,6 +341,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'search_by_email': 'بحث بالإيميل',
       'make_admin': 'إعطاء صلاحية',
       'remove_admin': 'سحب صلاحية',
+      'remove_rejoin_block': 'شيل منع رقم أو إيميل',
       'other': 'شي ثاني',
     });
     return '$_temp0';
@@ -895,7 +896,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'كلمة أو عبارة قصيرة في كل سطر. عربي وإنجليزي. هذا فلتر أولي مو استشارة قانونية: ممكن تفوته كلمات أو يصيد غرض عادي.';
 
   @override
-  String get wordsRefuse => 'رفض: الطلب أو الرحلة تتوقف';
+  String get wordsRefuse => 'رفض: الطلب أو الرحلة أو الاسم أو النبذة تتوقف';
 
   @override
   String get wordsCheck => 'مراجعة: يمر ويوصلك بلاغ';
@@ -954,6 +955,37 @@ class AdminLocalizationsAr extends AdminLocalizations {
 
   @override
   String get ownRow => 'يخص حسابك. ما تقدر تفتحه.';
+
+  @override
+  String get rejoinTitle => 'أشخاص موقوفين يرجعون';
+
+  @override
+  String get rejoinHelp =>
+      'إذا شخص موقوف حذف حسابه، ما ينفع نفس رقم الجوال أو الإيميل يفتح حساب جديد لمدة 12 شهر. رقم الجوال ممكن يصير لشخص ثاني. إذا راسلك هذا الشخص، شيل المنع من هنا.';
+
+  @override
+  String get rejoinContact => 'رقم الجوال أو الإيميل';
+
+  @override
+  String get rejoinInvalid => 'اكتب رقم جوال، مثلاً 5512 3456، أو إيميل.';
+
+  @override
+  String get rejoinRemove => 'شيل المنع';
+
+  @override
+  String get rejoinRemoveHelp =>
+      'بعدها أي شخص عنده هذا الرقم أو الإيميل يقدر يفتح حساب. الرقم أو الإيميل ما ينحفظ في السجل.';
+
+  @override
+  String get rejoinNone => 'ما فيه منع على هذا الرقم أو الإيميل.';
+
+  @override
+  String get rejoinAccountExists =>
+      'الحساب الموقوف ما زال موجود. ارفع الإيقاف من صفحة الشخص.';
+
+  @override
+  String get supportNoProfile =>
+      'هذا الشخص ما عنده ملف. الحساب انحذف، أو ما كمّله. عشان تشيل المنع عن رقم أو إيميل، افتح الإعدادات.';
 
   @override
   String get offTitle => 'مقفلة لين يراجعها محامي';

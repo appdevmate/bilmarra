@@ -26,6 +26,7 @@ Trip buildTrip({
   int createdHoursAgo = 1,
   TripStatus status = TripStatus.published,
   bool isSample = false,
+  bool timesRounded = false,
 }) {
   final Place p = place ?? SamplePlaces.villaggio;
   final DateTime departure = now.add(
@@ -55,5 +56,6 @@ Trip buildTrip({
     status: status,
     createdAt: now.subtract(Duration(hours: createdHoursAgo)),
     isSample: isSample,
+    timesRounded: timesRounded,
   );
 }

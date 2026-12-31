@@ -86,6 +86,7 @@ TripActionFailure mapTripCallableError(String code, String? message) {
     ('invalid-argument', _) => TripActionFailureCode.invalidInput,
     ('not-found', 'place-not-found') => TripActionFailureCode.placeNotFound,
     ('not-found', _) => TripActionFailureCode.notFound,
+    ('permission-denied', 'account-blocked') => TripActionFailureCode.blocked,
     ('permission-denied', _) => TripActionFailureCode.suspended,
     ('unavailable', _) ||
     ('deadline-exceeded', _) => TripActionFailureCode.network,

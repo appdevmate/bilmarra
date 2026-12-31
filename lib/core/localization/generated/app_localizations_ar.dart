@@ -700,6 +700,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'الشروط تحدّثت. اقرأها ووافق عليها مرة ثانية.';
 
   @override
+  String get accountBlocked =>
+      'ما تقدر تستخدم هذا الحساب في بالمرّة حالياً. إذا تشوف إن فيه خطأ، راسلنا.';
+
+  @override
+  String get profileTextNotAllowed =>
+      'هذا النص غير مسموح في بالمرّة. لو سمحت غيّره.';
+
+  @override
+  String get completeProfileWrite => 'عندك مشكلة في حسابك؟ راسلنا';
+
+  @override
+  String get detailsTimesPhoneNote =>
+      'الأوقات مقرّبة لأقرب ساعة. أكّد رقم جوالك لتشوف الأوقات الدقيقة وملاحظات المسافر.';
+
+  @override
   String get authErrorProfileExists => 'ملفك موجود من قبل.';
 
   @override
@@ -2159,6 +2174,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'rateLimited': 'محاولات كثيرة. انتظر شوي وجرّب مرة ثانية.',
       'notFound': 'هالطلب مو متاح.',
       'suspended': 'حسابك موقوف.',
+      'blocked': 'ما تقدر تستخدم هذا الحساب في بالمرّة حالياً. إذا تشوف إن فيه خطأ، راسلنا.',
       'signInRequired': 'سجّل دخولك مرة ثانية.',
       'network': 'ما في اتصال. تأكد من الإنترنت وجرّب مرة ثانية.',
       'other': 'صار خطأ. جرّب مرة ثانية.',

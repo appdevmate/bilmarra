@@ -7,7 +7,6 @@ import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/features/profile/domain/user_profile.dart';
 import 'package:bilmarra/features/trips/application/trip_wizard_controller.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
-import 'package:bilmarra/features/trips/data/firestore_trip_repository.dart';
 import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
 
 import '../helpers/sample_data.dart';
@@ -406,30 +405,6 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       prefs = await SharedPreferences.getInstance();
-    });
-
-    test('guests read trips_public, signed-in users read trips (D3)', () async {
-      final FakeAuthRepository auth = FakeAuthRepository();
-      final ProviderContainer c = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          authRepositoryProvider.overrideWithValue(auth),
-          profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
-        ],
-      );
-      addTearDown(c.dispose);
-      c.listen(currentUidProvider, (_, _) {});
-      await c.read(authStateProvider.future);
-      expect(
-        c.read(tripsCollectionProvider),
-        FirestoreTripRepository.guestCollection,
-      );
-      auth.emit(kTestUser);
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        c.read(tripsCollectionProvider),
-        FirestoreTripRepository.signedInCollection,
-      );
     });
 
     test(

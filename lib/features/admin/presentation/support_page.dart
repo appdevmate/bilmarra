@@ -12,6 +12,7 @@ import '../l10n/generated/admin_localizations.dart';
 import 'admin_routes.dart';
 import 'admin_widgets.dart';
 import 'command_dialog.dart';
+import 'user_page.dart';
 
 class SupportPage extends StatelessWidget {
   const SupportPage(this.id, {super.key});
@@ -36,6 +37,13 @@ class SupportPage extends StatelessWidget {
             children: <Widget>[
               AdminStatus(d.text('status') ?? ''),
               PersonTile(label: l.userTitle, person: d.child('person')),
+              // Someone who cannot make a profile can ask too (Phase 10):
+              // the admin needs to see which phone or email it is about.
+              if (d.child('person')?.flag('deleted') ?? false) ...<Widget>[
+                Text(l.supportNoProfile),
+                const SizedBox(height: 8),
+                ContactDetails(d.child('person')?.text('uid') ?? ''),
+              ],
               if (order != null)
                 ActionButton(
                   icon: Icons.open_in_new,

@@ -132,5 +132,6 @@ Trip? tripFromFirestore(
     notes: data['notes'] as String?,
     isInternational: data['isInternational'] == true,
     isSample: data['isSample'] == true,
+    timesRounded: data['timesRounded'] == true,
   );
 }

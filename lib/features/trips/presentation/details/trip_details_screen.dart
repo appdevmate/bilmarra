@@ -79,6 +79,7 @@ class _Details extends ConsumerWidget {
     final bool own =
         trip.traveler.isCurrentUser ||
         trip.traveler.id == ref.watch(currentUidProvider);
+    final bool exact = ref.watch(showsExactTimesProvider(trip));
     final DateTime now = ref.watch(clockProvider)();
     final String homeArea = ref.watch(homeAreaProvider);
     final int? km = AreaCentres.roundedKm(homeArea, trip.destination.point);
@@ -173,16 +174,21 @@ class _Details extends ConsumerWidget {
               _Line(
                 icon: Icons.schedule,
                 text: l10n.tripDeparts(
-                  TripTimes.departure(context, trip, exact: signedIn),
+                  TripTimes.departure(context, trip, exact: exact),
                 ),
               ),
               _Line(
                 icon: Icons.keyboard_return,
                 text: l10n.tripReturns(
-                  TripTimes.returns(context, trip, exact: signedIn),
+                  TripTimes.returns(context, trip, exact: exact),
                 ),
               ),
-              if (!signedIn) _Note(text: l10n.detailsTimesRoundedNote),
+              if (!exact)
+                _Note(
+                  text: signedIn
+                      ? l10n.detailsTimesPhoneNote
+                      : l10n.detailsTimesRoundedNote,
+                ),
             ],
           ),
           _Section(

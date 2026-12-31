@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,7 +28,7 @@ class _IdentityCheckSectionState extends ConsumerState<IdentityCheckSection> {
     try {
       await ref.read(identityRepositoryProvider).request();
     } on Object catch (e) {
-      debugPrint('Bilmarra identity check: ${e.runtimeType}');
+      if (kDebugMode) debugPrint('Bilmarra identity check: ${e.runtimeType}');
       text = l10n.errorGeneric;
     }
     messenger

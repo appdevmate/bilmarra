@@ -117,12 +117,12 @@ export async function runRejoinCleanup(now: Date = new Date()): Promise<{ remove
 
 /**
  * removeRejoinBlock (admin): {contact, note}. The contact is hashed and
- * never stored or logged; the answer says only if a block was there.
+ * never stored or logged.
  */
 export async function removeRejoinBlockHandler(
   request: CallableRequest<unknown>,
   now: Date = new Date(),
-): Promise<{ removed: boolean }> {
+): Promise<{ removed: true }> {
   const adminUid = await requireAdmin(request);
   const data = adminInput(request.data, ["contact", "note"]);
   if (typeof data.contact !== "string") throw invalid("contact");
@@ -140,7 +140,7 @@ export async function removeRejoinBlockHandler(
   await enforceRateLimit(adminUid, "adminWrite", now);
   return db().runTransaction(async (tx) => {
     const block = await tx.get(blocks().doc(id));
-    if (!block.exists) return { removed: false };
+    if (!block.exists) throw new HttpsError("not-found", "block-not-found");
     // While the account exists the suspension itself must be lifted.
     if (block.get("uid") !== null) throw new HttpsError("failed-precondition", "account-exists");
     tx.delete(block.ref);

@@ -328,6 +328,7 @@ class AdminLocalizationsEn extends AdminLocalizations {
       'search_by_email': 'Searched by email',
       'make_admin': 'Admin right given',
       'remove_admin': 'Admin right removed',
+      'remove_rejoin_block': 'Block taken off a phone or email',
       'other': 'Other',
     });
     return '$_temp0';
@@ -885,7 +886,7 @@ class AdminLocalizationsEn extends AdminLocalizations {
       'One word or short phrase per line. Arabic and English. This is a first filter, not legal advice: some words can be missed, and some can hit a harmless item.';
 
   @override
-  String get wordsRefuse => 'Refuse: the request or trip is stopped';
+  String get wordsRefuse => 'Refuse: the request, trip, name or bio is stopped';
 
   @override
   String get wordsCheck => 'Check: it goes through and you get a report';
@@ -944,6 +945,38 @@ class AdminLocalizationsEn extends AdminLocalizations {
 
   @override
   String get ownRow => 'About your own account. You cannot open it.';
+
+  @override
+  String get rejoinTitle => 'Suspended people who come back';
+
+  @override
+  String get rejoinHelp =>
+      'When a suspended person deletes the account, the same phone number and email cannot open a new account for 12 months. A phone number can get a new owner. If that person writes to you, take the block off here.';
+
+  @override
+  String get rejoinContact => 'Phone number or email';
+
+  @override
+  String get rejoinInvalid =>
+      'Write a phone number, for example 5512 3456, or an email.';
+
+  @override
+  String get rejoinRemove => 'Take the block off';
+
+  @override
+  String get rejoinRemoveHelp =>
+      'After this, anyone with this phone number or email can open an account. The number or email is not saved in the log.';
+
+  @override
+  String get rejoinNone => 'There is no block for this phone number or email.';
+
+  @override
+  String get rejoinAccountExists =>
+      'The suspended account still exists. Lift the suspension on that person\'s page instead.';
+
+  @override
+  String get supportNoProfile =>
+      'This person has no profile. The account was deleted, or it was never finished. To take a block off a phone number or email, open Settings.';
 
   @override
   String get offTitle => 'Off until a lawyer has looked';

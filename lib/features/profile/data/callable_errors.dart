@@ -9,6 +9,8 @@ AppFailure mapFunctionsError(FirebaseFunctionsException e) {
     ('failed-precondition', 'recent-sign-in-required') =>
       AppFailureCode.requiresRecentSignIn,
     ('unauthenticated', _) => AppFailureCode.requiresRecentSignIn,
+    ('invalid-argument', 'text-not-allowed') => AppFailureCode.textNotAllowed,
+    ('permission-denied', 'account-blocked') => AppFailureCode.blocked,
     ('already-exists', _) => AppFailureCode.profileExists,
     ('resource-exhausted', _) => AppFailureCode.tooManyRequests,
     ('unavailable', _) || ('deadline-exceeded', _) => AppFailureCode.network,

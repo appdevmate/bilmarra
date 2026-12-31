@@ -470,7 +470,7 @@ abstract class AdminLocalizations {
   /// No description provided for @actionName.
   ///
   /// In en, this message translates to:
-  /// **'{action, select, suspend{Suspended} lift_suspension{Suspension lifted} suspended{Suspended} lifted{Suspension lifted} clear_photo{Photo removed} clear_bio{Bio removed} cancel_trip{Trip removed} cancel_request{Request cancelled} decide_report{Report decided} resolve_dispute{Problem decided} hide_review{Review hidden} show_review{Review shown again} identity_approve{Identity approved} identity_reject{Identity not accepted} identity_revoke{Level 2 taken back} answer_support{Support answered} close_support{Support closed} update_words{Blocked words changed} update_settings{Settings changed} view_photo{Looked at a photo} view_contact{Looked at contact details} view_report{Looked at a report} view_problem{Looked at a problem} view_request{Looked at a request} view_support{Looked at a question} view_identity{Looked at an identity check} search_by_phone{Searched by phone} search_by_email{Searched by email} make_admin{Admin right given} remove_admin{Admin right removed} other{Other}}'**
+  /// **'{action, select, suspend{Suspended} lift_suspension{Suspension lifted} suspended{Suspended} lifted{Suspension lifted} clear_photo{Photo removed} clear_bio{Bio removed} cancel_trip{Trip removed} cancel_request{Request cancelled} decide_report{Report decided} resolve_dispute{Problem decided} hide_review{Review hidden} show_review{Review shown again} identity_approve{Identity approved} identity_reject{Identity not accepted} identity_revoke{Level 2 taken back} answer_support{Support answered} close_support{Support closed} update_words{Blocked words changed} update_settings{Settings changed} view_photo{Looked at a photo} view_contact{Looked at contact details} view_report{Looked at a report} view_problem{Looked at a problem} view_request{Looked at a request} view_support{Looked at a question} view_identity{Looked at an identity check} search_by_phone{Searched by phone} search_by_email{Searched by email} make_admin{Admin right given} remove_admin{Admin right removed} remove_rejoin_block{Block taken off a phone or email} other{Other}}'**
   String actionName(String action);
 
   /// No description provided for @topicName.
@@ -1448,7 +1448,7 @@ abstract class AdminLocalizations {
   /// No description provided for @wordsRefuse.
   ///
   /// In en, this message translates to:
-  /// **'Refuse: the request or trip is stopped'**
+  /// **'Refuse: the request, trip, name or bio is stopped'**
   String get wordsRefuse;
 
   /// No description provided for @wordsCheck.
@@ -1498,6 +1498,60 @@ abstract class AdminLocalizations {
   /// In en, this message translates to:
   /// **'About your own account. You cannot open it.'**
   String get ownRow;
+
+  /// No description provided for @rejoinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended people who come back'**
+  String get rejoinTitle;
+
+  /// No description provided for @rejoinHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When a suspended person deletes the account, the same phone number and email cannot open a new account for 12 months. A phone number can get a new owner. If that person writes to you, take the block off here.'**
+  String get rejoinHelp;
+
+  /// No description provided for @rejoinContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number or email'**
+  String get rejoinContact;
+
+  /// No description provided for @rejoinInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a phone number, for example 5512 3456, or an email.'**
+  String get rejoinInvalid;
+
+  /// No description provided for @rejoinRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the block off'**
+  String get rejoinRemove;
+
+  /// No description provided for @rejoinRemoveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'After this, anyone with this phone number or email can open an account. The number or email is not saved in the log.'**
+  String get rejoinRemoveHelp;
+
+  /// No description provided for @rejoinNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no block for this phone number or email.'**
+  String get rejoinNone;
+
+  /// No description provided for @rejoinAccountExists.
+  ///
+  /// In en, this message translates to:
+  /// **'The suspended account still exists. Lift the suspension on that person\'s page instead.'**
+  String get rejoinAccountExists;
+
+  /// No description provided for @supportNoProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'This person has no profile. The account was deleted, or it was never finished. To take a block off a phone number or email, open Settings.'**
+  String get supportNoProfile;
 
   /// No description provided for @offTitle.
   ///

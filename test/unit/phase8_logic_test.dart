@@ -346,6 +346,26 @@ void main() {
       }
     });
 
+    test('a slow "off" of the last user never touches the next one '
+        '(BLM-T-0091)', () async {
+      final (PushService s, FakePush push, _, SharedPreferences prefs) =
+          await make();
+      await s.onSessionReady('sara');
+      await pumpEventQueue();
+      final Completer<void> slow = push.offGate = Completer<void>();
+      final Future<void> out = s.beforeSignOut();
+      await pumpEventQueue();
+      push.calls.clear();
+      final Future<void> next = s.onSessionReady('omar');
+      await pumpEventQueue();
+      expect(push.calls, isEmpty, reason: 'waits for the first "off"');
+      slow.complete();
+      await Future.wait(<Future<void>>[out, next]);
+      await pumpEventQueue();
+      expect(push.calls, <String>['phone on', 'account + phone-1']);
+      expect(prefs.getString(PrefKeys.pushFor), 'omar');
+    });
+
     test(
       'our question comes once, and only when the phone never asked',
       () async {

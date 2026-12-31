@@ -223,10 +223,10 @@ describe("coming back after a suspension (D3)", () => {
     // While the account exists, the suspension itself decides.
     expect(await codeOf(remove(PHONE))).toBe("failed-precondition/account-exists");
     await deleteMyAccountHandler(call("bad"));
-    expect(await remove("+97466600000")).toEqual({ removed: false });
+    expect(await codeOf(remove("+97466600000"))).toBe("not-found/block-not-found");
     // Typed as people write it: spaces, Arabic digits, without +974.
     expect(await remove("٥٥٥٠ ٠٠٠١")).toEqual({ removed: true });
-    expect(await remove(PHONE)).toEqual({ removed: false });
+    expect(await codeOf(remove(PHONE))).toBe("not-found/block-not-found");
     expect(await blocks()).toHaveLength(2);
     await adminAuth().createUser({ uid: "owner", phoneNumber: PHONE });
     expect(await codeOf(profile("owner"))).toBe("ok");

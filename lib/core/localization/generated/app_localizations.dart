@@ -1313,6 +1313,30 @@ abstract class AppLocalizations {
   /// **'The terms were updated. Please read and accept them again.'**
   String get authErrorPolicyOutdated;
 
+  /// No description provided for @accountBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t use this account on Bilmarra right now. If you think this is a mistake, write to us.'**
+  String get accountBlocked;
+
+  /// No description provided for @profileTextNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This text is not allowed on Bilmarra. Please change it.'**
+  String get profileTextNotAllowed;
+
+  /// No description provided for @completeProfileWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem with your account? Write to us'**
+  String get completeProfileWrite;
+
+  /// No description provided for @detailsTimesPhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Times are rounded to the hour. Confirm your phone number to see the exact times and the traveler\'s notes.'**
+  String get detailsTimesPhoneNote;
+
   /// No description provided for @authErrorProfileExists.
   ///
   /// In en, this message translates to:
@@ -3680,7 +3704,7 @@ abstract class AppLocalizations {
   /// No description provided for @requestFailure.
   ///
   /// In en, this message translates to:
-  /// **'{code, select, phoneRequired{Add a phone number first.} ownTrip{This is your own trip.} tripClosed{This trip no longer takes requests.} tripFull{This trip is full.} declinedBefore{The traveler declined your request on this trip.} openRequestOnTrip{You already have an open request on this trip.} openRequestsLimit{You have 10 open requests. Wait for answers or cancel one.} tripWaitingLimit{This trip has too many waiting requests. Try again later.} offersLimit{No more offers on this request. Accept, decline or cancel it.} offerExpired{This offer expired.} offerChanged{The offer changed. Please check it again.} ownOffer{You made this offer. Wait for the answer.} notOpen{This request is no longer open.} otherUnavailable{The other person is not available.} contactInfo{No phone numbers, emails, links or social media names.} itemNotAllowed{This is not allowed on Bilmarra. Change the text, or see the list of items that are not allowed.} badLink{This link is not allowed. Use a shop link that starts with https://} photoInvalid{The photo could not be used. Choose another one.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This request is not available.} suspended{Your account is suspended.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
+  /// **'{code, select, phoneRequired{Add a phone number first.} ownTrip{This is your own trip.} tripClosed{This trip no longer takes requests.} tripFull{This trip is full.} declinedBefore{The traveler declined your request on this trip.} openRequestOnTrip{You already have an open request on this trip.} openRequestsLimit{You have 10 open requests. Wait for answers or cancel one.} tripWaitingLimit{This trip has too many waiting requests. Try again later.} offersLimit{No more offers on this request. Accept, decline or cancel it.} offerExpired{This offer expired.} offerChanged{The offer changed. Please check it again.} ownOffer{You made this offer. Wait for the answer.} notOpen{This request is no longer open.} otherUnavailable{The other person is not available.} contactInfo{No phone numbers, emails, links or social media names.} itemNotAllowed{This is not allowed on Bilmarra. Change the text, or see the list of items that are not allowed.} badLink{This link is not allowed. Use a shop link that starts with https://} photoInvalid{The photo could not be used. Choose another one.} invalidInput{Some details are not valid. Please check them.} rateLimited{Too many tries. Please wait a while and try again.} notFound{This request is not available.} suspended{Your account is suspended.} blocked{You can\'t use this account on Bilmarra right now. If you think this is a mistake, write to us.} signInRequired{Please sign in again.} network{No connection. Check your internet and try again.} other{Something went wrong. Please try again.}}'**
   String requestFailure(String code);
 
   /// No description provided for @sampleDataTag.

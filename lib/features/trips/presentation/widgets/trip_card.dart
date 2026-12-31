@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../shared/widgets/trust_widgets.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../shared/utils/formatters.dart';
-import '../../../profile/application/profile_providers.dart';
 import '../../application/trips_providers.dart';
 import '../../domain/map_point.dart';
 import '../../domain/traveler_summary.dart';
@@ -33,7 +32,7 @@ class TripCard extends ConsumerWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final Locale locale = Localizations.localeOf(context);
-    final bool exactTimes = ref.watch(currentUidProvider) != null;
+    final bool exactTimes = ref.watch(showsExactTimesProvider(trip));
     final int? km = AreaCentres.roundedKm(
       ref.watch(homeAreaProvider),
       trip.destination.point,

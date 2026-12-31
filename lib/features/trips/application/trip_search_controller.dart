@@ -119,6 +119,9 @@ class TripSearchController extends Notifier<TripSearchState> {
   @override
   TripSearchState build() {
     final int generation = ++_generation;
+    // Exact or rounded trips (Phase 10): after a sign-in or a confirmed
+    // phone the list loads again, without mixing the two.
+    ref.watch(tripsCollectionProvider);
     // The chosen home area changes the "nearest" order and distances.
     ref.listen<String>(homeAreaProvider, (_, String areaId) {
       if (state.loading ||
@@ -192,9 +195,11 @@ class TripSearchController extends Notifier<TripSearchState> {
       await _fetchUntilFilled(generation, first: true);
       if (_stale(generation)) return;
       state = _view().copyWith(loading: false);
-    } catch (e, st) {
+    } catch (e) {
       if (_stale(generation)) return;
-      debugPrint('Bilmarra trips search error: $e\n$st');
+      if (kDebugMode) {
+        debugPrint('Bilmarra trips search error: ${e.runtimeType}');
+      }
       // The paging position was cleared, so "more" is off until the next
       // successful refresh.
       state = keepOnError.isEmpty
@@ -229,7 +234,9 @@ class TripSearchController extends Notifier<TripSearchState> {
       state = _view().copyWith(loading: false, loadingMore: false);
     } catch (e) {
       if (_stale(generation)) return;
-      debugPrint('Bilmarra trips load-more error: $e');
+      if (kDebugMode) {
+        debugPrint('Bilmarra trips load-more error: ${e.runtimeType}');
+      }
       state = state.copyWith(loadingMore: false, loadMoreFailed: true);
     }
   }

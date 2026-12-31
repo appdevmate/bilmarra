@@ -315,12 +315,13 @@ void main() {
     });
 
     testWidgets(
-      'a signed-in user sees exact times; Ask opens the request form',
+      'signed in without a phone: rounded times; Ask wants the phone first',
       (WidgetTester tester) async {
         await pumpBilmarraApp(tester, signedIn: true);
         await passSplash(tester);
         await go(tester, '/trips/sample_trip_1');
-        expect(find.textContaining('rounded to the hour'), findsNothing);
+        // Exact times need a confirmed phone (Phase 10, D4).
+        expect(find.textContaining('rounded to the hour'), findsOneWidget);
         await tester.tap(find.text('Ask Them to Bring It'));
         await tester.pumpAndSettle();
         // No phone on this account yet (Phase 2 decision D3).
@@ -477,7 +478,7 @@ void main() {
       expect(find.textContaining(RegExp(r'about .*1:00')), findsWidgets);
     });
 
-    testWidgets('signed-in users see the exact minutes', (
+    testWidgets('people with a confirmed phone see the exact minutes', (
       WidgetTester tester,
     ) async {
       final SampleTripRepository repo = SampleTripRepository(
@@ -490,7 +491,12 @@ void main() {
           ),
         ],
       );
-      await pumpBilmarraApp(tester, repository: repo, signedIn: true);
+      await pumpBilmarraApp(
+        tester,
+        repository: repo,
+        signedIn: true,
+        withPhone: true,
+      );
       await passSplash(tester);
       await go(tester, '/trips/odd');
       expect(find.textContaining('12:40'), findsWidgets);

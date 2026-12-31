@@ -65,12 +65,9 @@ class FirebaseProfileRepository implements ProfileRepository {
   final FirebaseFunctions _fn;
   final FirebaseStorage _files;
 
-  static
   /// Upload slot for a new profile photo (Phase 6).
-  String
-  avatarUploadSlot(String uid) => 'avatar_uploads/$uid/pending.jpg';
-
-  String avatarPath(String uid) => 'users/$uid/avatar.jpg';
+  static String avatarUploadSlot(String uid) =>
+      'avatar_uploads/$uid/pending.jpg';
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
@@ -153,12 +150,12 @@ class FirebaseProfileRepository implements ProfileRepository {
     required QatarArea city,
     String? bio,
   }) => _guard(() async {
+    // Phase 10: the server checks the words and the daily limit.
     final String trimmedBio = (bio ?? '').trim();
-    await _db.collection('users').doc(uid).update(<String, Object?>{
-      'displayName': displayName.trim().replaceAll(RegExp(r'\s+'), ' '),
+    await _fn.httpsCallable('updateProfile').call<Object?>(<String, Object?>{
+      'displayName': displayName.trim(),
       'city': city.id,
       'bio': trimmedBio.isEmpty ? null : trimmedBio,
-      'updatedAt': FieldValue.serverTimestamp(),
     });
   });
 
@@ -188,15 +185,9 @@ class FirebaseProfileRepository implements ProfileRepository {
 
   @override
   Future<void> removePhoto(String uid) => _guard(() async {
-    await _db.collection('users').doc(uid).update(<String, Object?>{
-      'photoPath': null,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    try {
-      await _files.ref(avatarPath(uid)).delete();
-    } on FirebaseException catch (e) {
-      if (e.code != 'object-not-found') rethrow;
-    }
+    await _fn
+        .httpsCallable('removeProfilePhoto')
+        .call<Object?>(<String, Object?>{});
   });
 
   @override

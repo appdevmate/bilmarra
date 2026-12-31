@@ -40,6 +40,9 @@ enum TripActionFailureCode {
 
   notFound,
   suspended,
+
+  /// The phone or email belonged to a suspended person (Phase 10, D3).
+  blocked,
   signInRequired,
   network,
   unknown,

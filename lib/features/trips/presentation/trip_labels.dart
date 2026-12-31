@@ -130,6 +130,7 @@ extension TripActionFailureMessage on TripActionFailure {
     TripActionFailureCode.internationalDisabled => l10n.tripActionInternational,
     TripActionFailureCode.notFound => l10n.tripActionNotFound,
     TripActionFailureCode.suspended => l10n.tripActionSuspended,
+    TripActionFailureCode.blocked => l10n.accountBlocked,
     TripActionFailureCode.signInRequired => l10n.tripActionSignIn,
     TripActionFailureCode.network => l10n.tripActionNetwork,
     TripActionFailureCode.unknown => l10n.tripActionUnknown,

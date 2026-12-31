@@ -741,6 +741,54 @@ void main() {
       expect(find.text('Terms of use'), findsOneWidget);
       expect(find.text('Off'), findsNWidgets(2));
     });
+
+    testWidgets('settings: the block on a phone or email (Phase 10)', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      await pumpAdmin(tester, admin: admin, location: '/settings');
+      final Finder contact = find.widgetWithText(
+        TextField,
+        'Phone number or email',
+      );
+      await tester.enterText(contact, '123');
+      await tap(tester, action('Take the block off'));
+      expect(find.textContaining('Write a phone number'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+
+      await tester.enterText(contact, ' 5512 3456 ');
+      await tap(tester, action('Take the block off'));
+      await tap(tester, confirm('Take the block off'));
+      expect(find.text('Write 5 to 500 characters.'), findsOneWidget);
+      expect(admin.commands, isEmpty);
+      await tester.enterText(noteField, 'The number has a new owner');
+      admin.runFailure = const AdminFailure(AdminFailureCode.noBlock);
+      await tap(tester, confirm('Take the block off'));
+      expect(
+        find.text('There is no block for this phone number or email.'),
+        findsOneWidget,
+      );
+      admin.runFailure = null;
+      await tap(tester, confirm('Take the block off'));
+      expect(admin.commands.last.function, 'removeRejoinBlock');
+      expect(admin.commands.last.data, <String, Object?>{
+        'contact': '5512 3456',
+        'note': 'The number has a new owner',
+      });
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('a question of someone without a profile (Phase 10)', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()
+        ..change = <String, Object?>{'person': person('c1', '', deleted: true)};
+      await pumpAdmin(tester, admin: admin, location: '/support/s1');
+      expect(find.textContaining('has no profile'), findsOneWidget);
+      expect(admin.privateLooks, isEmpty);
+      await tap(tester, action('Show email and phone'));
+      expect(admin.privateLooks, <String>['contact/c1']);
+    });
   });
 
   group('private data', () {

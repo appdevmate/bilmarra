@@ -32,6 +32,11 @@ class AdminSettingsPage extends StatelessWidget {
             _WordsForm(refuse: d.strings('refuse'), check: d.strings('check')),
           ],
         ),
+        AdminSection(
+          title: l.rejoinTitle,
+          help: l.rejoinHelp,
+          children: const <Widget>[_RejoinForm()],
+        ),
         // No callable can switch these on.
         AdminSection(
           title: l.offTitle,
@@ -206,6 +211,67 @@ class _WordsFormState extends ConsumerState<_WordsForm> {
           label: l.save,
           busy: _busy,
           onPressed: _save,
+        ),
+      ],
+    );
+  }
+}
+
+/// Takes the block off a phone number or email (Phase 10, decision D3).
+class _RejoinForm extends StatefulWidget {
+  const _RejoinForm();
+
+  @override
+  State<_RejoinForm> createState() => _RejoinFormState();
+}
+
+class _RejoinFormState extends State<_RejoinForm> {
+  final TextEditingController _contact = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _contact.dispose();
+    super.dispose();
+  }
+
+  Future<void> _remove() async {
+    final AdminLocalizations l = context.l;
+    final String contact = _contact.text;
+    final bool ok = AdminRules.isContact(contact);
+    setState(() => _error = ok ? null : l.rejoinInvalid);
+    if (!ok) return;
+    await askAndRun(
+      context,
+      title: l.rejoinRemove,
+      help: l.rejoinRemoveHelp,
+      noteRequired: true,
+      command: (_, String? note) =>
+          AdminCommand.removeRejoinBlock(contact, note: note),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AdminLocalizations l = context.l;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const SizedBox(height: 8),
+        TextField(
+          controller: _contact,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            labelText: l.rejoinContact,
+            errorText: _error,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ActionButton(
+          icon: Icons.lock_open_outlined,
+          label: l.rejoinRemove,
+          onPressed: _remove,
         ),
       ],
     );

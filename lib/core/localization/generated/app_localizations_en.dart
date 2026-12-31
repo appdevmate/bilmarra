@@ -696,6 +696,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'The terms were updated. Please read and accept them again.';
 
   @override
+  String get accountBlocked =>
+      'You can\'t use this account on Bilmarra right now. If you think this is a mistake, write to us.';
+
+  @override
+  String get profileTextNotAllowed =>
+      'This text is not allowed on Bilmarra. Please change it.';
+
+  @override
+  String get completeProfileWrite => 'Problem with your account? Write to us';
+
+  @override
+  String get detailsTimesPhoneNote =>
+      'Times are rounded to the hour. Confirm your phone number to see the exact times and the traveler\'s notes.';
+
+  @override
   String get authErrorProfileExists => 'Your profile already exists.';
 
   @override
@@ -2163,6 +2178,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'rateLimited': 'Too many tries. Please wait a while and try again.',
       'notFound': 'This request is not available.',
       'suspended': 'Your account is suspended.',
+      'blocked': 'You can\'t use this account on Bilmarra right now. If you think this is a mistake, write to us.',
       'signInRequired': 'Please sign in again.',
       'network': 'No connection. Check your internet and try again.',
       'other': 'Something went wrong. Please try again.',

@@ -20,6 +20,13 @@ enum AppFailureCode {
   notAvailable,
   policyOutdated,
   profileExists,
+
+  /// Name or bio holds a word that is not allowed (Phase 10).
+  textNotAllowed,
+
+  /// This phone, email or account belonged to a suspended person (Phase 10,
+  /// D3). The text stays neutral: it can also be a new owner.
+  blocked,
   unknown,
 }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,7 +63,7 @@ class _FavoriteButtonState extends ConsumerState<FavoriteButton> {
           ),
         );
     } catch (e) {
-      debugPrint('Bilmarra favorite error: $e');
+      if (kDebugMode) debugPrint('Bilmarra favorite error: ${e.runtimeType}');
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));

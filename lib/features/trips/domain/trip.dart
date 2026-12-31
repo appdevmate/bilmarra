@@ -47,6 +47,7 @@ class Trip {
     this.notes,
     this.isInternational = false,
     this.isSample = false,
+    this.timesRounded = false,
   });
 
   final String id;
@@ -70,6 +71,10 @@ class Trip {
 
   /// Seeded test data (emulator). The UI shows the "Sample data" banner.
   final bool isSample;
+
+  /// From the copy for people who may not see exact times (`trips_public`):
+  /// times are whole hours and there are no notes.
+  final bool timesRounded;
 
   int get availableRequests =>
       (capacity.maxRequests - acceptedRequests).clamp(0, capacity.maxRequests);

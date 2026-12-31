@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -123,7 +124,7 @@ class _ReportTripSheetState extends ConsumerState<ReportTripSheet> {
         };
       });
     } catch (e) {
-      debugPrint('Bilmarra report error: ${e.runtimeType}');
+      if (kDebugMode) debugPrint('Bilmarra report error: ${e.runtimeType}');
       if (!mounted) return;
       setState(() {
         _busy = false;

@@ -315,6 +315,9 @@ class FakePush implements PushClient, PushDeviceRepository {
 
   /// Holds the registration of the phone open (iPhone waits for Apple).
   Completer<void>? registerGate;
+
+  /// Holds turning push off on the phone open.
+  Completer<void>? offGate;
   final StreamController<String> _ids = StreamController<String>.broadcast();
   final StreamController<String?> taps = StreamController<String?>.broadcast();
 
@@ -347,6 +350,7 @@ class FakePush implements PushClient, PushDeviceRepository {
     calls.add(
       installationId == null ? 'phone off' : 'account - $installationId',
     );
+    if (installationId == null) await offGate?.future;
     if (offline) throw StateError('offline');
   }
 

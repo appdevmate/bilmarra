@@ -106,6 +106,15 @@ class PushService {
 
   static const Duration _timeout = Duration(seconds: 5);
 
+  /// On and off run one after the other (BLM-T-0091): a slow "off" of the
+  /// last user must not take the mark of the next one away.
+  Future<void> _last = Future<void>.value();
+
+  Future<void> _inOrder(Future<void> Function() action) =>
+      _last = _last.then((_) => _quietly(action));
+
+  static const Duration _registerTimeout = Duration(seconds: 20);
+
   PushClient get _client => _ref.read(pushClientProvider);
   SharedPreferences get _prefs => _ref.read(sharedPreferencesProvider);
   PushTargetController get _target => _ref.read(pushTargetProvider.notifier);
@@ -135,11 +144,11 @@ class PushService {
   Future<void> onSessionReady(String uid) async {
     if (!_client.isSupported) return;
     _uid = uid;
-    await _quietly(() async {
+    await _inOrder(() async {
       // Push is still on for someone else (the last sign-out could not turn
       // it off): do that before this user gets the phone.
       final String? before = _prefs.getString(PrefKeys.pushFor);
-      if (before != null && before != uid) await _turnOff();
+      if (before != null && before != uid) await _off();
       if (await _client.permission() == PushPermission.granted) {
         await _turnOn(uid);
       }
@@ -151,14 +160,15 @@ class PushService {
   Future<void> _turnOn(String uid) async {
     if (_uid != uid) return;
     await _prefs.setString(PrefKeys.pushFor, uid);
-    await _client.register();
+    // A phone that never answers must not stop the next one in line.
+    await _client.register().timeout(_registerTimeout);
     if (_uid == uid) return;
     // The session ended meanwhile. The next user looks after the phone
     // themselves; with nobody signed in it must be off, also when the
     // sign-out was faster than this registration.
     if (_uid != null) return;
     await _prefs.setString(PrefKeys.pushFor, uid);
-    await _turnOff();
+    await _off();
   }
 
   Future<void> _onRegistered(String id) async {
@@ -182,7 +192,8 @@ class PushService {
             .timeout(_timeout),
       );
     }
-    await _turnOff();
+    // The sign-out does not wait longer; "off" still runs when it is its turn.
+    await _turnOff().timeout(_timeout, onTimeout: () {});
   }
 
   /// The session ended, also when the server ended it. Does nothing after
@@ -195,12 +206,18 @@ class PushService {
 
   /// [PrefKeys.pushFor] stays until it worked, so it is tried again at the
   /// next start or sign-in.
-  Future<void> _turnOff() => _quietly(() async {
+  Future<void> _turnOff() => _inOrder(() async {
+    // Someone signed in while this waited: their own "on" looks after it.
+    if (_uid != null) return;
+    await _off();
+  });
+
+  Future<void> _off() async {
     if (_prefs.getString(PrefKeys.pushFor) == null) return;
     await _client.unregister().timeout(_timeout);
     _installationId = null;
     await _prefs.remove(PrefKeys.pushFor);
-  });
+  }
 
   /// Nobody with a profile is signed in: push must be off. Finishes a
   /// sign-out that did not work, also when the app was closed meanwhile.
@@ -228,7 +245,7 @@ class PushService {
     if (yes &&
         await _client.askPermission() == PushPermission.granted &&
         uid != null) {
-      await _turnOn(uid);
+      await _inOrder(() => _turnOn(uid));
     }
   });
 

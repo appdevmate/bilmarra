@@ -254,6 +254,11 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                     busy: _busy,
                     onPressed: () => _submit(value),
                   ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => context.push(AppRoutes.helpNew),
+                    child: Text(l10n.completeProfileWrite),
+                  ),
                 ],
               ),
             ),

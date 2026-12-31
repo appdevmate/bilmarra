@@ -343,6 +343,35 @@ void main() {
     expect(find.byType(CompleteProfileScreen), findsOneWidget);
   });
 
+  for (final (AppFailureCode code, String text) in <(AppFailureCode, String)>[
+    (AppFailureCode.blocked, 'If you think this is a mistake, write to us.'),
+    (AppFailureCode.textNotAllowed, 'This text is not allowed on Bilmarra.'),
+  ]) {
+    testWidgets('a refused profile says why: ${code.name}', (
+      WidgetTester tester,
+    ) async {
+      await pumpBilmarraApp(
+        tester,
+        auth: FakeAuthRepository(signedIn: kTestUser.copyNoProfile()),
+        profiles: FakeProfileRepository()
+          ..currentUid = kTestUser.uid
+          ..failNext = AppFailure(code),
+      );
+      await passSplash(tester);
+      await fillProfile(tester);
+      await tapText(tester, 'I am 18 years old or older.');
+      await tapText(
+        tester,
+        'I accept the Terms of Service, Privacy Policy and Community Guidelines.',
+      );
+      await tapText(tester, 'Save and continue');
+      expect(find.textContaining(text), findsOneWidget);
+      // Nothing about a suspension: it can be the new owner of a number.
+      expect(find.textContaining('suspend'), findsNothing);
+      expect(find.byType(CompleteProfileScreen), findsOneWidget);
+    });
+  }
+
   testWidgets('complete profile works in Arabic (RTL) and with large text', (
     WidgetTester tester,
   ) async {

@@ -60,6 +60,9 @@ enum RequestFailureCode {
   rateLimited,
   notFound,
   suspended,
+
+  /// The phone or email belonged to a suspended person (Phase 10, D3).
+  blocked,
   signInRequired,
   network,
   unknown,
@@ -113,6 +116,7 @@ RequestFailure mapRequestCallableError(String code, String? message) {
     ('invalid-argument', _) => RequestFailureCode.invalidInput,
     ('not-found', _) => RequestFailureCode.notFound,
     ('permission-denied', 'account-suspended') => RequestFailureCode.suspended,
+    ('permission-denied', 'account-blocked') => RequestFailureCode.blocked,
     ('permission-denied', _) => RequestFailureCode.notOpen,
     ('unavailable', _) ||
     ('deadline-exceeded', _) => RequestFailureCode.network,

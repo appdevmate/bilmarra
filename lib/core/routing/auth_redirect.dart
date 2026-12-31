@@ -40,7 +40,8 @@ String? authRedirect(
       if (onProfileSetup) return AppRoutes.withFrom(AppRoutes.signIn, from);
       return null;
     case SessionStatus.needsProfile:
-      if (onProfileSetup || onPolicy) return null;
+      // Help stays open: someone who cannot make a profile can ask why.
+      if (onProfileSetup || onPolicy || AppRoutes.isHelp(path)) return null;
       final String? back = onSignIn
           ? from
           : AppRoutes.safeReturnPath(uri.toString());

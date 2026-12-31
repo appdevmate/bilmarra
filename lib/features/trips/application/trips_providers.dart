@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/clock_provider.dart';
 import '../../../core/firebase/firebase_providers.dart';
 import '../../../core/preferences/preferences_provider.dart';
+import '../../authentication/application/auth_providers.dart';
+import '../../authentication/domain/auth_user.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/domain/qatar_area.dart';
 import '../../profile/domain/user_profile.dart';
@@ -12,19 +14,69 @@ import '../data/recent_searches_repository.dart';
 import '../data/report_repository.dart';
 import '../data/trip_draft_store.dart';
 import '../data/trip_repository.dart';
+import '../data/trip_source.dart';
 import '../domain/map_point.dart';
 import '../domain/place.dart';
 import '../domain/trip.dart';
 import '../domain/trip_query.dart';
 
-/// Which trips collection discovery reads (owner decision D3, Phase 4):
-/// signed-in users read `trips`; guests read `trips_public`, the backend
-/// copy with rounded times and no notes. Changes on sign-in and sign-out,
-/// which rebuilds the repository and every list that uses it.
+/// What the rules ask for exact trip times and notes (owner decision D4,
+/// Phase 10): a confirmed phone, a profile and no suspension. While the
+/// profile loads this says yes: most people have one.
+final _mayReadExactTripsProvider = Provider<bool>((ref) {
+  final bool hasPhone = ref.watch(
+    authStateProvider.select(
+      (AsyncValue<AuthUser?> a) => a.value?.hasPhone ?? false,
+    ),
+  );
+  if (!hasPhone) return false;
+  final bool noProfile = ref.watch(
+    myProfileProvider.select(
+      (AsyncValue<PublicProfile?> p) => p.hasValue && p.value == null,
+    ),
+  );
+  final bool suspended = ref.watch(
+    myPrivateProfileProvider.select(
+      (AsyncValue<PrivateProfile?> p) => p.value?.suspensionReason != null,
+    ),
+  );
+  return !noProfile && !suspended;
+});
+
+/// The server refused exact times, also with a new token. Lasts for this
+/// session, or until the account changes.
+class ExactTripsRefused extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.watch(currentUidProvider);
+    ref.watch(_mayReadExactTripsProvider);
+    return false;
+  }
+
+  void refused() => state = true;
+}
+
+final exactTripsRefusedProvider = NotifierProvider<ExactTripsRefused, bool>(
+  ExactTripsRefused.new,
+);
+
+/// Which trips collection discovery reads: `trips`, or `trips_public`, the
+/// backend copy with rounded times and no notes. A change rebuilds the
+/// repository and every list that uses it.
 final tripsCollectionProvider = Provider<String>(
-  (ref) => ref.watch(currentUidProvider) == null
-      ? FirestoreTripRepository.guestCollection
-      : FirestoreTripRepository.signedInCollection,
+  (ref) =>
+      ref.watch(_mayReadExactTripsProvider) &&
+          !ref.watch(exactTripsRefusedProvider)
+      ? TripSource.exact
+      : TripSource.public,
+);
+
+/// Exact or rounded time labels: follows the data, not the sign-in.
+final showsExactTimesProvider = Provider.family<bool, Trip>(
+  (ref, Trip trip) =>
+      !trip.timesRounded &&
+      (trip.traveler.isCurrentUser ||
+          ref.watch(tripsCollectionProvider) == TripSource.exact),
 );
 
 /// The one place that chooses the trips data source. Firestore (emulator
@@ -36,6 +88,11 @@ final tripRepositoryProvider = Provider<TripRepository>(
     clock: ref.watch(clockProvider),
     currentUid: () => ref.read(currentUidProvider),
     collection: ref.watch(tripsCollectionProvider),
+    refreshToken: () => ref.read(authRepositoryProvider).reloadUser(),
+    onRefused: () {
+      // More than one list can be refused at the same time.
+      if (ref.mounted) ref.read(exactTripsRefusedProvider.notifier).refused();
+    },
   ),
 );
 

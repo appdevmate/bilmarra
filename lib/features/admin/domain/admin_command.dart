@@ -107,6 +107,13 @@ class AdminCommand {
   AdminCommand.setInvites({required bool enabled})
     : this('updateSettings', <String, Object?>{'referralEnabled': enabled});
 
+  /// [contact]: a phone number or an email. The server keeps neither.
+  AdminCommand.removeRejoinBlock(String contact, {String? note})
+    : this('removeRejoinBlock', <String, Object?>{
+        'contact': contact.trim(),
+        'note': note,
+      });
+
   final String function;
   final Map<String, Object?> data;
 }
@@ -171,6 +178,16 @@ abstract final class AdminRules {
     return words.length <= wordsMax && badWordLine(text) == null
         ? words.toList()
         : null;
+  }
+
+  /// A Qatar number (with or without +974), an international one or an email.
+  /// Arabic digits are fine: the server reads them too.
+  static bool isContact(String text) {
+    final String t = text.trim();
+    final String phone = t.replaceAll(RegExp(r'[\s()-]'), '');
+    return RegExp(r'^[^\s@]{1,64}@[^\s@]{1,190}$').hasMatch(t) ||
+        RegExp(r'^(\+[0-9\u0660-\u0669]{8,15}|[0-9\u0660-\u0669]{8})$')
+            .hasMatch(phone);
   }
 
   static final RegExp _letter = RegExp(r'\p{L}', unicode: true);
