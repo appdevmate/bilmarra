@@ -1,6 +1,11 @@
 # ADR 0006: Trip search, filters and paging (Phase 3)
 
 - Changed by ADR 0015 (Phase 10): who reads `trips` and `trips_public`.
+- Changed in Phase 10 (BLM-T-0044, numbers in docs/performance.md): category
+  and start area run on the server together (one more index), and "tomorrow"
+  starts reading at trips that end tomorrow. When the first three pages have
+  nothing that fits, the screen says that there are more trips instead of
+  "No trips match". No paid search service.
 - Status: Accepted for Phase 3 (owner approved plan v3 on 15 Dec 2026;
   company review results in docs/PROGRESS.md)
 - Plan: docs/plans/phase-3-plan.md (decisions D1-D4)

@@ -28,6 +28,12 @@ abstract final class AppTheme {
       onPrimary: AppColors.white,
       tertiary: AppColors.accent,
       surface: AppColors.darkSurface,
+      surfaceContainerLowest: AppColors.darkLowest,
+      surfaceContainerLow: AppColors.darkLow,
+      surfaceContainer: AppColors.darkContainer,
+      surfaceContainerHigh: AppColors.darkHigh,
+      surfaceContainerHighest: AppColors.darkHighest,
+      outlineVariant: AppColors.darkOutline,
     ),
     scaffold: AppColors.darkBackground,
   );

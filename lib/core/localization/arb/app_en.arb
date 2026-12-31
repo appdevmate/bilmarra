@@ -642,6 +642,8 @@
   "searchNoPlacesHint": "Try another spelling, or search the place in English or Arabic.",
   "searchNoResults": "No trips match",
   "searchNoResultsHint": "Try fewer filters or another place.",
+  "searchNoneYet": "Nothing in the first trips",
+  "searchNoneYetHint": "There are more trips. Tap Load more, or try fewer filters.",
   "searchPlaces": "Places",
   "searchRecent": "Recent searches",
   "searchRecentPrivacy": "Kept on this phone only.",

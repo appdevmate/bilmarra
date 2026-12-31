@@ -311,16 +311,26 @@ void main() {
       expect(ids(TripSort.nearest, 'al_rayyan').first, isNot('a'));
     });
 
-    test('one server filter: place ids, then category, then area', () {
+    test('server filters: places alone, or category and area', () {
+      final DateTime now = DateTime(2026, 12, 31, 22);
+      TripServerFilter from(TripQuery q, [Set<String>? places]) =>
+          TripServerFilter.from(q, places, now: now);
       const TripQuery q = TripQuery(
         category: TripCategory.malls,
         areaId: 'doha',
       );
-      expect(TripServerFilter.from(q, <String>{'x'}).placeIds, <String>{'x'});
-      expect(TripServerFilter.from(q, null).category, TripCategory.malls);
-      expect(TripServerFilter.from(q, null).areaId, isNull);
-      expect(q.hasClientFilters, isTrue); // area runs on the device
-      expect(const TripQuery(areaId: 'doha').hasClientFilters, isFalse);
+      expect(from(q, <String>{'x'}).placeIds, <String>{'x'});
+      expect(from(q, <String>{'x'}).category, isNull);
+      expect(from(q).category, TripCategory.malls);
+      expect(from(q).areaId, 'doha');
+      expect(q.hasClientFilters, isFalse);
+      expect(q.copyWith(text: 'mall').hasClientFilters, isTrue);
+      expect(from(q).backAfter, isNull);
+      expect(
+        from(const TripQuery(day: DayFilter.tomorrow)).backAfter,
+        DateTime(2027),
+      );
+      expect(from(const TripQuery(day: DayFilter.today)).backAfter, isNull);
     });
   });
 

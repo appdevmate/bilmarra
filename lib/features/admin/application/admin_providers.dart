@@ -145,14 +145,18 @@ class AdminListController extends AsyncNotifier<AdminListState> {
   @override
   Future<AdminListState> build() async {
     final AdminRepository repository = _signedIn(ref);
-    if (query.search != null) {
-      // Each search is written in the log: coming back from a person does not
-      // search again.
-      final void Function() close = ref.keepAlive().close;
-      final Timer timer = Timer(const Duration(minutes: 5), close);
-      ref.onDispose(timer.cancel);
-    }
+    // Each search is written in the log: coming back from a person does not
+    // search again.
+    if (query.search != null) _keep();
     return _read(await repository.list(query));
+  }
+
+  /// Back from a detail page: the list is still there. A decision reloads
+  /// every list (`reloadAll`).
+  void _keep() {
+    final void Function() close = ref.keepAlive().close;
+    final Timer timer = Timer(const Duration(minutes: 5), close);
+    ref.onDispose(timer.cancel);
   }
 
   static AdminListState _read(AdminData page, [AdminListState? before]) =>
@@ -180,6 +184,8 @@ class AdminListController extends AsyncNotifier<AdminListState> {
     }
     // The list may have been refreshed, or the page closed, meanwhile.
     if (ref.mounted && (state.value?.loadingMore ?? false)) {
+      // The loaded pages are not lost (BLM-T-0103).
+      if (now.rows.length < next.rows.length) _keep();
       state = AsyncData<AdminListState>(next);
     }
   }

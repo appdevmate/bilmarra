@@ -379,8 +379,14 @@ class _ResultsList extends StatelessWidget {
         ? l10n.searchNoPlaceTrips(query.text.trim())
         : query.isEmpty
         ? l10n.emptyTrips
+        : state.hasMore
+        ? l10n.searchNoneYet
         : l10n.searchNoResults,
-    message: query.isEmpty ? l10n.emptyTripsHint : l10n.searchNoResultsHint,
+    message: query.isEmpty
+        ? l10n.emptyTripsHint
+        : state.hasMore
+        ? l10n.searchNoneYetHint
+        : l10n.searchNoResultsHint,
     action: query.isEmpty
         ? null
         : OutlinedButton(

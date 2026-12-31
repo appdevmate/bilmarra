@@ -9,6 +9,7 @@ import '../../../shared/widgets/user_text.dart';
 import '../../profile/application/profile_providers.dart';
 import '../application/chat_providers.dart';
 import '../domain/chat.dart';
+import '../../../shared/widgets/screen_image.dart';
 
 /// Short safety reminder at the top of every chat (information only).
 class ChatSafetyBar extends StatelessWidget {
@@ -331,8 +332,8 @@ class _ChatPhoto extends ConsumerWidget {
             semanticLabel: label,
           )
         : url != null
-        ? Image.network(
-            url,
+        ? Image(
+            image: screenImage(context, url, width: 220),
             fit: BoxFit.cover,
             semanticLabel: label,
             errorBuilder: (_, _, _) => const Icon(Icons.broken_image),

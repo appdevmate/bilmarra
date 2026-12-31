@@ -90,8 +90,13 @@ export function notify(tx: Transaction, input: NotificationInput): void {
   tx.set(notificationRef(input.id), notificationData(input));
 }
 
-/** Adds an entry outside a transaction (jobs). False when it exists. */
+/**
+ * Adds an entry outside a transaction (jobs). False when it exists. A job
+ * asks for the same entry every 15 minutes: the look first is cheaper than a
+ * refused write (Phase 10, docs/performance.md).
+ */
 export async function notifyOnce(input: NotificationInput): Promise<boolean> {
+  if ((await notificationRef(input.id).get()).exists) return false;
   try {
     await notificationRef(input.id).create(notificationData(input));
     return true;

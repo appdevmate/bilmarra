@@ -10,6 +10,7 @@ import '../../domain/traveler_summary.dart';
 import '../../domain/trip.dart';
 import '../trip_labels.dart';
 import 'trip_widgets.dart';
+import '../../../../shared/widgets/user_text.dart';
 
 /// Reusable trip card (SPEC section 7). Shows only public info: never live
 /// location or contact details. Distance is approximate (area centre to
@@ -155,6 +156,10 @@ class _TravelerRow extends StatelessWidget {
                     ? l10n.travelerYou
                     : traveler.displayName,
                 style: theme.textTheme.titleSmall,
+                // "Mariam H." keeps its dot at the end in the Arabic app.
+                textDirection: traveler.isCurrentUser
+                    ? null
+                    : UserText.directionOf(traveler.displayName),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -172,7 +177,7 @@ class _TravelerRow extends StatelessWidget {
   }
 }
 
-/// Star + rating, or "New traveler".
+/// Star + rating, or "New traveler" without a star.
 class RatingLine extends StatelessWidget {
   const RatingLine({required this.traveler, super.key});
 
@@ -183,8 +188,10 @@ class RatingLine extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Row(
       children: <Widget>[
-        Icon(Icons.star_rounded, size: 16, color: starColor(context)),
-        const SizedBox(width: 2),
+        if (traveler.ratingCount > 0) ...<Widget>[
+          Icon(Icons.star_rounded, size: 16, color: starColor(context)),
+          const SizedBox(width: 2),
+        ],
         Flexible(
           child: Text(
             traveler.ratingCount == 0

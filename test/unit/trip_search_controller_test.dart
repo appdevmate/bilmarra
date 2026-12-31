@@ -72,6 +72,20 @@ void main() {
       ),
   ];
 
+  test('tomorrow: trips that end today are not read (Phase 10)', () async {
+    // 70 trips today would fill three pages before the first one tomorrow.
+    await make(<Trip>[
+      for (int i = 0; i < 70; i++)
+        buildTrip(now: now, id: 'today$i', departsInHours: 1),
+      buildTrip(now: now, id: 'tomorrow', departsInHours: 24),
+    ]);
+    final TripSearchState s = await settle(
+      const TripQuery(day: DayFilter.tomorrow),
+    );
+    expect(s.trips.map((Trip t) => t.id), <String>['tomorrow']);
+    expect(repo.searchCalls, 1);
+  });
+
   test('first page, then load more, no duplicates, then the end', () async {
     await make(many(45));
     const TripQuery q = TripQuery();

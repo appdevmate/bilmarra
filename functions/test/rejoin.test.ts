@@ -439,7 +439,8 @@ describe("evidence, report ids and logs", () => {
     expect(errorCode("a@b.com")).toBe("unknown");
     const folder = join(__dirname, "../src");
     for (const f of readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((n) => n.endsWith(".ts") && !n.includes("sample"))) {
-      const code = readFileSync(join(folder, f), "utf8");
+      // Allowed: comparing our own refusal codes, nothing is written.
+      const code = readFileSync(join(folder, f), "utf8").replace("REFUSED.includes(error.message)", "");
       expect(code, f).not.toMatch(/String\((e|err|error|reason)\)|console\.|(error|err)\.(message|stack)/);
     }
   });

@@ -337,8 +337,8 @@ describe("createRequest", () => {
     expect(Object.keys(r).sort()).toEqual(
       [
         "agreedAt", "agreedFeeQar", "allowedItemConfirmed", "closeReason", "closedAt", "createdAt", "currentFeeQar",
-        "customerId", "customerSummary", "declineReason", "deliveryMethod", "estimatedPriceQar", "instructions",
-        "isSample", "item", "maxBudgetQar", "offerCount", "openOfferBy", "openOfferExpiresAt", "openOfferId",
+        "customerId", "customerSummary", "declineReason", "deliveryMethod", "detailsKept", "endedAt", "estimatedPriceQar",
+        "instructions", "isSample", "item", "maxBudgetQar", "offerCount", "openOfferBy", "openOfferExpiresAt", "openOfferId",
         "participantIds", "status", "travelerId", "tripId", "tripSummary", "updatedAt",
       ].sort(),
     );

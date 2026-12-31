@@ -322,8 +322,12 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
   const names = await namesOf(
     open.flatMap((d) => spec.people.flatMap((p) => (p === "targetUids" ? ((d.get(p) as string[] | undefined) ?? []) : text(d.get(p))))),
   );
+  // An order that ran out of time leaves its request "cancelled": it is in
+  // the "expired" list only. The page can be shorter, the next one is right.
+  const wrongList = (d: DocumentSnapshot): boolean =>
+    kind === "requests" && data.status === "cancelled" && d.get("orderStatus") === "expired";
   return {
-    rows: docs.map((d) =>
+    rows: docs.filter((d) => !wrongList(d)).map((d) =>
       isOwn(d) ? { id: null, own: true, at: ms(d.get(spec.sort)) } : { id: d.id, at: ms(d.get(spec.sort)), ...spec.row(d.data()) },
     ),
     names,

@@ -191,7 +191,11 @@ class TripSearchController extends Notifier<TripSearchState> {
           for (final Place p in matched.take(TripRepository.maxPlaceIds)) p.id,
         };
       }
-      _filter = TripServerFilter.from(query, _placeIds);
+      _filter = TripServerFilter.from(
+        query,
+        _placeIds,
+        now: ref.read(clockProvider)(),
+      );
       await _fetchUntilFilled(generation, first: true);
       if (_stale(generation)) return;
       state = _view().copyWith(loading: false);

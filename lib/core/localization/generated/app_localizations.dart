@@ -2525,6 +2525,18 @@ abstract class AppLocalizations {
   /// **'Try fewer filters or another place.'**
   String get searchNoResultsHint;
 
+  /// No description provided for @searchNoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the first trips'**
+  String get searchNoneYet;
+
+  /// No description provided for @searchNoneYetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'There are more trips. Tap Load more, or try fewer filters.'**
+  String get searchNoneYetHint;
+
   /// No description provided for @searchPlaces.
   ///
   /// In en, this message translates to:

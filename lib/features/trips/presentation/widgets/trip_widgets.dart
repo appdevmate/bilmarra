@@ -9,6 +9,7 @@ import '../../domain/traveler_summary.dart';
 import '../../domain/trip.dart';
 import '../../domain/trip_enums.dart';
 import '../trip_labels.dart';
+import '../../../../shared/widgets/screen_image.dart';
 
 /// "Accepting requests" / "Full" / "Closed" (SPEC 22-F).
 class AvailabilityChip extends ConsumerWidget {
@@ -149,7 +150,9 @@ class TravelerAvatar extends ConsumerWidget {
       child: CircleAvatar(
         radius: radius,
         backgroundColor: theme.colorScheme.primaryContainer,
-        foregroundImage: url == null ? null : NetworkImage(url),
+        foregroundImage: url == null
+            ? null
+            : screenImage(context, url, width: radius * 2),
         child: Text(
           traveler.isCurrentUser
               ? l10n.travelerYou.characters.first

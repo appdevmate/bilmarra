@@ -1202,7 +1202,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get favoritesTitle => 'المفضلة';
 
   @override
-  String get favoritesTravelers => 'المسافرون';
+  String get favoritesTravelers => 'المسافرين';
 
   @override
   String get filterAcceptingOnly => 'الرحلات اللي تستقبل طلبات فقط';
@@ -1274,7 +1274,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get filterTomorrow => 'بكرة';
 
   @override
-  String get filterVerifiedOnly => 'المسافرون الموثّقون فقط';
+  String get filterVerifiedOnly => 'المسافرين الموثّقين فقط';
 
   @override
   String get followTraveler => 'متابعة';
@@ -1371,6 +1371,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get searchNoResultsHint => 'جرّب فلاتر أقل أو مكان ثاني.';
+
+  @override
+  String get searchNoneYet => 'ما لقينا شي في أول الرحلات';
+
+  @override
+  String get searchNoneYetHint =>
+      'فيه رحلات أكثر. اضغط \"عرض المزيد\" أو جرّب فلاتر أقل.';
 
   @override
   String get searchPlaces => 'الأماكن';
@@ -2490,7 +2497,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get blockedTitle => 'المحظورون';
+  String get blockedTitle => 'الأشخاص اللي حظرتهم';
 
   @override
   String get blockedEmptyTitle => 'ما فيه أحد محظور';

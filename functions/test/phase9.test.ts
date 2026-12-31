@@ -851,6 +851,11 @@ describe("reading", () => {
     await db().doc("trip_requests/e2").set({ status: "expired", orderStatus: null, createdAt: Timestamp.now() });
     const expired = await adminListHandler(boss({ kind: "requests", status: "expired" }));
     expect(expired.rows.map((r: { id: string }) => r.id).sort()).toEqual(["e1", "e2"]);
+    await db().doc("trip_requests/c1").set({ status: "cancelled", orderStatus: "cancelled", createdAt: Timestamp.now() });
+    const cancelled = await adminListHandler(boss({ kind: "requests", status: "cancelled" }));
+    const ids = cancelled.rows.map((r: { id: string }) => r.id);
+    expect(ids).toContain("c1");
+    expect(ids).not.toContain("e1");
     await suspend("cust2");
     expect((await adminListHandler(boss({ kind: "users", status: "suspended" }))).rows).toMatchObject([{ id: "cust2", suspended: true }]);
     for (const kind of ["problems", "trips", "support", "identity", "log"]) {

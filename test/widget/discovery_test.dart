@@ -116,6 +116,28 @@ void main() {
       expect(find.byType(TripCard), findsWidgets);
     });
 
+    testWidgets('nothing in the first pages, but there are more trips', (
+      WidgetTester tester,
+    ) async {
+      final SampleTripRepository repo = SampleTripRepository(
+        clock: () => kTestNow,
+        trips: <Trip>[
+          for (int i = 0; i < 70; i++)
+            buildTrip(now: kTestNow, id: 't$i', departsInHours: i, fee: 30),
+          buildTrip(now: kTestNow, id: 'cheap', departsInHours: 71, fee: 5),
+        ],
+      );
+      await pumpBilmarraApp(tester, repository: repo);
+      await passSplash(tester);
+      await go(tester, '/trips?feeMax=10');
+      expect(find.text('Nothing in the first trips'), findsOneWidget);
+      expect(find.text('No trips match'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Load more'), 100);
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TripCard), findsOneWidget);
+    });
+
     testWidgets('scrolling loads the next page without duplicates', (
       WidgetTester tester,
     ) async {

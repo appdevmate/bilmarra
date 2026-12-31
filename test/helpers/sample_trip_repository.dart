@@ -80,6 +80,8 @@ class SampleTripRepository implements TripRepository {
             .where(
               (Trip t) =>
                   _visible(t, now) &&
+                  (filter.backAfter == null ||
+                      !t.expectedReturnAt.isBefore(filter.backAfter!)) &&
                   (filter.placeIds == null ||
                       filter.placeIds!.contains(t.destination.id)) &&
                   (filter.category == null || t.category == filter.category) &&

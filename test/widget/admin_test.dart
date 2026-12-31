@@ -305,6 +305,25 @@ void main() {
       expect(find.text('Nothing here'), findsOneWidget);
     });
 
+    testWidgets('loaded pages are still there after another page', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin()..secondPage = true;
+      final GoRouter router = await pumpAdmin(
+        tester,
+        admin: admin,
+        location: '/requests',
+      );
+      await tap(tester, find.text('Load more'));
+      router.go('/users');
+      await tester.pumpAndSettle();
+      expect(find.text('Tea'), findsNothing);
+      router.go('/requests');
+      await tester.pumpAndSettle();
+      expect(find.text('Tea'), findsOneWidget);
+      expect(find.text('Load more'), findsNothing);
+    });
+
     testWidgets('a search is not in the address', (WidgetTester tester) async {
       final FakeAdmin admin = FakeAdmin();
       final GoRouter router = await pumpAdmin(

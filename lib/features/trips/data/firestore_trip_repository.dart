@@ -17,7 +17,8 @@ import 'trip_source.dart';
 /// `trips_public`, the backend copy with times rounded to the hour and no
 /// notes (owner decision D4, Phase 10). [collection] picks one (see
 /// tripsCollectionProvider).
-/// Queries match the rules: status filter + limit <= 20.
+/// Queries match the rules: status filter + limit <= 20. Every combination of
+/// filters needs an index (functions/test/indexes.test.ts).
 /// Publishing and the user's own trips: [MyTripsRepository].
 class FirestoreTripRepository implements TripRepository {
   FirestoreTripRepository(
@@ -46,11 +47,11 @@ class FirestoreTripRepository implements TripRepository {
   CollectionReference<Map<String, dynamic>> get _trips =>
       _db.collection(_source.collection);
 
-  Query<Map<String, dynamic>> _visibleQuery() => _trips
+  Query<Map<String, dynamic>> _visibleQuery([DateTime? backAfter]) => _trips
       .where('status', whereIn: _visibleStatuses)
       .where(
         'expectedReturnAt',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(_clock()),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(backAfter ?? _clock()),
       );
 
   @override
@@ -86,13 +87,16 @@ class FirestoreTripRepository implements TripRepository {
     TripCursor? after,
     int pageLimit,
   ) {
-    Query<Map<String, dynamic>> q = _visibleQuery();
+    Query<Map<String, dynamic>> q = _visibleQuery(filter.backAfter);
     if (placeIds != null) {
       q = q.where('destination.placeId', whereIn: placeIds);
-    } else if (filter.category != null) {
-      q = q.where('category', isEqualTo: filter.category!.name);
-    } else if (filter.areaId != null) {
-      q = q.where('startArea.id', isEqualTo: filter.areaId);
+    } else {
+      if (filter.category != null) {
+        q = q.where('category', isEqualTo: filter.category!.name);
+      }
+      if (filter.areaId != null) {
+        q = q.where('startArea.id', isEqualTo: filter.areaId);
+      }
     }
     q = q.orderBy('expectedReturnAt').limit(pageLimit);
     final Object? token = after?.token;
@@ -122,7 +126,7 @@ class FirestoreTripRepository implements TripRepository {
       (List<String> ids, _Doc? last, int limit) async {
         final QuerySnapshot<Map<String, dynamic>> snap = await _source.readList(
           () {
-            Query<Map<String, dynamic>> q = _visibleQuery()
+            Query<Map<String, dynamic>> q = _visibleQuery(filter.backAfter)
                 .where('destination.placeId', whereIn: ids)
                 .orderBy('expectedReturnAt')
                 .limit(limit);

@@ -89,13 +89,8 @@ class TripQuery {
       feeMin != null ||
       feeMax != null ||
       acceptingOnly ||
-      // Only one server filter at a time: the others run on the device.
-      _serverFilterCount > 1;
-
-  int get _serverFilterCount =>
-      (text.trim().isNotEmpty ? 1 : 0) +
-      (category != null ? 1 : 0) +
-      (areaId != null ? 1 : 0);
+      // The server filters by places, or by category and area (ADR 0006).
+      (text.trim().isNotEmpty && (category != null || areaId != null));
 
   /// Device-side check for one trip. [placeIds] are the ids that matched
   /// [text] (null when there is no text).
@@ -267,37 +262,58 @@ class TripQuery {
   );
 }
 
-/// The single filter that runs on the server (Firestore allows one
-/// equality filter per index here; see ADR 0006). Priority: place ids,
-/// then category, then start area.
+/// The filters that run on the server; each combination has its own index
+/// (ADR 0006). Place ids alone, or category and start area together.
+/// [backAfter] fits every combination.
 class TripServerFilter {
-  const TripServerFilter({this.placeIds, this.category, this.areaId});
+  const TripServerFilter({
+    this.placeIds,
+    this.category,
+    this.areaId,
+    this.backAfter,
+  });
 
   /// From [query] and the place ids that matched its text.
-  factory TripServerFilter.from(TripQuery query, Set<String>? placeIds) {
-    if (placeIds != null) return TripServerFilter(placeIds: placeIds);
-    if (query.category != null) {
-      return TripServerFilter(category: query.category);
-    }
-    return TripServerFilter(areaId: query.areaId);
+  /// Who leaves tomorrow comes back tomorrow or later: trips that end today
+  /// are not read at all.
+  factory TripServerFilter.from(
+    TripQuery query,
+    Set<String>? placeIds, {
+    required DateTime now,
+  }) {
+    final DateTime? backAfter = query.day == DayFilter.tomorrow
+        ? DateTime(now.year, now.month, now.day + 1)
+        : null;
+    return placeIds != null
+        ? TripServerFilter(placeIds: placeIds, backAfter: backAfter)
+        : TripServerFilter(
+            category: query.category,
+            areaId: query.areaId,
+            backAfter: backAfter,
+          );
   }
 
   final Set<String>? placeIds;
   final TripCategory? category;
   final String? areaId;
 
+  /// Only trips that end at this time or later. Null: that have not ended.
+  final DateTime? backAfter;
+
   @override
   bool operator ==(Object other) =>
       other is TripServerFilter &&
       _setEquals(other.placeIds, placeIds) &&
       other.category == category &&
-      other.areaId == areaId;
+      other.areaId == areaId &&
+      other.backAfter == backAfter;
 
   @override
   int get hashCode => Object.hash(
     placeIds == null ? null : Object.hashAllUnordered(placeIds!),
     category,
     areaId,
+    backAfter,
   );
 
   static bool _setEquals(Set<String>? a, Set<String>? b) => a == null

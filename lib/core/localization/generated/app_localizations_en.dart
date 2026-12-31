@@ -1378,6 +1378,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchNoResultsHint => 'Try fewer filters or another place.';
 
   @override
+  String get searchNoneYet => 'Nothing in the first trips';
+
+  @override
+  String get searchNoneYetHint =>
+      'There are more trips. Tap Load more, or try fewer filters.';
+
+  @override
   String get searchPlaces => 'Places';
 
   @override

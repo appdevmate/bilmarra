@@ -24,6 +24,7 @@ import '../domain/item_request.dart';
 import '../domain/request_failure.dart';
 import 'request_actions_bar.dart';
 import 'request_labels.dart';
+import '../../../shared/widgets/screen_image.dart';
 
 /// Request details and negotiation (SPEC 10-11, screens 15-16). Only the
 /// customer and the traveler of the request can open it (firestore.rules);
@@ -510,8 +511,12 @@ class _ItemPhoto extends ConsumerWidget {
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: const Icon(Icons.image_outlined, size: 40),
                 )
-              : Image.network(
-                  url,
+              : Image(
+                  image: screenImage(
+                    context,
+                    url,
+                    width: MediaQuery.sizeOf(context).width,
+                  ),
                   fit: BoxFit.cover,
                   semanticLabel: AppLocalizations.of(context).requestPhoto,
                   errorBuilder: (_, _, _) => const Icon(Icons.broken_image),

@@ -14,4 +14,14 @@ abstract final class AppColors {
   /// Dark mode surfaces, derived from the secondary brand color.
   static const Color darkBackground = Color(0xFF0E2329);
   static const Color darkSurface = Color(0xFF173B45);
+
+  /// Fields, chips, menus and sheets in dark mode: the same blue-green in
+  /// steps. The greys that Material makes from the brand green look brown
+  /// beside it (BLM-T-0106).
+  static const Color darkLowest = Color(0xFF0A1B20);
+  static const Color darkLow = Color(0xFF13323B);
+  static const Color darkContainer = Color(0xFF1A414C);
+  static const Color darkHigh = Color(0xFF1F4853);
+  static const Color darkHighest = Color(0xFF254F5B);
+  static const Color darkOutline = Color(0xFF3D616C);
 }

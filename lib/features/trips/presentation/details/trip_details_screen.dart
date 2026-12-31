@@ -218,9 +218,9 @@ class _Details extends ConsumerWidget {
                 margin: EdgeInsets.zero,
                 child: ListTile(
                   leading: TravelerAvatar(traveler: trip.traveler),
-                  title: Text(
-                    own ? l10n.travelerYou : trip.traveler.displayName,
-                  ),
+                  title: own
+                      ? Text(l10n.travelerYou)
+                      : UserText(trip.traveler.displayName),
                   subtitle: RatingLine(traveler: trip.traveler),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,

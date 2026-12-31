@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../application/profile_providers.dart';
 import '../../domain/qatar_area.dart';
+import '../../../../shared/widgets/screen_image.dart';
 
 extension QatarAreaName on AppLocalizations {
   String area(QatarArea area) => areaName(area.id);
@@ -68,7 +69,9 @@ class ProfileAvatar extends ConsumerWidget {
         : name.trim().characters.first;
     return CircleAvatar(
       radius: radius,
-      foregroundImage: url == null ? null : NetworkImage(url),
+      foregroundImage: url == null
+          ? null
+          : screenImage(context, url, width: radius * 2),
       child: Text(initial, style: TextStyle(fontSize: radius * 0.8)),
     );
   }

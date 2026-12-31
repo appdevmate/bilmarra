@@ -53,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
           if (status == SessionStatus.ready) ...<Widget>[
             const SizedBox(height: 16),
             const _ViewModeSwitch(),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             Card(
               child: Column(
                 children: <Widget>[
@@ -116,9 +116,9 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           const _Settings(),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           // For everyone, also guests.
           Card(
             child: ListTile(
@@ -130,7 +130,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           if (status == SessionStatus.ready ||
               status == SessionStatus.needsProfile) ...<Widget>[
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => confirmSignOut(context, ref),
               icon: const Icon(Icons.logout),
@@ -231,7 +231,7 @@ class _ProfileHeader extends StatelessWidget {
                   Row(
                     children: <Widget>[
                       Flexible(
-                        child: Text(
+                        child: UserText(
                           profile.displayName,
                           style: text.titleLarge,
                         ),
