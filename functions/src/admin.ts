@@ -20,6 +20,7 @@ import { decideIdentityCheckHandler } from "./identity";
 import { resolveDisputeHandler } from "./orders";
 import { removeRejoinBlockHandler } from "./rejoin";
 import { moderateReviewHandler } from "./reviews";
+import { lookedAtSignalHandler } from "./signals";
 import { answerSupportHandler, closeSupportHandler } from "./support";
 
 type Handler = (request: CallableRequest<unknown>, now?: Date) => Promise<unknown>;
@@ -43,4 +44,5 @@ export const ADMIN_HANDLERS = {
   updateBlockedWords: updateBlockedWordsHandler,
   updateSettings: updateSettingsHandler,
   removeRejoinBlock: removeRejoinBlockHandler,
+  lookedAtSignal: lookedAtSignalHandler,
 } as const satisfies Record<string, Handler>;

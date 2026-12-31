@@ -110,6 +110,8 @@ describe("firestore.indexes.json covers the app's queries", () => {
     ["users", ["isSample ASCENDING", "createdAt ASCENDING"]],
     ["admin_audit_logs", ["targetUids CONTAINS", "at DESCENDING"]],
     ["trip_requests", ["detailsKept ASCENDING", "endedAt ASCENDING"]],
+    ["safety_signals", ["status ASCENDING", "openedAt ASCENDING"]],
+    ["safety_signals", ["status ASCENDING", "openedAt DESCENDING"]],
     ["admin_audit_logs", ["hasNote ASCENDING", "at ASCENDING"]],
     ["sanctions", ["hasNote ASCENDING", "at ASCENDING"]],
     ["account_status", ["suspended ASCENDING", "updatedAt DESCENDING"]],

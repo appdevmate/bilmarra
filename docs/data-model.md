@@ -68,6 +68,8 @@ Conventions:
 | admin_accounts | The admin's own app accounts (doc id = that uid): decisions about them are refused | adminUid | none (make_admin.mjs) | nobody | 9 |
 | account_status | Suspended or not (doc id = uid). Missing = active | suspended, reason, cleanupDone, updatedAt | none (setSuspension) | nobody | 9 |
 | rejoin_blocks | Suspended people who try to come back (Phase 10, D3, ADR 0015). Doc id `v1_{keyed hash}` of the confirmed phone, the verified email or the Google / Apple id | uid (only while the account exists), group (random id since the deletion: all blocks of one person), reason (group), until (null while the account exists, then 12 months after its deletion), createdAt | none (setSuspension, deleteMyAccount, removeRejoinBlock, dailyCleanup) | nobody | 10 |
+| safety_signals | Who an admin should look at (Phase 10, D2, ADR 0016). Doc id = uid. Written once a day; nothing happens to the person by itself | uid, status (open/looked), signals[{kind, count, of}], openedAt, updatedAt, lookedAt | none (job; lookedAtSignal) | nobody (adminList, adminGet) | 10 |
+| safety_counts | Refused texts and wrong delivery codes per day, without the text (doc id = uid) | refusedTexts{day: n}, wrongCodes{day: n}, updatedAt | none | nobody | 10 |
 | sanctions | History of suspensions | uid, action (suspended/lifted), reason, note (removed when the account is deleted), adminUid, at | none | nobody (adminGet) | 9 |
 | moderation | Doc `words`: blocked words (ADR 0014) | refuse[], check[] (at most 500 each), updatedAt | none (updateBlockedWords) | nobody | 9 |
 | support_requests | Questions to the team | uid, topic, orderId, status (waiting/answered/closed), messageCount, createdAt, updatedAt | none (createSupportRequest, replySupport, answerSupport, closeSupport) | the person; lists at most 20 | 9 |
@@ -232,8 +234,15 @@ Model: lib/features/trips/domain/trip.dart.
   no real project, and the emulators start empty).
 
 ## Phase 10 notes
-- Built from docs/plans/phase-10-plan.md. Design: ADR 0015. Decisions
-  BLM-D-0021.
+- Built from docs/plans/phase-10-plan.md. Design: ADR 0015 and 0016.
+  Decisions BLM-D-0021.
+- How long each collection and folder is kept: docs/data-retention.md.
+- Fields for the clean-up job: `trip_requests.endedAt` (when the request or
+  its order ended) and `detailsKept` (false once the chat and the private
+  texts are removed), `conversations.messagesRemoved`,
+  `support_requests.closedAt`, `rate_limits.updatedAt`,
+  `sanctions.accountDeletedAt`, and `hasNote` on `sanctions` and
+  `admin_audit_logs`.
 - The app writes nothing on `users` any more. What it still writes itself:
   user_private (language, switches), saved_locations, notifications.readAt
   and the three upload slots in Storage.

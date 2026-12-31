@@ -202,6 +202,7 @@ export function retentionSteps(now: Date): Step[] {
     { name: "referrals", query: old("referrals", "createdAt", D.historyMonths), work: deleteDoc },
     { name: "account_deletions", query: old("account_deletions", "deletedAt", D.historyMonths), work: deleteDoc },
     { name: "rate_limits", query: past("rate_limits", "updatedAt", unused), work: deleteDoc },
+    { name: "safety_counts", query: past("safety_counts", "updatedAt", unused), work: deleteDoc },
     { name: "alert_counts", query: past("alert_counts", "updatedAt", unused), work: deleteDoc },
   ];
 }

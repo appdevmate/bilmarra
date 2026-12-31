@@ -9,7 +9,7 @@ import { CallableRequest, HttpsError } from "firebase-functions/https";
 
 import { isSuspendedStatus, statusRef } from "./account_status";
 import { adminInput, adminLook, everybody, invalid, refuseOwn, requireAdmin, requireId, requireOneOf } from "./admin_guard";
-import { ADMIN_LIMITS, OPEN_REQUEST_STATUSES, OPEN_TRIP_STATUSES, currentPolicy } from "./config";
+import { ADMIN_LIMITS, OPEN_REQUEST_STATUSES, OPEN_TRIP_STATUSES, LATE_REPORT_DAYS, currentPolicy } from "./config";
 import { EvidenceKind, evidencePath, isEvidenceSource, readPhoto } from "./evidence";
 import { adminAuth, db } from "./firebase";
 import { verificationRef } from "./identity";
@@ -18,6 +18,7 @@ import { disputeRef, orderRef } from "./order_writes";
 import { toDate } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
 import { requestPhotoPath } from "./requests";
+import { signalRef } from "./signals";
 import { supportRef } from "./support";
 
 const DAY_MS = 24 * 3600_000;
@@ -68,7 +69,7 @@ export async function adminOverviewHandler(request: CallableRequest<unknown>, no
     const [n, first] = await Promise.all([count(query), query.orderBy(field).limit(1).get()]);
     return { count: n, oldestAt: ms(first.docs[0]?.get(field)) };
   };
-  const [allUsers, sampleUsers, posted, openTrips, newTrips, completed, invited, newUsers, problems, reports, support, identity] =
+  const [allUsers, sampleUsers, posted, openTrips, newTrips, completed, invited, newUsers, problems, reports, support, identity, signals] =
     await Promise.all([
       count(users),
       count(users.where("isSample", "==", true)),
@@ -87,6 +88,7 @@ export async function adminOverviewHandler(request: CallableRequest<unknown>, no
       waiting("reports", "open", "createdAt"),
       waiting("support_requests", "waiting", "updatedAt"),
       waiting("traveler_verifications", "pending", "createdAt"),
+      waiting("safety_signals", "open", "openedAt"),
     ]);
   return {
     days,
@@ -97,13 +99,13 @@ export async function adminOverviewHandler(request: CallableRequest<unknown>, no
     completedOrders: completed,
     joinedByInvite: invited,
     newUsers: parts.map((p, i) => ({ from: p.from, to: p.to, count: newUsers[i] })),
-    waiting: { problems, reports, support, identity },
+    waiting: { problems, reports, support, identity, signals },
   };
 }
 
 // ------------------------------------------------------------------ lists
 
-const KINDS = ["reports", "problems", "users", "trips", "requests", "support", "identity", "log"] as const;
+const KINDS = ["signals", "reports", "problems", "users", "trips", "requests", "support", "identity", "log"] as const;
 type Kind = (typeof KINDS)[number];
 
 interface ListSpec {
@@ -145,7 +147,17 @@ const LISTS: Record<Exclude<Kind, "users">, ListSpec> = {
       source: d.source === "system" ? "system" : "person",
       reportedUid: text(d.reportedUid),
       status: d.status as string,
+      late: d.status === "open" && (ms(d.createdAt) ?? 0) < Date.now() - LATE_REPORT_DAYS * DAY_MS,
     }),
+  },
+  // Phase 10 (D2): facts for an admin, nothing happens by itself.
+  signals: {
+    collection: "safety_signals",
+    statuses: ["open", "looked"],
+    queue: "open",
+    sort: "openedAt",
+    people: ["uid"],
+    row: (d) => ({ uid: d.uid as string, status: d.status as string, signals: Array.isArray(d.signals) ? (d.signals as DocumentData[]) : [] }),
   },
   problems: {
     collection: "disputes",
@@ -291,11 +303,13 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
   }
   // A report about the admin's own app account, or made by it, shows only
   // that it exists (another admin decides it). The same for its log rows.
-  const own = kind === "reports" || kind === "log" ? await ownAccounts(adminUid) : new Set<string>();
+  const own = kind === "reports" || kind === "signals" || kind === "log" ? await ownAccounts(adminUid) : new Set<string>();
   const isOwn = (d: DocumentSnapshot): boolean =>
     kind === "reports"
       ? own.has(String(d.get("reportedUid"))) || own.has(String(d.get("reporterId")))
-      : [...((d.get("targetUids") as string[] | undefined) ?? []), ...((d.get("hiddenFor") as string[] | undefined) ?? [])].some((u) =>
+      : kind === "signals"
+        ? own.has(d.id)
+        : [...((d.get("targetUids") as string[] | undefined) ?? []), ...((d.get("hiddenFor") as string[] | undefined) ?? [])].some((u) =>
           own.has(u),
         );
   // A page with only hidden rows is skipped: it has no row to go on from.
@@ -635,7 +649,7 @@ async function userPage(uid: string): ReturnType<Loader> {
     people: [uid],
     load: async () => {
       const c = (name: string): Query => db().collection(name);
-      const [status, verification, trips, asCustomer, asTraveler, cancelledC, cancelledT, disputesC, disputesT, blockedBy, reports, sanctions, pairs] =
+      const [status, verification, trips, asCustomer, asTraveler, cancelledC, cancelledT, disputesC, disputesT, blockedBy, reports, sanctions, pairs, signal] =
         await Promise.all([
           statusRef(uid).get(),
           verificationRef(uid).get(),
@@ -650,6 +664,7 @@ async function userPage(uid: string): ReturnType<Loader> {
           c("reports").where("reportedUid", "==", uid).select("reporterId", "status").limit(500).get(),
           c("sanctions").where("uid", "==", uid).get(),
           mostOrdersWithOnePerson(uid),
+          signalRef(uid).get(),
         ]);
       const disputes = [...disputesC.docs, ...disputesT.docs];
       return {
@@ -684,6 +699,7 @@ async function userPage(uid: string): ReturnType<Loader> {
           differentReporters: new Set(reports.docs.map((d) => text(d.get("reporterId"))).filter((r) => r !== null)).size,
           mostOrdersWithOnePerson: pairs,
         },
+        signals: signal.get("status") === "open" ? (signal.get("signals") as DocumentData[]) : [],
         sanctions: sanctions.docs
           .map((s) => ({ action: text(s.get("action")), reason: text(s.get("reason")), note: text(s.get("note")), at: ms(s.get("at")) }))
           .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),

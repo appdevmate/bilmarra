@@ -833,7 +833,7 @@ describe("Phase 9", () => {
   it("server-only collections stay closed, also with an admin claim", async () => {
     for (const path of [
       "account_status/alice", "sanctions/s", "admin_audit_logs/l", "admin_accounts/alice", "moderation/words",
-      "reports/r", "rejoin_blocks/r", "disputes/d", "disputes/d/private/evidence", "order_secrets/o", "push_devices/p",
+      "reports/r", "rejoin_blocks/r", "safety_signals/s", "safety_counts/s", "disputes/d", "disputes/d/private/evidence", "order_secrets/o", "push_devices/p",
       "traveler_verifications/alice/private/review",
     ]) {
       await seed(path, { uid: "alice", customerId: "alice", travelerId: "bob" });

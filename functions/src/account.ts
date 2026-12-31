@@ -18,6 +18,7 @@ import { deleteDevices, deleteNotifications } from "./push";
 import { blockIdentifiers, startRejoinBlock } from "./rejoin";
 import { deleteRequestData, deleteRequestPhotos } from "./requests";
 import { deleteReviewData } from "./reviews";
+import { deleteSignals } from "./signals";
 import { deleteSupportData } from "./support";
 import { deleteTravelerData } from "./trips";
 import { deleteTrustData } from "./trust";
@@ -103,6 +104,8 @@ export async function deleteMyAccountHandler(
   await deleteSupportData(uid);
   await deleteIdentityData(uid);
   await clearAdminNotes(uid);
+  // Phase 10. After everything that could still count something.
+  await deleteSignals(uid);
   await deleteNotifications(uid);
 
   await bucket().deleteFiles({ prefix: `users/${uid}/` });

@@ -45,6 +45,7 @@ import {
   stopSharingPhoneHandler,
   unblockUserHandler,
 } from "./chat";
+import { countingRefusals, runSafetySignals } from "./signals";
 import {
   createProfileHandler,
   refreshVerificationHandler,
@@ -97,8 +98,8 @@ const idOptions: CallableOptions = {
   secrets: isEmulator() ? [] : [ID_HASH_SECRET],
 };
 
-export const createProfile = onCall(idOptions, createProfileHandler);
-export const updateProfile = onCall(callableOptions, (request) => updateProfileHandler(request));
+export const createProfile = onCall(idOptions, countingRefusals(createProfileHandler));
+export const updateProfile = onCall(callableOptions, countingRefusals(updateProfileHandler));
 export const removeProfilePhoto = onCall(callableOptions, (request) => removeProfilePhotoHandler(request));
 export const refreshVerification = onCall(idOptions, refreshVerificationHandler);
 export const deleteMyAccount = onCall(idOptions, (request) => deleteMyAccountHandler(request));
@@ -106,14 +107,14 @@ export const setFavorite = onCall(callableOptions, setFavoriteHandler);
 export const reportContent = onCall(idOptions, reportContentHandler);
 
 // Phase 4: trips (docs/adr/0007).
-export const publishTrip = onCall(idOptions, (request) => publishTripHandler(request));
-export const updateTrip = onCall(callableOptions, (request) => updateTripHandler(request));
+export const publishTrip = onCall(idOptions, countingRefusals(publishTripHandler));
+export const updateTrip = onCall(callableOptions, countingRefusals(updateTripHandler));
 export const cancelTrip = onCall(callableOptions, (request) => cancelTripHandler(request));
 export const completeTrip = onCall(callableOptions, (request) => completeTripHandler(request));
 
 // Phase 5: item requests and fee agreement (docs/adr/0008).
-export const createRequest = onCall(idOptions, (request) => createRequestHandler(request));
-export const makeOffer = onCall(callableOptions, (request) => makeOfferHandler(request));
+export const createRequest = onCall(idOptions, countingRefusals(createRequestHandler));
+export const makeOffer = onCall(callableOptions, countingRefusals(makeOfferHandler));
 export const acceptOffer = onCall(callableOptions, (request) => acceptOfferHandler(request));
 export const declineRequest = onCall(callableOptions, (request) => declineRequestHandler(request));
 export const cancelRequest = onCall(callableOptions, (request) => cancelRequestHandler(request));
@@ -121,7 +122,7 @@ export const markRequestSeen = onCall(callableOptions, (request) => markRequestS
 
 // Phase 6: chat (docs/adr/0009). Same callable options (App Check outside
 // the emulator).
-export const sendMessage = onCall(codeOptions, (request) => sendMessageHandler(request));
+export const sendMessage = onCall(codeOptions, countingRefusals(sendMessageHandler));
 export const markConversationRead = onCall(callableOptions, (request) => markConversationReadHandler(request));
 export const sharePhone = onCall(callableOptions, (request) => sharePhoneHandler(request));
 export const stopSharingPhone = onCall(callableOptions, (request) => stopSharingPhoneHandler(request));
@@ -132,7 +133,7 @@ export const setProfilePhoto = onCall(callableOptions, (request) => setProfilePh
 // Phase 7: orders and delivery (docs/adr/0010, docs/order-state-machine.md).
 export const advanceOrder = onCall(callableOptions, (request) => advanceOrderHandler(request));
 export const cancelOrder = onCall(callableOptions, (request) => cancelOrderHandler(request));
-export const setMeetingPoint = onCall(codeOptions, (request) => setMeetingPointHandler(request));
+export const setMeetingPoint = onCall(codeOptions, countingRefusals(setMeetingPointHandler));
 export const agreeMeetingPoint = onCall(callableOptions, (request) => agreeMeetingPointHandler(request));
 export const createDeliveryCode = onCall(codeOptions, (request) => createDeliveryCodeHandler(request));
 export const submitDeliveryCode = onCall(codeOptions, (request) => submitDeliveryCodeHandler(request));
@@ -142,7 +143,7 @@ export const withdrawDispute = onCall(callableOptions, (request) => withdrawDisp
 export const addDisputeStatement = onCall(callableOptions, (request) => addDisputeStatementHandler(request));
 
 // Phase 8: reviews, notifications, invites (docs/adr/0011, 0012).
-export const submitReview = onCall(callableOptions, (request) => submitReviewHandler(request));
+export const submitReview = onCall(callableOptions, countingRefusals(submitReviewHandler));
 export const registerDevice = onCall(callableOptions, (request) => registerDeviceHandler(request));
 export const unregisterDevice = onCall(callableOptions, (request) => unregisterDeviceHandler(request));
 export const getInviteCode = onCall(callableOptions, (request) => getInviteCodeHandler(request));
@@ -174,6 +175,7 @@ export const closeSupport = adminCall("closeSupport");
 export const updateBlockedWords = adminCall("updateBlockedWords");
 export const updateSettings = adminCall("updateSettings");
 export const removeRejoinBlock = adminCall("removeRejoinBlock", idOptions);
+export const lookedAtSignal = adminCall("lookedAtSignal");
 
 /** A suspension closes trips and requests, and the badge is checked again. */
 export const onAccountStatusWritten = onDocumentWritten(
@@ -223,8 +225,10 @@ export const dailyTrust = onSchedule({ ...jobOptions, schedule: "every day 03:00
   await runDailyTrust();
 });
 
-/** Once a day (Phase 10): blocks of suspended people that ended. */
-export const dailyCleanup = onSchedule({ ...jobOptions, schedule: "every day 04:00" }, () => runJobs([() => runRejoinCleanup()]));
+/** Once a day (Phase 10): blocks of suspended people that ended, and who an admin should look at. */
+export const dailyCleanup = onSchedule({ ...jobOptions, schedule: "every day 04:00" }, () =>
+  runJobs([() => runRejoinCleanup(), () => runSafetySignals()]),
+);
 
 /** Once a day (Phase 10, D1): data that was kept long enough. Alone, because it may need all its time. */
 export const dailyRetention = onSchedule({ ...jobOptions, schedule: "every day 04:30" }, async () => {

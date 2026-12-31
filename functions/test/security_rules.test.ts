@@ -126,7 +126,7 @@ const SERVER_ONLY = [
   "order_secrets/{id}", "rating_votes/{id}", "traveler_stats/{id}", "trust_pairs/{id}", "push_devices/{id}", "push_claims/{id}",
   "push_log/{id}", "alert_counts/{id}", "invite_codes/{id}", "referrals/{id}", "disputes/{id}/private/{id}", "reports/{id}",
   "favorite_counts/{id}", "rate_limits/{id}", "audit_log/{id}", "account_deletions/{id}", "admin_audit_logs/{id}",
-  "admin_accounts/{id}", "account_status/{id}", "sanctions/{id}", "moderation/{id}", "rejoin_blocks/{id}",
+  "admin_accounts/{id}", "account_status/{id}", "sanctions/{id}", "moderation/{id}", "rejoin_blocks/{id}", "safety_signals/{id}", "safety_counts/{id}",
   "traveler_verifications/{id}/private/{id}",
 ];
 for (const key of SERVER_ONLY) {

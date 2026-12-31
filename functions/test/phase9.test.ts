@@ -201,6 +201,13 @@ const CASES: Record<keyof typeof ADMIN_HANDLERS, { setup?: () => Promise<Record<
     },
     log: ["remove_rejoin_block"],
   },
+  lookedAtSignal: {
+    setup: async () => {
+      await db().doc("safety_signals/cust").set({ uid: "cust", status: "open", signals: [], openedAt: Timestamp.now(), lookedAt: null });
+      return { uid: "cust", note: "They know each other" };
+    },
+    log: ["looked_at_signal"],
+  },
   updateBlockedWords: { data: { refuse: ["drugs"], check: [] }, log: ["update_words"] },
   updateSettings: { data: { referralEnabled: false }, log: ["update_settings"] },
 };
@@ -527,7 +534,7 @@ describe("suspension", () => {
     ];
     const folder = join(__dirname, "../src");
     const code = readdirSync(folder).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(join(folder, f), "utf8"));
-    const names = [...code.join("\n").matchAll(/^export const (\w+) = onCall\(\w+, (?:\(request\) => )?(\w+)/gm)];
+    const names = [...code.join("\n").matchAll(/^export const (\w+) = onCall\(\w+, (?:\(request\) => |countingRefusals\()?(\w+)/gm)];
     // None is written in a way this pattern does not see. The one more makes the admin callables.
     expect(code.join("\n").match(/\bonCall\(/g)).toHaveLength(names.length + 1);
     expect(names).toHaveLength(41);
@@ -906,8 +913,12 @@ describe("the dashboard and the server agree", () => {
     await db().doc("admin_accounts/cust2").set({ adminUid: "boss" });
     await reportContentHandler(call("cust", { targetType: "user", targetId: "cust2", reason: "scam", note: null }));
 
+    await db().doc("safety_signals/trav").set({
+      uid: "trav", status: "open", signals: [{ kind: "reported", count: 3, of: null }], openedAt: Timestamp.now(), lookedAt: null,
+    });
+
     const contract: Record<string, string[]> = { overview: [...paths(await adminOverviewHandler(boss({ days: 7 }), NOW))].sort() };
-    for (const kind of ["reports", "problems", "users", "trips", "requests", "support", "identity", "log"]) {
+    for (const kind of ["signals", "reports", "problems", "users", "trips", "requests", "support", "identity", "log"]) {
       const list = await adminListHandler(boss({ kind }));
       expect(list.rows.length).toBeGreaterThan(0);
       contract[`list/${kind}`] = [...paths(list)].sort();

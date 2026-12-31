@@ -11,7 +11,8 @@ rules_version = '2';
 // order_secrets, admin_audit_logs, rating_votes, traveler_stats,
 // trust_pairs, push_devices, push_log, push_claims, alert_counts,
 // invite_codes, referrals; Phase 9: account_status, sanctions,
-// admin_accounts, moderation; Phase 10: rejoin_blocks). An admin claim opens nothing here: the
+// admin_accounts, moderation; Phase 10: rejoin_blocks,
+// safety_signals, safety_counts). An admin claim opens nothing here: the
 // dashboard reads and writes only through callables (ADR 0013).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.

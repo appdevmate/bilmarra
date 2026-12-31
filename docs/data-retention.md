@@ -63,7 +63,7 @@ Never removed by the job, whatever its age:
 | `sanctions` | until 12 months after the account was deleted; notes 12 months, or until the deletion | dailyRetention |
 | `rejoin_blocks` | 12 months after the account was deleted | dailyCleanup |
 | `support_requests` | 12 months after it was closed, or until the account is deleted | dailyRetention, deleteMyAccount |
-| `safety_signals` | 30 days after the last event, or until the account is deleted | dailySignals, deleteMyAccount |
+| `safety_signals` | while a signal is true; a "Looked at" mark 30 days; at the latest until the account is deleted | dailyCleanup, deleteMyAccount |
 | `safety_counts` | 30 days after the last use, or until the account is deleted | dailyRetention, deleteMyAccount |
 
 ## Storage folders

@@ -31,6 +31,7 @@ import { avatarPath } from "./profile";
 import { isVisibleStatus } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
 import { rejoinBlocksOf, prepareRejoinBlocks } from "./rejoin";
+import { markLooked, signalRef } from "./signals";
 import { isLive, systemCancel } from "./requests";
 import { endTrip } from "./trips";
 
@@ -61,11 +62,12 @@ export async function setSuspensionHandler(
   await db().runTransaction(async (tx) => {
     await refuseOwn(tx, adminUid, [uid]);
     const privateRef = db().collection("user_private").doc(uid);
-    const [profile, status, own, blocked] = await Promise.all([
+    const [profile, status, own, blocked, signal] = await Promise.all([
       tx.get(db().collection("users").doc(uid)),
       tx.get(statusRef(uid)),
       tx.get(privateRef),
       rejoinBlocksOf(tx, uid),
+      tx.get(signalRef(uid)),
     ]);
     if (!profile.exists) throw notFound("user");
     if (isSuspendedStatus(status) === suspended) return;
@@ -80,6 +82,8 @@ export async function setSuspensionHandler(
     // Phase 10 (D3): the phone and email cannot be used for a new account.
     if (!suspended) blocked.docs.forEach((d) => tx.delete(d.ref));
     addBlocks?.();
+    // Decided: the person leaves the "To check" page (Phase 10, D2).
+    if (suspended) markLooked(tx, signal);
     // The person's own banner: the reason group and the time, no note.
     if (own.exists) {
       tx.update(privateRef, { suspension: suspended ? { reason, at: FieldValue.serverTimestamp() } : null });

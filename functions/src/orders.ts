@@ -56,6 +56,7 @@ import {
 } from "./order_writes";
 import { toDate } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
+import { countSafety } from "./signals";
 import { hasContactOrLink, toWesternDigits } from "./validation";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -438,7 +439,7 @@ export async function submitDeliveryCodeHandler(
   if (!/^[0-9]{6}$/.test(code)) throw invalid("code");
   await enforceRateLimit(uid, "submitDeliveryCode", now);
 
-  return db().runTransaction(async (tx): Promise<CodeAnswer> => {
+  const answer = await db().runTransaction(async (tx): Promise<CodeAnswer> => {
     const ctx = await readAsParty(tx, uid, orderId);
     if (ctx.role !== "traveler") throw new HttpsError("permission-denied", "traveler-only");
     if (HANDED_OVER.includes(ctx.status)) return { result: "delivered", triesLeft: 0 };
@@ -464,6 +465,8 @@ export async function submitDeliveryCodeHandler(
     await move(tx, orderId, ctx, { to: "delivered", byRole: "traveler", actorUid: uid, now });
     return { result: "delivered", triesLeft: 0 };
   });
+  if (answer.result === "wrong") await countSafety(uid, "wrongCodes", now);
+  return answer;
 }
 
 /** confirmReceipt: "I got it" (M8, M9, M17). */

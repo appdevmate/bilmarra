@@ -450,3 +450,24 @@ export const RETENTION = {
   /** Counters that nobody used. */
   counterDays: 30,
 } as const;
+
+/** D2: when a person comes on the "To check" page. */
+export const SIGNAL_RULES = {
+  days: 30,
+  /** For refused texts and wrong codes. */
+  countDays: 7,
+  maxCountPerDay: 50,
+  limits: {
+    reported: 3,
+    blocked: 5,
+    problems: 2,
+    cancelled: 5,
+    same_person: 5,
+    refused_texts: 10,
+    wrong_codes: 10,
+  },
+} as const;
+export type SignalKind = keyof typeof SIGNAL_RULES.limits;
+
+/** A report that is open for longer is marked on the dashboard (D1). */
+export const LATE_REPORT_DAYS = 90;
