@@ -15,8 +15,8 @@ phone; the dashboard also in dark mode. Small display fixes from it are done
 (both reviewers APPROVE) and seen on the phone on 31 Dec 2026. Dark mode on
 the phone showed one bug: the category names on Home stayed dark after a
 change to dark mode. Fixed with a test, and seen on the phone on 31 Dec 2026.
-Question for the owner: may the phone app get a darker green for its buttons
-(BLM-T-0101)?
+The owner keeps the brand green in the phone app as it is (BLM-D-0020). Known
+limit: white text on it has a contrast of 3.3:1, the guideline is 4.5:1.
 Next: Phase 10, when the owner says.
 Branch `claude/project-thread-kghsnf`.
 
