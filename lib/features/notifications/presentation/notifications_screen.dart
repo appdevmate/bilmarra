@@ -85,7 +85,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    // Read outside the list: its built items do not follow a theme change.
+    // Read here and not in the itemBuilder, see BLM-T-0105.
     final TextStyle? small = Theme.of(context).textTheme.bodySmall;
     final AsyncValue<List<AppNotification>> list = ref.watch(
       notificationsProvider,

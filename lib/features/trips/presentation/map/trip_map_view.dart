@@ -328,6 +328,10 @@ class _SelectedPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Locale locale = Localizations.localeOf(context);
+    final double cardWidth = math.min(
+      300,
+      MediaQuery.sizeOf(context).width - 48,
+    );
     if (pins.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(16),
@@ -384,10 +388,7 @@ class _SelectedPanel extends StatelessWidget {
                         primary: false,
                         child: TripCard(
                           trip: trips[i],
-                          width: math.min(
-                            300,
-                            MediaQuery.sizeOf(context).width - 48,
-                          ),
+                          width: cardWidth,
                           onTap: () =>
                               context.push(AppRoutes.tripDetails(trips[i].id)),
                         ),

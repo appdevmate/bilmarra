@@ -361,8 +361,8 @@ class _CategoryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    // Read here and not in the itemBuilder: a list keeps its built items when
-    // only the theme changes, and the names stayed dark on dark.
+    // Read here: with the context of the itemBuilder the names kept the old
+    // colour after a theme change (see home_screen_test.dart, BLM-T-0105).
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     return Column(

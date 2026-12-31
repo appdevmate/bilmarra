@@ -20,7 +20,7 @@ class SavedAddressesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    // Read outside the list: its built items do not follow a theme change.
+    // Read here and not in the itemBuilder, see BLM-T-0105.
     final TextStyle? small = Theme.of(context).textTheme.bodySmall;
     final AsyncValue<List<SavedLocation>> addresses = ref.watch(
       savedLocationsProvider,
