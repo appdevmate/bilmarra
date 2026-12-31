@@ -1,5 +1,7 @@
 # ADR 0007: Trip publishing and lifecycle (Phase 4)
 
+- Changed by ADR 0015 (Phase 10): exact times need a confirmed phone, and
+  publishing checks the rejoin blocks.
 - Status: Accepted for Phase 4 (owner approved plan v2 and decisions D1-D4
   on 16 Dec 2026; company review results in docs/PROGRESS.md)
 - Plan: docs/plans/phase-4-plan.md
@@ -44,8 +46,9 @@ decision, not taken yet).
 ### Guest copy (D3)
 `trips_public/{tripId}` is written only by the `onTripWritten` trigger,
 which re-reads the trip. Times are rounded to the hour, notes and exact
-createdAt are left out. Guests read only this collection; `trips` needs
-sign-in. The app picks the collection with `tripsCollectionProvider`.
+createdAt are left out. Guests read only this collection. Since Phase
+10 signed-in people without a confirmed phone, without a profile or with a
+suspension read it too (ADR 0015). The app picks the collection with `tripsCollectionProvider`.
 
 `onTripWritten` reads the trip and writes or deletes the copy inside one
 transaction, so overlapping trigger runs cannot bring back a cancelled or

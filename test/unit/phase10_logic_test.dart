@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 
 import 'package:bilmarra/core/errors/app_failure.dart';
@@ -10,6 +12,7 @@ import 'package:bilmarra/features/authentication/application/auth_providers.dart
 import 'package:bilmarra/features/authentication/domain/auth_user.dart';
 import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/features/profile/data/callable_errors.dart';
+import 'package:bilmarra/features/profile/domain/profile_validators.dart';
 import 'package:bilmarra/features/requests/domain/request_failure.dart';
 import 'package:bilmarra/features/trips/application/trips_providers.dart';
 import 'package:bilmarra/features/trips/data/my_trips_repository.dart';
@@ -183,6 +186,53 @@ void main() {
     });
 
     test(
+      'a refusal that arrives after the new token gets one more try',
+      () async {
+        bool fresh = false;
+        final Completer<void> late = Completer<void>();
+        final TripSource source = TripSource(
+          TripSource.exact,
+          refreshToken: () async => fresh = true,
+          onRefused: () => fail('the new token works'),
+        );
+        int slowTries = 0;
+        Future<String> slow() async {
+          if (slowTries++ > 0) return 'exact';
+          await late.future;
+          throw _refused();
+        }
+
+        Future<String> quick() async => fresh ? 'exact' : throw _refused();
+        final Future<String> waiting = source.readList(slow);
+        expect(await source.readList(quick), 'exact');
+        late.complete();
+        expect(await waiting, 'exact');
+        expect(source.collection, TripSource.exact);
+      },
+    );
+
+    test(
+      'no connection for the token: an error now, exact times later',
+      () async {
+        bool online = false;
+        final TripSource source = TripSource(
+          TripSource.exact,
+          refreshToken: () async =>
+              online ? null : throw const AppFailure(AppFailureCode.network),
+          onRefused: () => fail('only a short problem'),
+        );
+        Future<String> read() async => online ? 'exact' : throw _refused();
+        await expectLater(
+          source.readList(read),
+          throwsA(isA<FirebaseException>()),
+        );
+        expect(source.collection, TripSource.exact);
+        online = true;
+        expect(await source.readList(read), 'exact');
+      },
+    );
+
+    test(
       'a hidden trip is "not found", and never changes the source',
       () async {
         final TripSource source = TripSource(
@@ -301,5 +351,43 @@ void main() {
         expect(before, contains('kDebugMode'), reason: '${f.path}:${i + 1}');
       }
     }
+  });
+
+  group('names and bios', () {
+    test('the same check as the server, before anything is sent', () {
+      for (final String bad in <String>[
+        '55512345',
+        'www.shop.qa',
+        'me @sara_qa',
+        'my insta',
+        'سناب عندي',
+      ]) {
+        expect(
+          ProfileValidators.bio(bad),
+          ProfileFieldError.contactInfo,
+          reason: bad,
+        );
+      }
+      expect(ProfileValidators.bio('I give instant replies'), isNull);
+      expect(ProfileValidators.displayName('Installer Ali'), isNull);
+    });
+
+    test('a refused name or bio, and a suspension, have their own text', () {
+      AppFailureCode code(String c, String m) =>
+          mapFunctionsError(FirebaseFunctionsException(code: c, message: m))
+              .code;
+      expect(
+        code('invalid-argument', 'invalid-bio'),
+        AppFailureCode.contactInText,
+      );
+      expect(
+        code('invalid-argument', 'invalid-displayName'),
+        AppFailureCode.contactInText,
+      );
+      expect(
+        code('permission-denied', 'account-suspended'),
+        AppFailureCode.suspended,
+      );
+    });
   });
 }

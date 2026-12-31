@@ -1,5 +1,7 @@
 # ADR 0014: Moderation, suspension, support and the mock identity check
 
+Changed by ADR 0015 (Phase 10): evidence photo, words in names, rejoin.
+
 Status: accepted (plan v2 approved by the owner, 29 Dec 2026, BLM-D-0019).
 
 ## Decision
@@ -31,11 +33,11 @@ A report of a chat and a problem copy the photos of the last 30 messages to
 `evidence/...` (trigger with retry). Account deletion copies them first and
 stops if that fails. A delivered order of a deleted account keeps its photos
 in `evidence/orders/...` until the order ends, and a job removes them after
-that. The photo of an item is not kept when the customer deletes the account
-(BLM-T-0100). How long evidence is kept: Phase 10.
+that. Since Phase 10 the photo of the item is copied too (BLM-T-0100). How long
+evidence is kept: `docs/data-retention.md`.
 
 ### Blocked words
-`moderation/words`: "refuse" stops the request or trip, "check" lets it
+`moderation/words`: "refuse" stops the request, the trip, and since Phase 10 a name or bio; "check" lets it
 through and makes a system report in the same transaction. Each text with words has its own report, so an edit
 never hides what was found before. Whole words after
 normalising (Arabic marks and letter forms, "ال", "و", capitals). It is a
@@ -51,6 +53,7 @@ the emulators and nothing is really checked. The owner chooses a real
 provider later. The app shows "Test version", and asks for no document.
 
 ## Consequences
-- A suspended person can join again with a new account (BLM-R-0033).
+- A suspended person could join again (BLM-R-0033). Since Phase 10 the phone,
+  email, Google and Apple id are blocked for 12 months (ADR 0015).
 - No migration script was made: no real project exists and the emulators
   start empty. A real project starts with the new shape.

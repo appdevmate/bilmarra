@@ -1,5 +1,6 @@
 import 'package:bilmarra/features/authentication/domain/auth_user.dart';
 import 'package:bilmarra/features/profile/presentation/complete_profile_screen.dart';
+import 'package:bilmarra/features/support/presentation/help_screen.dart';
 import 'package:bilmarra/features/support/presentation/new_question_screen.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,7 +109,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(write);
       await tester.pumpAndSettle();
+      // The help page: old questions with their answers, and a new one.
+      expect(find.byType(HelpScreen), findsOneWidget);
+      final Finder ask = find.text('New question');
+      await tester.scrollUntilVisible(
+        ask,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(ask);
+      await tester.pumpAndSettle();
       expect(find.byType(NewQuestionScreen), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.byType(CompleteProfileScreen), findsOneWidget);

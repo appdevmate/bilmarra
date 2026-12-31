@@ -73,7 +73,13 @@ async function run(name) {
       log.push(text);
       // The Functions emulator runs no schedules: do one round of the jobs.
       if (text.includes("JOURNEY NEEDS: tick")) {
-        execFile(process.execPath, [tick], (error, out) => log.push(error ? `tick failed: ${error}` : out));
+        execFile(process.execPath, [tick], (error, out) => {
+          log.push(error ? `tick failed: ${error}` : out);
+          if (error) {
+            clearTimeout(timer);
+            done(false);
+          }
+        });
       }
       if (/All tests passed!|Some tests failed\.|No tests ran/.test(text)) {
         clearTimeout(timer);
@@ -96,6 +102,11 @@ async function run(name) {
 // One page per journey: the app starts fresh each time.
 const source = readFileSync(resolve(fileURLToPath(import.meta.url), "../../../integration_test/journeys_test.dart"), "utf8");
 const all = [...source.matchAll(/^  journey\('([^']+)'/gm)].map((m) => m[1]);
+const calls = [...source.matchAll(/^  journey\(/gm)].length;
+if (all.length === 0 || all.length !== calls) {
+  console.error(`Found ${all.length} names for ${calls} journeys: write the name on the same line as journey(`);
+  process.exit(2);
+}
 const queue = names.length > 0 ? [...names] : all;
 let failed = 0;
 await Promise.all(

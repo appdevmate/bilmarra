@@ -197,7 +197,7 @@ const CASES: Record<keyof typeof ADMIN_HANDLERS, { setup?: () => Promise<Record<
       await db().doc("account_status/gone").set({ suspended: true, reason: "scam" });
       await blockIdentifiers("gone");
       await startRejoinBlock("gone");
-      return { contact: "gone@test.dev", note: "Appeal accepted" };
+      return { contact: "gone@test.dev", all: false, note: "Appeal accepted" };
     },
     log: ["remove_rejoin_block"],
   },
@@ -246,7 +246,8 @@ describe("who may use the dashboard", () => {
     }
     // Reading twice is two looks, and a second answer is a new answer.
     if (log.length === 0 || log[0].startsWith("view_") || name === "answerSupport") return;
-    await handler(boss(input), NOW).catch((e: { code: string }) => expect(e.code).toBe("failed-precondition"));
+    await handler(boss(input), NOW).catch((e: { code: string }) => expect(e.code).toBe(name === "removeRejoinBlock" ? "not-found" : "failed-precondition"),
+    );
     expect(await logged()).toEqual(log);
   });
 

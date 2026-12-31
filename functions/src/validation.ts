@@ -34,8 +34,9 @@ export function hasContactInfo(text: string): boolean {
 
 const LINK = /(https?:\/\/|www\.|\bwa\.me\b|\bt\.me\b|\b[a-z0-9-]+\.(com|net|org|qa|me|io|ly|app|co|info|biz)\b)/i;
 const HANDLE = /(^|[^\w@])@[A-Za-z0-9_.]{3,}/;
+/** Whole words in Latin letters: "instant" and "install" are fine. */
 const APP_NAMES =
-  /(whats\s*app|wh?ats?ap|telegram|insta(gram)?|snap(chat)?|tik\s*tok|واتس|واتساب|تلغرام|تليجرام|انستا|إنستا|سناب|تيك\s*توك)/i;
+  /(\b(whats\s*app|wh?ats?ap|telegram|insta(gram)?|snap(chat)?|tik\s*tok)\b|واتس|واتساب|تلغرام|تليجرام|انستا|إنستا|سناب|تيك\s*توك)/i;
 
 /**
  * The check for every text other people see: phone numbers and emails as in

@@ -19,8 +19,8 @@ import { adminGetHandler, adminListHandler } from "../src/admin_read";
 import { DEFAULT_POLICY_VERSIONS, RATE_LIMITS } from "../src/config";
 import { reportContentHandler, reportId } from "../src/discovery";
 import { errorCode } from "../src/errors";
+import * as firebase from "../src/firebase";
 import { adminAuth, bucket, db } from "../src/firebase";
-import * as images from "../src/images";
 import {
   createProfileHandler,
   refreshVerificationHandler,
@@ -59,10 +59,11 @@ const suspension = (uid: string, suspended: boolean): Promise<unknown> =>
 const blocks = async (): Promise<FirebaseFirestore.DocumentData[]> =>
   (await db().collection("rejoin_blocks").get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 const google = { providerId: "google.com", uid: "google-123", email: EMAIL };
+const apple = { providerId: "apple.com", uid: "apple-456" };
 
 /** An account with every kind of identity the server can know. */
 async function importBad(uid = "bad"): Promise<void> {
-  await adminAuth().importUsers([{ uid, email: EMAIL, emailVerified: true, phoneNumber: PHONE, providerData: [google] }]);
+  await adminAuth().importUsers([{ uid, email: EMAIL, emailVerified: true, phoneNumber: PHONE, providerData: [google, apple] }]);
 }
 const trip = (): object => ({
   placeId: "villaggio", category: "malls", departureAt: Date.now() + 2 * 3600_000, expectedReturnAt: Date.now() + 30 * 3600_000,
@@ -91,16 +92,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const removeBlock = (contact: string, all: boolean): Promise<unknown> =>
+  ADMIN_HANDLERS.removeRejoinBlock(boss({ contact, all, note: "The number has a new owner" }));
+
 describe("coming back after a suspension (D3)", () => {
-  it("phone, email and Google are each refused for 12 months, then allowed", async () => {
+  it("phone, email, Google and Apple are each refused for 12 months, then allowed", async () => {
     await importBad();
     await profile("bad");
     await suspension("bad", true);
-    expect(await blocks()).toHaveLength(3);
-    expect(JSON.stringify(await blocks())).not.toMatch(/55500001|example|google-123/);
+    expect(await blocks()).toHaveLength(4);
+    expect(JSON.stringify(await blocks())).not.toMatch(/55500001|example|google-123|apple-456/);
     await deleteMyAccountHandler(call("bad"));
     const left = await blocks();
-    expect(left).toHaveLength(3);
+    expect(left).toHaveLength(4);
     for (const b of left) {
       expect(b.uid).toBeNull();
       expect(Math.round((b.until.toMillis() - Date.now()) / DAY)).toBe(365);
@@ -112,12 +116,17 @@ describe("coming back after a suspension (D3)", () => {
     await adminAuth().deleteUser("sameEmail");
     await adminAuth().importUsers([{ uid: "sameGoogle", providerData: [{ ...google, email: "new@example.com" }] }]);
     expect(await codeOf(profile("sameGoogle"))).toBe(BLOCKED);
+    await adminAuth().importUsers([{ uid: "sameApple", providerData: [apple] }]);
+    expect(await codeOf(profile("sameApple"))).toBe(BLOCKED);
     // They can ask the admin, also without a profile.
     expect(await codeOf(createSupportRequestHandler(call("samePhone", { topic: "other", text: "I bought this number" })))).toBe("ok");
+    expect(await codeOf(createSupportRequestHandler(call("samePhone", { topic: "other", text: "And one more question" })))).toBe(
+      "resource-exhausted/support-open-limit",
+    );
     // One day before the end, and at the end.
     expect((await runRejoinCleanup(new Date(Date.now() + 364 * DAY))).removed).toBe(0);
     expect(await codeOf(profile("samePhone"))).toBe(BLOCKED);
-    expect((await runRejoinCleanup(new Date(Date.now() + 366 * DAY))).removed).toBe(3);
+    expect((await runRejoinCleanup(new Date(Date.now() + 366 * DAY))).removed).toBe(4);
     expect(await codeOf(profile("samePhone"))).toBe("ok");
   });
 
@@ -176,7 +185,7 @@ describe("coming back after a suspension (D3)", () => {
     await suspension("bad", true);
     await adminAuth().updateUser("bad", { phoneNumber: "+97455500077" });
     await deleteMyAccountHandler(call("bad"));
-    expect(await blocks()).toHaveLength(4);
+    expect(await blocks()).toHaveLength(5);
     await adminAuth().createUser({ uid: "old", phoneNumber: PHONE });
     await adminAuth().createUser({ uid: "new", phoneNumber: "+97455500077" });
     expect(await codeOf(profile("old"))).toBe(BLOCKED);
@@ -218,8 +227,7 @@ describe("coming back after a suspension (D3)", () => {
     await importBad();
     await profile("bad");
     await suspension("bad", true);
-    const remove = (contact: string): Promise<unknown> =>
-      ADMIN_HANDLERS.removeRejoinBlock(boss({ contact, note: "The number has a new owner" }));
+    const remove = (contact: string): Promise<unknown> => removeBlock(contact, false);
     // While the account exists, the suspension itself decides.
     expect(await codeOf(remove(PHONE))).toBe("failed-precondition/account-exists");
     await deleteMyAccountHandler(call("bad"));
@@ -227,12 +235,87 @@ describe("coming back after a suspension (D3)", () => {
     // Typed as people write it: spaces, Arabic digits, without +974.
     expect(await remove("٥٥٥٠ ٠٠٠١")).toEqual({ removed: true });
     expect(await codeOf(remove(PHONE))).toBe("not-found/block-not-found");
-    expect(await blocks()).toHaveLength(2);
+    expect(await blocks()).toHaveLength(3);
     await adminAuth().createUser({ uid: "owner", phoneNumber: PHONE });
     expect(await codeOf(profile("owner"))).toBe("ok");
     const log = (await db().collection("admin_audit_logs").where("action", "==", "remove_rejoin_block").get()).docs;
     expect(log).toHaveLength(1);
     expect(JSON.stringify(log[0].data())).not.toMatch(/5550/);
+  });
+
+  it("a wrong suspension: one step frees phone, email, Google and Apple, of this person only", async () => {
+    await importBad();
+    await profile("bad");
+    await suspension("bad", true);
+    await deleteMyAccountHandler(call("bad"));
+    await adminAuth().createUser({ uid: "bad2", phoneNumber: "+97455500044" });
+    await profile("bad2");
+    await suspension("bad2", true);
+    await deleteMyAccountHandler(call("bad2"));
+    expect(await removeBlock(EMAIL, true)).toEqual({ removed: true });
+    expect(await blocks()).toHaveLength(1);
+    await importBad("back");
+    expect(await codeOf(profile("back"))).toBe("ok");
+  });
+
+  it("a number the suspended account no longer uses can be freed for its new owner", async () => {
+    await importBad();
+    await profile("bad");
+    await suspension("bad", true);
+    await adminAuth().updateUser("bad", { phoneNumber: "+97455500077" });
+    await adminAuth().createUser({ uid: "owner", phoneNumber: PHONE });
+    expect(await codeOf(profile("owner"))).toBe(BLOCKED);
+    expect(await removeBlock(PHONE, false)).toEqual({ removed: true });
+    expect(await codeOf(profile("owner"))).toBe("ok");
+    // What the account still uses stays blocked.
+    expect(await codeOf(removeBlock(EMAIL, false))).toBe("failed-precondition/account-exists");
+  });
+
+  it("a deletion that stopped half way does not lock the admin out", async () => {
+    await importBad();
+    await profile("bad");
+    await suspension("bad", true);
+    await db().doc("users/bad").delete();
+    expect(await removeBlock(PHONE, false)).toEqual({ removed: true });
+  });
+
+  it("a second suspended person with the same number does not take over the block", async () => {
+    await importBad();
+    await profile("bad");
+    await suspension("bad", true);
+    await adminAuth().updateUser("bad", { phoneNumber: "+97455500077" });
+    await adminAuth().createUser({ uid: "bad2", email: "bad2@example.com" });
+    await profile("bad2");
+    await adminAuth().updateUser("bad2", { phoneNumber: PHONE });
+    await suspension("bad2", true);
+    await suspension("bad2", false);
+    await adminAuth().deleteUser("bad2");
+    await adminAuth().createUser({ uid: "again", phoneNumber: PHONE });
+    expect(await codeOf(profile("again"))).toBe(BLOCKED);
+  });
+
+  it("Firebase does not answer: no suspension and no deletion without the blocks", async () => {
+    await importBad();
+    await profile("bad");
+    const getUser = adminAuth().getUser.bind(adminAuth());
+    const spy = vi.spyOn(adminAuth(), "getUser").mockImplementation((uid) =>
+      uid === "bad" ? Promise.reject(Object.assign(new Error("down"), { code: "auth/internal-error" })) : getUser(uid),
+    );
+    expect(await codeOf(suspension("bad", true))).toBe("auth/internal-error/down");
+    expect((await db().doc("account_status/bad").get()).get("suspended") ?? false).toBe(false);
+    spy.mockRestore();
+    await suspension("bad", true);
+    vi.spyOn(adminAuth(), "getUser").mockRejectedValue(Object.assign(new Error("down"), { code: "auth/internal-error" }));
+    expect(await codeOf(deleteMyAccountHandler(call("bad")))).toBe("auth/internal-error/down");
+    expect((await db().doc("users/bad").get()).exists).toBe(true);
+  });
+
+  it("support without a profile: only with a confirmed phone or email, never after a deletion", async () => {
+    const ask = (uid: string): Promise<string> =>
+      codeOf(createSupportRequestHandler(call(uid, { topic: "other", text: "I need some help please" })));
+    await adminAuth().createUser({ uid: "throwaway", email: "x@example.com", emailVerified: false });
+    expect(await ask("throwaway")).toBe("failed-precondition/confirm-contact-first");
+    expect(await ask("deleted")).toBe("unauthenticated/sign-in-required");
   });
 });
 
@@ -283,7 +366,10 @@ describe("updateProfile and removeProfilePhoto", () => {
     expect(await codeOf(removeProfilePhotoHandler(call("sara")))).toBe("permission-denied/account-suspended");
     await suspension("sara", false);
     const max = RATE_LIMITS.updateProfile.max;
-    for (let i = 0; i < max; i++) await codeOf(change({ bio: `Bio number ${"abcdefghijklmnopqrstuvwxyz"[i]}` }));
+    for (let i = 1; i < max; i++) {
+      // The refused try above counted too.
+      expect(await codeOf(change({ bio: `Bio number ${"abcdefghijklmnopqrstuvwxyz"[i]}` }))).toBe("ok");
+    }
     expect(await codeOf(change({ bio: "One more" }))).toMatch(/^resource-exhausted/);
   });
 
@@ -291,9 +377,11 @@ describe("updateProfile and removeProfilePhoto", () => {
     const file = bucket().file("users/sara/avatar.jpg");
     await file.save(await realJpeg(), { contentType: "image/jpeg" });
     await db().doc("users/sara").update({ photoPath: "users/sara/avatar.jpg" });
-    vi.spyOn(images, "deletePhoto").mockRejectedValueOnce(new Error("storage down"));
+    const broken = { file: () => ({ delete: () => Promise.reject(new Error("storage down")) }) };
+    const spy = vi.spyOn(firebase, "bucket").mockReturnValueOnce(broken as unknown as ReturnType<typeof bucket>);
     expect(await codeOf(removeProfilePhotoHandler(call("sara")))).not.toBe("ok");
     expect((await get()).photoPath).toBeNull();
+    spy.mockRestore();
     // The second try removes the file that was left.
     await removeProfilePhotoHandler(call("sara"));
     expect((await file.exists())[0]).toBe(false);

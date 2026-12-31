@@ -130,13 +130,14 @@ abstract final class AppRoutes {
     r'^/profile/help/requests/[A-Za-z0-9_-]{1,128}$',
   );
 
+  /// The help pages: open for a signed-in person without a profile too.
+  static bool isHelp(String path) =>
+      path == help || path == helpNew || _helpRequestPath.hasMatch(path);
+
   /// True when [path] needs a signed-in user with a profile. Matches route
   /// patterns too: traveler profiles are for signed-in users only (their
   /// photos and details are not public), and so are editing a trip, the
   /// request form and request pages (Phase 5). Trip details are public.
-  static bool isHelp(String path) =>
-      path == help || path == helpNew || _helpRequestPath.hasMatch(path);
-
   static bool isProtected(String path) =>
       protected.contains(path) ||
       _travelerPath.hasMatch(path) ||

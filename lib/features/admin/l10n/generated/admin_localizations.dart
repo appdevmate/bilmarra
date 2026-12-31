@@ -1535,6 +1535,24 @@ abstract class AdminLocalizations {
   /// **'After this, anyone with this phone number or email can open an account. The number or email is not saved in the log.'**
   String get rejoinRemoveHelp;
 
+  /// No description provided for @rejoinRemoveAllHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'After this, the person can come back with the phone number, email, Google or Apple account they had. The number or email is not saved in the log.'**
+  String get rejoinRemoveAllHelp;
+
+  /// No description provided for @rejoinAll.
+  ///
+  /// In en, this message translates to:
+  /// **'The suspension was a mistake: also free the other sign-ins of this person'**
+  String get rejoinAll;
+
+  /// No description provided for @rejoinAllHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this off when the phone number or email has a new owner.'**
+  String get rejoinAllHelp;
+
   /// No description provided for @rejoinNone.
   ///
   /// In en, this message translates to:

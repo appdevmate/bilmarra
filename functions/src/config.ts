@@ -54,7 +54,7 @@ export type PolicyVersions = Record<PolicyType, string>;
  */
 export const DEFAULT_POLICY_VERSIONS: PolicyVersions = {
   terms: "2026-12-15-draft",
-  privacy: "2026-12-15-draft",
+  privacy: "2026-12-31-draft",
   guidelines: "2026-12-15-draft",
 };
 

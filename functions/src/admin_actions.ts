@@ -21,7 +21,7 @@ import {
   requireOneOf,
 } from "./admin_guard";
 import { REMOVAL_REASONS, REPORT_DECISIONS, SUSPEND_REASONS, TripStatus, WORD_LIMITS } from "./config";
-import { adminAuth, db } from "./firebase";
+import { adminAuth, authUser, db } from "./firebase";
 import { deletePhoto } from "./images";
 import { currentWords, normalizeWord, wordsRef } from "./moderation";
 import { notify } from "./notify";
@@ -30,7 +30,7 @@ import { CLOSED, orderRef, prepareMove, writeMove } from "./order_writes";
 import { avatarPath } from "./profile";
 import { isVisibleStatus } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
-import { rejoinBlocksOf, writeRejoinBlocks } from "./rejoin";
+import { rejoinBlocksOf, prepareRejoinBlocks } from "./rejoin";
 import { isLive, systemCancel } from "./requests";
 import { endTrip } from "./trips";
 
@@ -53,9 +53,9 @@ export async function setSuspensionHandler(
   const reason = suspended ? requireOneOf(data.reason, SUSPEND_REASONS, "reason") : null;
   const note = requireNote(data.note);
   await enforceRateLimit(adminUid, "adminWrite", now);
-  const account = await adminAuth()
-    .getUser(uid)
-    .catch(() => null);
+  // Any other error than "no such user" stops here: without the account the
+  // phone and email would stay free, and the admin check would be skipped.
+  const account = await authUser(uid);
   if (account?.customClaims?.admin === true) throw new HttpsError("permission-denied", "target-is-admin");
 
   await db().runTransaction(async (tx) => {
@@ -69,6 +69,7 @@ export async function setSuspensionHandler(
     ]);
     if (!profile.exists) throw notFound("user");
     if (isSuspendedStatus(status) === suspended) return;
+    const addBlocks = suspended && account ? await prepareRejoinBlocks(tx, account, reason) : null;
     tx.set(statusRef(uid), {
       suspended,
       reason,
@@ -78,7 +79,7 @@ export async function setSuspensionHandler(
     });
     // Phase 10 (D3): the phone and email cannot be used for a new account.
     if (!suspended) blocked.docs.forEach((d) => tx.delete(d.ref));
-    else if (account) writeRejoinBlocks(tx, account, reason);
+    addBlocks?.();
     // The person's own banner: the reason group and the time, no note.
     if (own.exists) {
       tx.update(privateRef, { suspension: suspended ? { reason, at: FieldValue.serverTimestamp() } : null });

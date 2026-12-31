@@ -733,7 +733,7 @@ void main() {
         'refuse': <String>['drugs', 'مخدرات'],
         'check': <String>['alcohol'],
       });
-      await tap(tester, find.byType(Switch));
+      await tap(tester, find.byType(Switch).first);
       expect(admin.commands.last.data, <String, Object?>{
         'referralEnabled': false,
       });
@@ -773,9 +773,18 @@ void main() {
       expect(admin.commands.last.function, 'removeRejoinBlock');
       expect(admin.commands.last.data, <String, Object?>{
         'contact': '5512 3456',
+        'all': false,
         'note': 'The number has a new owner',
       });
       expect(find.byType(AlertDialog), findsNothing);
+
+      // A wrong suspension: everything of this person, and the help says so.
+      await tap(tester, find.byType(SwitchListTile).last);
+      await tap(tester, action('Take the block off'));
+      expect(find.textContaining('Google or Apple account'), findsOneWidget);
+      await tester.enterText(noteField, 'The suspension was wrong');
+      await tap(tester, confirm('Take the block off'));
+      expect(admin.commands.last.data['all'], isTrue);
     });
 
     testWidgets('a question of someone without a profile (Phase 10)', (

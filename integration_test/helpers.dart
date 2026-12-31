@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:bilmarra/core/localization/generated/app_localizations.dart';
 import 'package:bilmarra/core/preferences/preferences_provider.dart';
+import 'package:bilmarra/features/authentication/application/auth_providers.dart';
 import 'package:bilmarra/features/profile/application/profile_providers.dart';
 import 'package:bilmarra/main.dart' as app;
 import 'package:cloud_functions/cloud_functions.dart';
@@ -166,6 +167,39 @@ class Journey {
   ProviderContainer get providers =>
       ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
 
+  /// Waits until [field] of a document is [value] on the server: a button
+  /// that is gone does not prove that the step worked.
+  Future<void> serverSays(String path, String field, String value) async {
+    Object? last;
+    for (int i = 0; i < 40; i++) {
+      final http.Response r = await http.get(
+        Uri.parse(
+          'http://$_host:8080/v1/projects/$_project/databases/(default)'
+          '/documents/$path',
+        ),
+        headers: const <String, String>{'Authorization': 'Bearer owner'},
+      );
+      final Object? fields =
+          (jsonDecode(r.body) as Map<String, Object?>)['fields'];
+      last = fields is Map ? (fields[field] as Map?)?.values.first : null;
+      if ('$last' == value) return;
+      await rest();
+    }
+    throw TestFailure('$path $field is $last, not $value\n${_texts()}');
+  }
+
+  /// The own profile has a photo, or has none.
+  Future<void> photo({required bool shown}) => _until(
+    () => (providers.read(myProfileProvider).value?.photoPath != null) == shown,
+    shown ? 'the photo is saved' : 'the photo is gone',
+  );
+
+  /// What "Update" on the account page does.
+  Future<void> reloadAccount() async {
+    await providers.read(authRepositoryProvider).reloadUser();
+    await rest();
+  }
+
   // -------------------------------------------------------------- people
 
   /// Signs this phone in as [person] and waits for the profile.
@@ -316,6 +350,25 @@ Future<Person> account(String name, {bool phone = true}) async {
   final Object? uid =
       (jsonDecode(made.body) as Map<String, Object?>)['localId'];
   return Person(uid! as String, name, email, number);
+}
+
+/// Gives [uid] a confirmed phone, as if it was done on another phone.
+Future<void> addPhone(String uid) async {
+  final String digits = '${DateTime.now().microsecondsSinceEpoch}';
+  final http.Response r = await http.post(
+    Uri.parse(
+      'http://$_host:9099/identitytoolkit.googleapis.com/v1/projects/$_project/accounts:update',
+    ),
+    headers: const <String, String>{
+      'Authorization': 'Bearer owner',
+      'Content-Type': 'application/json',
+    },
+    body: jsonEncode(<String, Object?>{
+      'localId': uid,
+      'phoneNumber': '+9746${digits.substring(digits.length - 7)}',
+    }),
+  );
+  if (r.statusCode != 200) throw StateError('no phone: ${r.body}');
 }
 
 /// Moves the time limit of [orderId] to the past and has the 15-minute job

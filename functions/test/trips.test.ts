@@ -171,6 +171,10 @@ describe("trip input", () => {
     expect(parseTripInput(input({ minServiceFeeQar: 0, notes: null }), NOW).notes).toBeNull();
   });
 
+  it.each(["I give instant replies", "I install ACs", "Snapper fish"])("lets a normal text pass: %s", (text) => {
+    expect(hasContactOrLink(text)).toBe(false);
+  });
+
   it.each([
     "Call 5551 2345",
     "mail me a@b.co",

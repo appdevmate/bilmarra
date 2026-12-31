@@ -7,6 +7,7 @@ import '../domain/support_request.dart';
 extension SupportFailureMessage on SupportFailure {
   String message(AppLocalizations l10n) => switch (code) {
     SupportFailureCode.openLimit => l10n.helpOpenLimit,
+    SupportFailureCode.confirmFirst => l10n.helpConfirmFirst,
     SupportFailureCode.rateLimited => l10n.helpRateLimit,
     SupportFailureCode.closed => l10n.helpClosedNote,
     SupportFailureCode.full => l10n.helpFull,

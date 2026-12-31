@@ -1,5 +1,6 @@
 # ADR 0005: Authentication, accounts and the Firebase emulators (Phase 2)
 
+- Changed by ADR 0015 (Phase 10): profile writes.
 - Status: Accepted for Phase 2 (owner approved plan v2 on 15 Dec 2026;
   company review results in docs/PROGRESS.md)
 - Plan: docs/plans/phase-2-plan.md
@@ -55,16 +56,15 @@
 - Per-user rate limits in server-only `rate_limits/{uid}`.
 
 ### Security rules
-- `users`: signed-in read; owner may change only displayName, photoPath,
-  city, bio (`affectedKeys().hasOnly`, lengths, server time, no phone/email
-  patterns, photoPath must be their own avatar path).
+- `users`: signed-in read; no client writes since Phase 10 (ADR 0015):
+  `updateProfile`, `setProfilePhoto` and `removeProfilePhoto` write it.
 - `user_private`: owner read; owner may change only preferredLanguage.
 - `saved_locations/{uid}_{0-9}`: owner only; fixed IDs cap it at 10.
 - `app_settings`: public read, no writes. Everything else denied.
-- Storage `users/{uid}/avatar.jpg`: owner write, JPEG only (the app always
-  re-encodes to JPEG, so PNG/HEIC uploads are refused on purpose), max 2 MB,
-  only with an active (not suspended) profile. This cross-service rule costs
-  one Firestore read per upload and needs the Storage-to-Firestore permission
+- Storage: the app uploads to `avatar_uploads/{uid}/pending.jpg` (JPEG, max
+  2 MB, active profile) and `setProfilePhoto` writes `users/{uid}/avatar.jpg`.
+  Others read it only while the profile names it. These cross-service rules
+  cost up to two Firestore reads and needs the Storage-to-Firestore permission
   that Firebase grants when the rules are first deployed.
 - Photos are re-encoded in the app (EXIF and GPS removed) before upload.
 

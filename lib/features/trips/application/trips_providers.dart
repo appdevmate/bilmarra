@@ -60,6 +60,16 @@ final exactTripsRefusedProvider = NotifierProvider<ExactTripsRefused, bool>(
   ExactTripsRefused.new,
 );
 
+/// Signed in without a confirmed phone: the one case where the person can do
+/// something about rounded times.
+final phoneOpensExactTimesProvider = Provider<bool>(
+  (ref) => ref.watch(
+    authStateProvider.select(
+      (AsyncValue<AuthUser?> a) => a.value != null && !a.value!.hasPhone,
+    ),
+  ),
+);
+
 /// Which trips collection discovery reads: `trips`, or `trips_public`, the
 /// backend copy with rounded times and no notes. A change rebuilds the
 /// repository and every list that uses it.
@@ -72,7 +82,7 @@ final tripsCollectionProvider = Provider<String>(
 );
 
 /// Exact or rounded time labels: follows the data, not the sign-in.
-final showsExactTimesProvider = Provider.family<bool, Trip>(
+final showsExactTimesProvider = Provider.autoDispose.family<bool, Trip>(
   (ref, Trip trip) =>
       !trip.timesRounded &&
       (trip.traveler.isCurrentUser ||

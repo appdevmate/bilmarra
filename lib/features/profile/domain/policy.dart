@@ -14,7 +14,7 @@ class PolicyVersions {
   /// default (functions/src/config.ts). Texts are drafts for legal review.
   static const PolicyVersions fallback = PolicyVersions(
     terms: '2026-12-15-draft',
-    privacy: '2026-12-15-draft',
+    privacy: '2026-12-31-draft',
     guidelines: '2026-12-15-draft',
   );
 

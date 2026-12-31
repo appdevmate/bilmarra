@@ -297,6 +297,7 @@ describe("every storage path x every kind of person", () => {
 
   it.each(Object.keys(FILES))("%s", async (key) => {
     const row = FILES[key];
+    await seed((db) => setDoc(doc(db, "users/cust"), { photoPath: "users/cust/avatar.jpg" }, { merge: true }));
     await seed((db) =>
       setDoc(doc(db, `conversations/r1/messages/cust_${UUID}`), { senderId: "cust", photoPath: `chat_photos/r1/${CHAT_FILE}.jpg` }),
     );

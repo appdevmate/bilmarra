@@ -10,7 +10,7 @@ import { CallableRequest, HttpsError } from "firebase-functions/https";
 import { adminInput, adminLog, invalid, refuseOwn, requireAdmin, requireId, requireOneOf } from "./admin_guard";
 import { requireUid } from "./auth_guard";
 import { SUPPORT_LIMITS, SUPPORT_TOPICS } from "./config";
-import { db } from "./firebase";
+import { authUser, db } from "./firebase";
 import { notify } from "./notify";
 import { enforceRateLimit } from "./rate_limit";
 
@@ -28,6 +28,19 @@ function addMessage(tx: Transaction, id: string, byRole: "person" | "admin", tex
   tx.create(supportRef(id).collection("messages").doc(), { byRole, text, createdAt: FieldValue.serverTimestamp() });
 }
 
+/**
+ * Someone without a profile (a blocked phone or email, Phase 10) may ask one
+ * question at a time, with a confirmed phone or email. A deleted account has
+ * no sign-in any more, although its token still works for a short time.
+ */
+async function maxOpenFor(uid: string): Promise<number> {
+  if ((await db().collection("users").doc(uid).get()).exists) return SUPPORT_LIMITS.maxOpen;
+  const user = await authUser(uid);
+  if (!user) throw new HttpsError("unauthenticated", "sign-in-required");
+  if (!user.phoneNumber && !user.emailVerified) throw new HttpsError("failed-precondition", "confirm-contact-first");
+  return 1;
+}
+
 /** createSupportRequest: a new question, maybe about one of their orders. */
 export async function createSupportRequestHandler(
   request: CallableRequest<unknown>,
@@ -39,13 +52,14 @@ export async function createSupportRequestHandler(
   const text = parseText(data.text);
   const orderId = data.orderId === undefined || data.orderId === null ? null : requireId(data.orderId, "orderId");
   await enforceRateLimit(uid, "createSupportRequest", now);
+  const maxOpen = await maxOpenFor(uid);
   const ref = db().collection("support_requests").doc();
   await db().runTransaction(async (tx) => {
     const [open, about] = await Promise.all([
       tx.get(db().collection("support_requests").where("uid", "==", uid).where("status", "in", ["waiting", "answered"])),
       orderId ? tx.get(db().collection("trip_requests").doc(orderId)) : Promise.resolve(null),
     ]);
-    if (open.size >= SUPPORT_LIMITS.maxOpen) throw new HttpsError("resource-exhausted", "support-open-limit");
+    if (open.size >= maxOpen) throw new HttpsError("resource-exhausted", "support-open-limit");
     // Someone else's order looks the same as a missing one.
     if (about && about.get("customerId") !== uid && about.get("travelerId") !== uid) {
       throw new HttpsError("not-found", "order-not-found");

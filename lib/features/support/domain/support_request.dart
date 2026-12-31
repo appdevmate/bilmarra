@@ -59,6 +59,9 @@ enum SupportFailureCode {
   closed,
   full,
   invalidText,
+
+  /// Without a profile a confirmed phone or email is needed (Phase 10).
+  confirmFirst,
   notFound,
   network,
   unknown,
@@ -78,6 +81,8 @@ SupportFailure mapSupportError(
   String code,
   String? message,
 ) => SupportFailure(switch ((code, message)) {
+  ('failed-precondition', 'confirm-contact-first') =>
+    SupportFailureCode.confirmFirst,
   ('resource-exhausted', 'support-open-limit') => SupportFailureCode.openLimit,
   ('resource-exhausted', 'support-messages-limit') => SupportFailureCode.full,
   ('resource-exhausted', _) => SupportFailureCode.rateLimited,

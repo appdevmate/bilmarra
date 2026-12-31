@@ -1,3 +1,5 @@
+import '../../../shared/utils/contact_check.dart';
+
 /// Validation for profile and address forms (same limits as the backend
 /// and the security rules). Returns null when valid.
 enum ProfileFieldError { required, tooShort, tooLong, contactInfo }
@@ -7,15 +9,10 @@ abstract final class ProfileValidators {
   static const int nameMax = 50;
   static const int bioMax = 300;
 
-  static final RegExp _digits = RegExp('[0-9٠-٩۰-۹]{8,}');
-  static final RegExp _separators = RegExp(r'[\s.\-]');
-  static final RegExp _email = RegExp(r'[^\s@]+@[^\s@]+\.[^\s@]+');
-
-  /// Phone numbers and emails are not allowed in public text: contact
-  /// details stay private (golden rule).
+  /// Contact details stay private (golden rule): no numbers, emails, links or
+  /// social media names in public text.
   static bool hasContactInfo(String text) =>
-      _digits.hasMatch(text.replaceAll(_separators, '')) ||
-      _email.hasMatch(text);
+      ContactCheck.hasContactOrLink(text);
 
   static ProfileFieldError? displayName(String? value) {
     final String v = (value ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');

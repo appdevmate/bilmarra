@@ -1,3 +1,5 @@
+import '../../../shared/utils/contact_check.dart';
+
 import 'dart:typed_data';
 
 import '../../trips/domain/trip_draft.dart' show parseWholeNumber;
@@ -158,26 +160,9 @@ enum RequestFieldError {
 /// Device-side checks with the same limits as the backend (which checks
 /// everything again). Pure: unit tested.
 abstract final class RequestValidator {
-  static final RegExp _digits = RegExp(r'[0-9٠-٩۰-۹]{8,}');
-  static final RegExp _separators = RegExp(r'[\s.\-]');
-  static final RegExp _email = RegExp(r'[^\s@]+@[^\s@]+\.[^\s@]+');
-  static final RegExp _link = RegExp(
-    r'(https?://|www\.|\bwa\.me\b|\bt\.me\b|\b[a-z0-9-]+\.(com|net|org|qa|me|io|ly|app|co|info|biz)\b)',
-    caseSensitive: false,
-  );
-  static final RegExp _handle = RegExp(r'(^|[^\w@])@[A-Za-z0-9_.]{3,}');
-  static final RegExp _apps = RegExp(
-    r'(whats\s*app|wh?ats?ap|telegram|insta(gram)?|snap(chat)?|tik\s*tok|واتس|واتساب|تلغرام|تليجرام|انستا|إنستا|سناب|تيك\s*توك)',
-    caseSensitive: false,
-  );
-
-  /// Same idea as the backend's hasContactOrLink (validation.ts).
+  /// The same check as the backend's hasContactOrLink.
   static bool hasContactOrLink(String text) =>
-      _digits.hasMatch(text.replaceAll(_separators, '')) ||
-      _email.hasMatch(text) ||
-      _link.hasMatch(text) ||
-      _handle.hasMatch(text) ||
-      _apps.hasMatch(text);
+      ContactCheck.hasContactOrLink(text);
 
   /// Basic link shape. The backend also refuses social, messaging and
   /// short-link hosts (functions/src/config.ts BLOCKED_LINK_HOSTS).

@@ -18,7 +18,7 @@ Written by the build team. The independent check is in "Company review".
 | CRYPTO-1/2 | Own cryptography | Passed: only HMAC-SHA256 and secure random on the server; the key is a function secret | `secrets.ts` |
 | AUTH-1 | Sign-in is done by Firebase Auth; the server checks the token for each call | Passed: every callable refuses a guest | `security_callables.test.ts` |
 | AUTH-2 | Rights | Passed: every collection, file path and callable x 7 kinds of person | `security_rules.test.ts`, `security_callables.test.ts` |
-| AUTH-3 | Sensitive steps need a fresh sign-in | Passed for account deletion (5 minutes) and password change. Phone and email change: Firebase asks for it. Admin second step: Later (BLM-R-0032) | `account.ts`, `firebase_auth_repository.dart` |
+| AUTH-3 | Sensitive steps need a fresh sign-in | Passed for account deletion (5 minutes) and password change. Adding a phone or an email: Listed, no fresh sign-in is asked (BLM-T-0108). Admin second step: Later (BLM-R-0032) | `account.ts`, `firebase_auth_repository.dart` |
 | NETWORK-1 | Encrypted traffic | Passed: clear text only in the debug build, for the emulators | `src/debug/AndroidManifest.xml` |
 | NETWORK-2 | Certificate pinning | Listed: not used. Firebase changes its certificates; a wrong pin locks everyone out | |
 | PLATFORM-1 | Deep links | Passed: ids are checked by pattern, protected pages ask for sign-in | `app_routes.dart`, `auth_redirect.dart` |
@@ -30,19 +30,22 @@ Written by the build team. The independent check is in "Company review".
 | RESILIENCE | Changed copies of the app | Listed: App Check is on for each callable outside the emulators. The server trusts nothing from the app | `index.ts` |
 | PRIVACY-1 | Only needed data | Fixed: exact trip times only with a confirmed phone (D4) | `firestore.rules` |
 | PRIVACY-2 | People cannot be followed | Listed: guests see the traveler's name and photo (BLM-R-0014, accepted) | |
-| PRIVACY-3/4 | The person knows and decides | Fixed: the delete screen and the privacy text name what stays. Clean-up job and "Your data" page: Phase 10B | |
+| PRIVACY-3/4 | The person knows and decides | Fixed: the delete screen and the privacy text (new version) name what stays, and the 12-month block. The clean-up job and the "Your data" page come in Phase 10B: until then this point is not finished | |
 
 ## Attack test
-`functions/test/e2e/attacks.e2e.test.ts`: 55 attacks by signed-in people with
-the real client on the running emulators (18 writes, 14 reads, 5 files, 18
-functions). All refused, and the data of the victims did not change.
+`functions/test/e2e/attacks.e2e.test.ts`: 57 attacks by signed-in people with
+the real client on the running emulators (18 writes, 16 reads, 5 files, 18
+functions). Each function attack is right except for the attack itself, and
+must get the exact answer. All refused, and the data of the victims did not change.
 
 ## Taking over an account
 - **Old phone number with a new owner.** The new owner can sign in with an SMS
   code: this is how phone sign-in works. Listed. Help: people are asked to add
   an email; support can close an account. Text for the help page: Phase 11.
-- **Change of phone, email or password.** Firebase refuses it when the sign-in
-  is old. A changed email must be confirmed first.
+- **Change of phone or email.** The app has no change, it only adds one that is
+  missing. Someone with an unlocked phone can add their own number to an
+  account that has none, and sign in with it later. Listed, BLM-T-0108: ask
+  for a fresh sign-in first.
 - **A notice to the owner.** Firebase sends an email to the old address when
   the email changes (real project only). No notice for a changed phone:
   Listed, BLM-T-0108.
@@ -66,7 +69,8 @@ people. No `.env`, key store or Firebase file is in git.
 ## For Phase 11 (real project)
 App Check enforcement for Firestore, Storage and sign-in; protection against
 guessing emails; SMS only for Qatar with a daily limit; password policy;
-second step for the admin; HMAC secret; budget alert; iPhone backup check;
+second step for the admin; two function secrets, `ORDER_CODE_SECRET` and
+`ID_HASH_SECRET` (the second one must never be replaced without a version); budget alert; iPhone backup check;
 lawyer check of the 6, 12 and 24 months and of the 12-month block.
 
 ## Company review

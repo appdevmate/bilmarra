@@ -34,7 +34,7 @@ const now = new Date();
 await db.doc("app_settings/public").set({
   policyVersions: {
     terms: "2026-12-15-draft",
-    privacy: "2026-12-15-draft",
+    privacy: "2026-12-31-draft",
     guidelines: "2026-12-15-draft",
   },
   internationalTripsEnabled: false,

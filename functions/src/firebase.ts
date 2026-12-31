@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+import { getAuth, type UserRecord } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 
@@ -20,3 +20,16 @@ export const db = (): ReturnType<typeof getFirestore> => getFirestore(app());
 export const adminAuth = (): ReturnType<typeof getAuth> => getAuth(app());
 export const bucket = (): ReturnType<ReturnType<typeof getStorage>["bucket"]> =>
   getStorage(app()).bucket();
+
+/**
+ * The sign-in account, or null when there is none. Every other error is
+ * thrown: "Firebase did not answer" must never look like "no such person".
+ */
+export async function authUser(uid: string): Promise<UserRecord | null> {
+  try {
+    return await adminAuth().getUser(uid);
+  } catch (error) {
+    if ((error as { code?: unknown }).code === "auth/user-not-found") return null;
+    throw error;
+  }
+}

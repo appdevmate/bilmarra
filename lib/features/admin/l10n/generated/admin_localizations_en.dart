@@ -968,6 +968,18 @@ class AdminLocalizationsEn extends AdminLocalizations {
       'After this, anyone with this phone number or email can open an account. The number or email is not saved in the log.';
 
   @override
+  String get rejoinRemoveAllHelp =>
+      'After this, the person can come back with the phone number, email, Google or Apple account they had. The number or email is not saved in the log.';
+
+  @override
+  String get rejoinAll =>
+      'The suspension was a mistake: also free the other sign-ins of this person';
+
+  @override
+  String get rejoinAllHelp =>
+      'Leave this off when the phone number or email has a new owner.';
+
+  @override
   String get rejoinNone => 'There is no block for this phone number or email.';
 
   @override

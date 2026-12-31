@@ -228,6 +228,7 @@ class _RejoinForm extends StatefulWidget {
 class _RejoinFormState extends State<_RejoinForm> {
   final TextEditingController _contact = TextEditingController();
   String? _error;
+  bool _all = false;
 
   @override
   void dispose() {
@@ -244,10 +245,10 @@ class _RejoinFormState extends State<_RejoinForm> {
     await askAndRun(
       context,
       title: l.rejoinRemove,
-      help: l.rejoinRemoveHelp,
+      help: _all ? l.rejoinRemoveAllHelp : l.rejoinRemoveHelp,
       noteRequired: true,
       command: (_, String? note) =>
-          AdminCommand.removeRejoinBlock(contact, note: note),
+          AdminCommand.removeRejoinBlock(contact, all: _all, note: note),
     );
   }
 
@@ -266,6 +267,13 @@ class _RejoinFormState extends State<_RejoinForm> {
             labelText: l.rejoinContact,
             errorText: _error,
           ),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.rejoinAll),
+          subtitle: Text(l.rejoinAllHelp),
+          value: _all,
+          onChanged: (bool v) => setState(() => _all = v),
         ),
         const SizedBox(height: 12),
         ActionButton(

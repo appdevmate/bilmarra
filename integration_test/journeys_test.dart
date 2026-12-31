@@ -63,8 +63,9 @@ bool Function(Widget) _isAccept(Journey j) {
 }
 
 /// From "I'm shopping" to "I'm here". Starts and ends as the traveler.
-Future<void> bring(Journey j) async {
+Future<void> bring(Journey j, String id) async {
   await j.tapText(j.l.orderShopAction);
+  await j.serverSays('orders/$id', 'status', 'shopping');
   await j.gone(find.text(j.l.orderShopAction));
   await j.tapText(j.l.orderBuyAction);
   await j.see(find.text(j.l.orderBuyTitle));
@@ -140,12 +141,15 @@ Future<void> wholeOrder(Journey j) async {
   await j.tap(find.byWidgetPredicate(_isAccept(j)));
   await j.tapText(j.l.requestAcceptYes);
   await j.see(find.text(j.l.requestAcceptedMessage));
+  await j.see(_agreedFee(25));
 
   // The order, up to the handover.
   await j.be(traveler);
   await j.open(details(id));
+  await j.see(_agreedFee(25));
+  await j.serverSays('orders/$id', 'agreedFeeQar', '25');
   await j.tapText(j.l.orderAcceptAction); // the customer said yes last
-  await bring(j);
+  await bring(j, id);
   await j.be(customer);
   await j.open(details(id));
   await j.tapText(j.l.orderShowCodeAction);
@@ -169,7 +173,7 @@ Future<void> wholeOrder(Journey j) async {
   if (sure.evaluate().isNotEmpty) await j.tap(sure);
 
   // 24 hours later the order completes by itself.
-  await j.gone(find.text(j.l.orderGotItAction));
+  await j.serverSays('orders/$id', 'status', 'customer_confirmed');
   await endWaitingTime(id);
 
   // Both write a review. The second one publishes both.
@@ -179,6 +183,14 @@ Future<void> wholeOrder(Journey j) async {
   await writeReview(j, 'Clear and quick');
   await j.see(find.text(j.l.reviewPublished));
 }
+
+/// "Fee agreed: 25 QAR", in both languages.
+Finder _agreedFee(int fee) => find.byWidgetPredicate(
+  (Widget w) =>
+      w is Text &&
+      w.style?.fontWeight == FontWeight.w600 &&
+      RegExp('(^|[^0-9])$fee([^0-9]|\$)').hasMatch(w.data ?? ''),
+);
 
 /// A message in the list, not the text in the input field.
 Finder _message(String text) => find.descendant(
@@ -238,9 +250,10 @@ void main() {
     await j.open('/profile/edit');
     await j.tap(find.byTooltip(j.l.photoChange));
     await j.tapText(j.l.photoFromGallery);
-    await j.rest(3000);
+    await j.photo(shown: true);
     await j.tap(find.byTooltip(j.l.photoChange));
-    await j.tapText(j.l.photoRemove); // only offered when there is a photo
+    await j.tapText(j.l.photoRemove);
+    await j.photo(shown: false);
     await j.type(j.field(j.l.profileNameLabel), 'Noor Changed');
     await j.tapText(j.l.save);
     await j.open('/profile');
@@ -293,7 +306,7 @@ void main() {
 
   journey('problem', (Journey j) async {
     final (_, Person customer, String id) = await agreed(j);
-    await bring(j);
+    await bring(j, id);
     await j.be(customer);
     await j.open(details(id));
     await j.tap(find.byTooltip(j.l.orderMore));
@@ -306,6 +319,16 @@ void main() {
 
   journey('chat', (Journey j) async {
     final (Person traveler, Person customer, String id) = await agreed(j);
+    final Finder number = find.textContaining(traveler.phone!.substring(4));
+    // Before it is shared, the customer finds no number, also in the order.
+    await j.be(customer);
+    await j.open(details(id));
+    await j.see(find.text(j.l.orderCancelAction));
+    expect(number, findsNothing);
+    await j.open('${details(id)}/chat');
+    await j.see(find.text(j.l.chatInputHint));
+    expect(number, findsNothing);
+    await j.be(traveler);
     await j.open('${details(id)}/chat');
     await j.type(find.byType(TextField), 'Hello Celine');
     await j.tap(find.byTooltip(j.l.chatSend));
@@ -319,12 +342,23 @@ void main() {
     await j.be(customer);
     await j.open('${details(id)}/chat');
     await j.see(_message('Hello Celine'));
-    await j.see(find.textContaining(traveler.phone!.substring(4)));
+    await j.see(number);
     await j.tap(find.byTooltip(j.l.chatMenu));
     await j.tapText(j.l.chatReport);
     await j.tap(find.byWidgetPredicate((Widget w) => w is RadioListTile).first);
     await j.tapText(j.l.reportSend);
     await j.see(find.text(j.l.reportSent));
+
+    // Sharing ends: the number is gone for the customer.
+    await j.be(traveler);
+    await j.open('${details(id)}/chat');
+    await j.tap(find.byTooltip(j.l.chatMenu));
+    await j.tapText(j.l.chatStopSharing);
+    await j.see(find.text(j.l.chatStopped));
+    await j.be(customer);
+    await j.open('${details(id)}/chat');
+    await j.see(find.text(j.l.chatNumberNotShared));
+    expect(number, findsNothing);
   });
 
   journey('help', (Journey j) async {
@@ -343,10 +377,17 @@ void main() {
     await j.person('Tariq Traveler');
     final String trip = await j.trip(notes: 'Secret note');
     // Without a confirmed phone (D4) the notes never reach the phone.
-    await j.person('Nora NoPhone', phone: false);
+    final Person nora = await j.person('Nora NoPhone', phone: false);
     await j.open('/trips/$trip');
     await j.see(find.text(j.l.detailsTimesPhoneNote));
     expect(find.textContaining('Secret note'), findsNothing);
+    // The phone is confirmed on another phone: after "try again" (here: a new
+    // look at the account) the exact page opens, with a new token.
+    await addPhone(nora.uid);
+    await j.reloadAccount();
+    await j.open('/');
+    await j.open('/trips/$trip');
+    await j.see(find.textContaining('Secret note'));
     await j.person('Celine Customer');
     await j.open('/trips/$trip');
     await j.see(find.textContaining('Secret note'));

@@ -24,6 +24,10 @@ enum AppFailureCode {
   /// Name or bio holds a word that is not allowed (Phase 10).
   textNotAllowed,
 
+  /// Name or bio holds a number, a link or a social media name.
+  contactInText,
+  suspended,
+
   /// This phone, email or account belonged to a suspended person (Phase 10,
   /// D3). The text stays neutral: it can also be a new owner.
   blocked,

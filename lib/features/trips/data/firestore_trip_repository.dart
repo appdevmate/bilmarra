@@ -181,14 +181,16 @@ class FirestoreTripRepository implements TripRepository {
 
   @override
   Future<Trip?> fetchTrip(String id) async {
-    final Trip? trip = await _fetchFrom(_source.collection, id);
-    // The public copy has open trips only. A closed trip of their own is
+    final String first = _source.collection;
+    final Trip? trip = await _fetchFrom(first, id);
+    if (trip != null || _currentUid() == null) return trip;
+    // The public copy has open trips only: a closed trip of their own is
     // still in `trips` for its traveler, also without a phone or suspended.
-    return trip == null &&
-            _source.collection == TripSource.public &&
-            _currentUid() != null
-        ? _fetchFrom(TripSource.exact, id)
-        : trip;
+    // And when `trips` said no, an open trip is still in the public copy.
+    return _fetchFrom(
+      first == TripSource.public ? TripSource.exact : TripSource.public,
+      id,
+    );
   }
 
   Future<Trip?> _fetchFrom(String from, String id) async {

@@ -35,9 +35,9 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "users/alice"), { displayName: "Alice" });
+    await setDoc(doc(db, "users/alice"), { displayName: "Alice", photoPath: "users/alice/avatar.jpg" });
     await setDoc(doc(db, "users/bob"), { displayName: "Bob" });
-    await setDoc(doc(db, "users/dana"), { displayName: "Dana" });
+    await setDoc(doc(db, "users/dana"), { displayName: "Dana", photoPath: "users/dana/avatar.jpg" });
     await setDoc(doc(db, "account_status/dana"), { suspended: true });
     await uploadBytes(ref(ctx.storage(), "users/alice/avatar.jpg"), small, jpeg);
   });
@@ -228,6 +228,14 @@ describe("request photos (Phase 5)", () => {
     await assertFails(uploadBytes(ref(storage("alice"), "request_photos/r1.jpg"), small, jpeg));
     await assertFails(uploadBytes(ref(storage("alice"), "request_photos/new.jpg"), small, jpeg));
     await assertFails(deleteObject(ref(storage("alice"), "request_photos/r1.jpg")));
+  });
+});
+
+describe("Phase 10", () => {
+  it("a removed profile photo is closed at once, also when the file is still there", async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "users/alice"), { displayName: "Alice", photoPath: null }));
+    await assertFails(getBytes(ref(storage("bob"), "users/alice/avatar.jpg")));
+    await assertSucceeds(getBytes(ref(storage("alice"), "users/alice/avatar.jpg")));
   });
 });
 

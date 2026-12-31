@@ -10,6 +10,8 @@
  * the account exists. An admin can take a block away, because a phone
  * number can get a new owner.
  */
+import { randomUUID } from "node:crypto";
+
 import type { UserRecord } from "firebase-admin/auth";
 import { DocumentData, FieldValue, Timestamp, Transaction } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
@@ -17,7 +19,7 @@ import { CallableRequest, HttpsError } from "firebase-functions/https";
 import { isSuspendedStatus, statusRef } from "./account_status";
 import { adminInput, adminLog, invalid, requireAdmin, requireNote } from "./admin_guard";
 import { REJOIN_BLOCK_DAYS } from "./config";
-import { adminAuth, db } from "./firebase";
+import { adminAuth, authUser, db } from "./firebase";
 import { enforceRateLimit } from "./rate_limit";
 import { keyedHash } from "./secrets";
 import { toWesternDigits } from "./validation";
@@ -44,11 +46,21 @@ function identifiers(user: Identity): string[] {
   return ids;
 }
 
-/** Adds the blocks of a suspended person, in the transaction. Older ones stay. */
-export function writeRejoinBlocks(tx: Transaction, user: Identity, reason: string | null): void {
-  for (const id of identifiers(user)) {
-    tx.set(blocks().doc(id), { uid: user.uid, reason, until: null, createdAt: FieldValue.serverTimestamp() });
-  }
+/**
+ * Adds the blocks of a suspended person. Reads first and gives back the
+ * write, because a transaction reads before it writes. A block that came
+ * from someone else stays theirs: lifting this suspension must not free it.
+ */
+export async function prepareRejoinBlocks(tx: Transaction, user: Identity, reason: string | null): Promise<() => void> {
+  const refs = identifiers(user).map((id) => blocks().doc(id));
+  if (refs.length === 0) return () => undefined;
+  const old = await tx.getAll(...refs);
+  return () => {
+    for (const doc of old) {
+      if (doc.exists && doc.get("uid") !== user.uid) continue;
+      tx.set(doc.ref, { uid: user.uid, reason, until: null, group: null, createdAt: FieldValue.serverTimestamp() });
+    }
+  };
 }
 
 /** Lifting a suspension takes the blocks away (a query, so read first). */
@@ -57,22 +69,26 @@ export const rejoinBlocksOf = (tx: Transaction, uid: string): Promise<FirebaseFi
 
 /** Account deletion of a suspended person: the phone or email of today too. */
 export async function blockIdentifiers(uid: string): Promise<void> {
-  const user = await adminAuth()
-    .getUser(uid)
-    .catch(() => null);
+  const user = await authUser(uid);
   if (!user) return;
   await db().runTransaction(async (tx) => {
     const status = await tx.get(statusRef(uid));
-    if (isSuspendedStatus(status)) writeRejoinBlocks(tx, user, (status.get("reason") as string | null) ?? null);
+    if (!isSuspendedStatus(status)) return;
+    (await prepareRejoinBlocks(tx, user, (status.get("reason") as string | null) ?? null))();
   });
 }
 
-/** The account is gone: the 12 months start, and the uid goes. */
+/**
+ * The account is gone: the 12 months start, and the uid goes. A random group
+ * id keeps the blocks of one person together, so an admin can take back a
+ * mistake as a whole.
+ */
 export async function startRejoinBlock(uid: string, now: Date = new Date()): Promise<void> {
   const mine = await blocks().where("uid", "==", uid).get();
   const batch = db().batch();
   const until = Timestamp.fromMillis(now.getTime() + REJOIN_BLOCK_DAYS * DAY_MS);
-  for (const doc of mine.docs) batch.update(doc.ref, { uid: null, until });
+  const group = randomUUID();
+  for (const doc of mine.docs) batch.update(doc.ref, { uid: null, until, group });
   await batch.commit();
 }
 
@@ -116,15 +132,23 @@ export async function runRejoinCleanup(now: Date = new Date()): Promise<{ remove
 }
 
 /**
- * removeRejoinBlock (admin): {contact, note}. The contact is hashed and
- * never stored or logged.
+ * removeRejoinBlock (admin): {contact, all, note}. The contact is hashed and
+ * never stored or logged. `all: false` is for a number or email with a new
+ * owner; `all: true` takes back every block of the same person, also Google
+ * and Apple, which nobody can type.
+ *
+ * While the suspended account still uses the contact, the suspension itself
+ * must be lifted. A contact it no longer has, or an account that is half
+ * deleted, can be freed here.
  */
 export async function removeRejoinBlockHandler(
   request: CallableRequest<unknown>,
   now: Date = new Date(),
 ): Promise<{ removed: true }> {
   const adminUid = await requireAdmin(request);
-  const data = adminInput(request.data, ["contact", "note"]);
+  const data = adminInput(request.data, ["contact", "all", "note"]);
+  if (typeof data.all !== "boolean") throw invalid("all");
+  const all = data.all;
   if (typeof data.contact !== "string") throw invalid("contact");
   const contact = toWesternDigits(data.contact.trim());
   const phone = contact.replace(/[\s()-]/g, "");
@@ -138,12 +162,21 @@ export async function removeRejoinBlockHandler(
   if (id === null) throw invalid("contact");
   const note = requireNote(data.note);
   await enforceRateLimit(adminUid, "adminWrite", now);
+  const owner = ((await blocks().doc(id).get()).get("uid") as string | null | undefined) ?? null;
+  const account = owner === null ? null : await authUser(owner);
+  const stillUsed = account !== null && identifiers(account).includes(id);
   return db().runTransaction(async (tx) => {
     const block = await tx.get(blocks().doc(id));
     if (!block.exists) throw new HttpsError("not-found", "block-not-found");
-    // While the account exists the suspension itself must be lifted.
-    if (block.get("uid") !== null) throw new HttpsError("failed-precondition", "account-exists");
+    const uid = block.get("uid") as string | null;
+    // Changed since the look above: the admin tries again.
+    if (uid !== owner && uid !== null) throw new HttpsError("aborted", "block-changed");
+    const profile = uid === null ? null : await tx.get(db().collection("users").doc(uid));
+    if (uid !== null && stillUsed && profile?.exists) throw new HttpsError("failed-precondition", "account-exists");
+    const group = block.get("group") as string | null | undefined;
+    const family = all && uid === null && group ? await tx.get(blocks().where("group", "==", group)) : null;
     tx.delete(block.ref);
+    family?.docs.filter((d) => d.id !== id).forEach((d) => tx.delete(d.ref));
     adminLog(tx, {
       adminUid,
       action: "remove_rejoin_block",

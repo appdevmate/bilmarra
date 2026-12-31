@@ -15,12 +15,17 @@ service firebase.storage {
         && (!firestore.exists(status) || firestore.get(status).data.suspended != true);
     }
 
+    function showsPhoto(uid) {
+      return firestore.get(/databases/(default)/documents/users/$(uid)).data.get('photoPath', null) != null;
+    }
+
     // Written only by setProfilePhoto (re-encoded) and removed only by
     // removeProfilePhoto and account deletion.
     match /users/{uid}/avatar.jpg {
       // The photo of a suspended person is closed like that of a missing one.
+      // So is a photo that the profile no longer names.
       allow read: if request.auth != null
-        && (request.auth.uid == uid || hasActiveProfile(uid));
+        && (request.auth.uid == uid || (hasActiveProfile(uid) && showsPhoto(uid)));
       allow write: if false;
     }
 

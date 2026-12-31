@@ -55,6 +55,7 @@ describe("firestore.indexes.json covers the app's queries", () => {
     ["by category", ["status ASCENDING", "category ASCENDING", "expectedReturnAt ASCENDING"]],
     ["by start area", ["status ASCENDING", "startArea.id ASCENDING", "expectedReturnAt ASCENDING"]],
     ["recently posted", ["status ASCENDING", "createdAt DESCENDING"]],
+    ["by traveler (Phase 10)", ["travelerId ASCENDING", "status ASCENDING", "expectedReturnAt ASCENDING"]],
   ])("trips_public (guests, Phase 4): %s", (_name, fields) => {
     expect(has("trips_public", fields)).toBe(true);
   });

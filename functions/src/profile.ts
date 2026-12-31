@@ -5,7 +5,7 @@ import type { UserRecord } from "firebase-admin/auth";
 import { isSuspendedStatus, readPerson, requireActive, statusRef } from "./account_status";
 import { requireUid } from "./auth_guard";
 import { IMAGE_LIMITS, POLICY_TYPES, PolicyVersions, currentPolicy } from "./config";
-import { adminAuth, db } from "./firebase";
+import { adminAuth, bucket, db } from "./firebase";
 import { clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { readInvite, writeReferral } from "./invites";
 import { refuseWords } from "./moderation";
@@ -163,8 +163,9 @@ export async function removeProfilePhotoHandler(
     if ((profile.photoPath ?? null) === null) return;
     tx.update(db().collection("users").doc(uid), { photoPath: null, updatedAt: FieldValue.serverTimestamp() });
   });
-  // Nobody can find it any more; a repeat deletes a file that was left.
-  await deletePhoto(avatarPath(uid));
+  // The rules already refuse a photo that the profile does not name. An error
+  // reaches the app, and a repeat deletes the file that was left.
+  await bucket().file(avatarPath(uid)).delete({ ignoreNotFound: true });
   return { removed: true };
 }
 

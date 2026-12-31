@@ -1,5 +1,6 @@
 # ADR 0006: Trip search, filters and paging (Phase 3)
 
+- Changed by ADR 0015 (Phase 10): who reads `trips` and `trips_public`.
 - Status: Accepted for Phase 3 (owner approved plan v3 on 15 Dec 2026;
   company review results in docs/PROGRESS.md)
 - Plan: docs/plans/phase-3-plan.md (decisions D1-D4)
@@ -51,7 +52,8 @@ search service (no Algolia; owner rule: no new paid services without OK).
   soonest, recently posted (`orderBy(createdAt desc)`, the "not over yet"
   check on the device), and trips from the chosen area. Sections (for you,
   near you, today, popular, recent) are computed from these on the device.
-  It reloads on sign-in/out and when the area changes.
+  It reloads on sign-in/out, when the area changes, and when the source
+  changes (phone confirmed, profile made, suspension).
 
 ### Recommendations
 - Rule-based, on the device (`Recommendations.forYou`): saved places,
@@ -66,6 +68,7 @@ search service (no Algolia; owner rule: no new paid services without OK).
   from the destination so the index stays simple)
 - trips: status, startArea.id, expectedReturnAt
 - trips: travelerId, status, expectedReturnAt
+- trips_public: the same six
 - `functions/test/indexes.test.ts` checks this list, because the emulator
   never enforces indexes. A real project still needs a check after deploy.
 

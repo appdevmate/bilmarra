@@ -108,11 +108,16 @@ class AdminCommand {
     : this('updateSettings', <String, Object?>{'referralEnabled': enabled});
 
   /// [contact]: a phone number or an email. The server keeps neither.
-  AdminCommand.removeRejoinBlock(String contact, {String? note})
-    : this('removeRejoinBlock', <String, Object?>{
-        'contact': contact.trim(),
-        'note': note,
-      });
+  /// [all]: every sign-in of the same person, for a wrong suspension.
+  AdminCommand.removeRejoinBlock(
+    String contact, {
+    required bool all,
+    String? note,
+  }) : this('removeRejoinBlock', <String, Object?>{
+         'contact': contact.trim(),
+         'all': all,
+         'note': note,
+       });
 
   final String function;
   final Map<String, Object?> data;

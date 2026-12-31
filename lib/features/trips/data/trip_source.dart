@@ -19,8 +19,10 @@ class TripSource {
   final void Function()? _onRefused;
 
   /// One new token for all reads that were refused at the same time.
-  Future<void>? _refreshing;
-  bool _refreshed = false;
+  Future<bool>? _refreshing;
+
+  /// A new token arrived. A read that started before gets one more try.
+  bool _hasNewToken = false;
   bool _refused = false;
 
   String get collection => _refused ? public : _collection;
@@ -29,25 +31,30 @@ class TripSource {
 
   /// Runs a read. [read] must ask for [collection] each time it runs.
   Future<T> read<T>(Future<T> Function() read) async {
+    final bool startedWithNewToken = _hasNewToken;
     try {
       return await read();
     } on FirebaseException catch (e) {
-      final Future<void> Function()? refresh = _refreshToken;
-      if (!_isRefusal(e) ||
-          collection != exact ||
-          _refreshed ||
-          refresh == null) {
+      if (!_isRefusal(e) || collection != exact || startedWithNewToken) {
         rethrow;
       }
-      try {
-        await (_refreshing ??= refresh());
-      } on Exception {
-        // No new token (for example no connection): the refusal counts.
-        throw e;
-      } finally {
-        _refreshed = true;
-      }
+      if (!_hasNewToken && !await (_refreshing ??= _refresh())) rethrow;
       return read();
+    }
+  }
+
+  /// False when there is no new token, for example without a connection. The
+  /// next refusal asks again.
+  Future<bool> _refresh() async {
+    try {
+      final Future<void> Function()? refresh = _refreshToken;
+      if (refresh == null) return false;
+      await refresh();
+      return _hasNewToken = true;
+    } on Exception {
+      return false;
+    } finally {
+      _refreshing = null;
     }
   }
 
@@ -59,7 +66,9 @@ class TripSource {
     } on FirebaseException catch (e) {
       if (!_isRefusal(e)) rethrow;
       if (!_refused) {
-        if (collection != exact) rethrow;
+        // Without a new token this can be a short problem: only an error, and
+        // "Try again" asks for the exact times again.
+        if (collection != exact || !_hasNewToken) rethrow;
         _refused = true;
         _onRefused?.call();
       }

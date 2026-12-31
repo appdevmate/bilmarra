@@ -185,9 +185,11 @@ class _Details extends ConsumerWidget {
               ),
               if (!exact)
                 _Note(
-                  text: signedIn
+                  text: !signedIn
+                      ? l10n.detailsTimesRoundedNote
+                      : ref.watch(phoneOpensExactTimesProvider)
                       ? l10n.detailsTimesPhoneNote
-                      : l10n.detailsTimesRoundedNote,
+                      : l10n.detailsTimesOnlyRounded,
                 ),
             ],
           ),

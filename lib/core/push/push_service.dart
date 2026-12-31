@@ -160,8 +160,15 @@ class PushService {
   Future<void> _turnOn(String uid) async {
     if (_uid != uid) return;
     await _prefs.setString(PrefKeys.pushFor, uid);
-    // A phone that never answers must not stop the next one in line.
-    await _client.register().timeout(_registerTimeout);
+    // A phone that never answers must not stop the next one in line. When it
+    // answers late and nobody is signed in, push goes off again.
+    final Future<void> registration = _client.register();
+    try {
+      await registration.timeout(_registerTimeout);
+    } on TimeoutException {
+      unawaited(_quietly(() => registration.then((_) => _offWhenAlone(uid))));
+      rethrow;
+    }
     if (_uid == uid) return;
     // The session ended meanwhile. The next user looks after the phone
     // themselves; with nobody signed in it must be off, also when the
@@ -170,6 +177,12 @@ class PushService {
     await _prefs.setString(PrefKeys.pushFor, uid);
     await _off();
   }
+
+  Future<void> _offWhenAlone(String uid) => _inOrder(() async {
+    if (_uid != null) return;
+    await _prefs.setString(PrefKeys.pushFor, uid);
+    await _off();
+  });
 
   Future<void> _onRegistered(String id) async {
     _installationId = id;

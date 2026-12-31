@@ -977,6 +977,17 @@ class AdminLocalizationsAr extends AdminLocalizations {
       'بعدها أي شخص عنده هذا الرقم أو الإيميل يقدر يفتح حساب. الرقم أو الإيميل ما ينحفظ في السجل.';
 
   @override
+  String get rejoinRemoveAllHelp =>
+      'بعدها يقدر الشخص يرجع برقمه أو إيميله أو حساب Google أو Apple اللي كان عنده. الرقم أو الإيميل ما ينحفظ في السجل.';
+
+  @override
+  String get rejoinAll =>
+      'الإيقاف كان بالغلط: شيل المنع عن باقي طرق دخول هذا الشخص بعد';
+
+  @override
+  String get rejoinAllHelp => 'خله مقفول إذا الرقم أو الإيميل صار لشخص ثاني.';
+
+  @override
   String get rejoinNone => 'ما فيه منع على هذا الرقم أو الإيميل.';
 
   @override

@@ -10,6 +10,9 @@ AppFailure mapFunctionsError(FirebaseFunctionsException e) {
       AppFailureCode.requiresRecentSignIn,
     ('unauthenticated', _) => AppFailureCode.requiresRecentSignIn,
     ('invalid-argument', 'text-not-allowed') => AppFailureCode.textNotAllowed,
+    ('invalid-argument', 'invalid-displayName') ||
+    ('invalid-argument', 'invalid-bio') => AppFailureCode.contactInText,
+    ('permission-denied', 'account-suspended') => AppFailureCode.suspended,
     ('permission-denied', 'account-blocked') => AppFailureCode.blocked,
     ('already-exists', _) => AppFailureCode.profileExists,
     ('resource-exhausted', _) => AppFailureCode.tooManyRequests,

@@ -96,7 +96,7 @@ const ADMIN: Record<keyof typeof ADMIN_HANDLERS, Record<string, unknown>> = {
   closeSupport: { supportId: "s1" },
   updateBlockedWords: { refuse: ["drugs"], check: [] },
   updateSettings: { referralEnabled: false },
-  removeRejoinBlock: { contact: "+97455512345", note: "New owner" },
+  removeRejoinBlock: { contact: "+97455512345", all: false, note: "New owner" },
 };
 const ALL: Record<string, Record<string, unknown> | null> = { ...APP, ...ADMIN };
 

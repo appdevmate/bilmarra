@@ -197,6 +197,24 @@
       ]
     },
     {
+      "collectionGroup": "trips_public",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "travelerId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expectedReturnAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "trips",
       "queryScope": "COLLECTION",
       "fields": [

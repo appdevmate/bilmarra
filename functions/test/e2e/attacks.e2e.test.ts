@@ -31,7 +31,7 @@ import {
 } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from "firebase/functions";
 import { connectStorageEmulator, getBytes, getStorage, listAll, ref, uploadBytes, type FirebaseStorage } from "firebase/storage";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_POLICY_VERSIONS, REGION } from "../../src/config";
 
@@ -54,10 +54,10 @@ let adminApp: App;
 const people: Person[] = [];
 const admin = (): ReturnType<typeof getAdminFirestore> => getAdminFirestore(adminApp);
 
-async function person(name: string, n: number): Promise<Person> {
+async function person(name: string, n: number, withPhone = true): Promise<Person> {
   const email = `e2e-att-${name}-${stamp}@example.com`;
   const phone = `+9746${n}${stamp}`;
-  const { uid } = await getAdminAuth(adminApp).createUser({ email, password: PASSWORD, phoneNumber: phone });
+  const { uid } = await getAdminAuth(adminApp).createUser({ email, password: PASSWORD, ...(withPhone ? { phoneNumber: phone } : {}) });
   const app = initializeApp({ projectId, apiKey: "demo-api-key", storageBucket: bucket }, `e2e-att-${name}`);
   const auth = getAuth(app);
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
@@ -85,15 +85,16 @@ const call = async <T>(p: Person, name: string, data: unknown): Promise<T> => (a
 let traveler: Person;
 let customer: Person;
 let thief: Person;
+let noPhone: Person;
 let tripId: string;
 let id: string;
-let before: string;
+let before = "";
 
 /** Everything of the two victims, as text. */
 async function victims(): Promise<string> {
   const docs = [
-    ...[traveler, customer].flatMap((p) => [`users/${p.uid}`, `user_private/${p.uid}`, `user_status/${p.uid}`]),
-    `trips/${tripId}`, `trips_public/${tripId}`, `trip_requests/${id}`, `orders/${id}`, `conversations/${id}`,
+    ...[traveler, customer].flatMap((p) => [`users/${p.uid}`, `user_private/${p.uid}`, `account_status/${p.uid}`]),
+    `trips/${tripId}`, `trips_public/${tripId}`, `trip_requests/${id}`, `orders/${id}`, `order_secrets/${id}`, `conversations/${id}`,
   ];
   const all = await Promise.all(docs.map((d) => admin().doc(d).get()));
   const inside = await Promise.all(
@@ -115,7 +116,9 @@ beforeAll(async () => {
     point: new GeoPoint(25.3, 51.5),
     isSample: true,
   });
-  [traveler, customer, thief] = await Promise.all([person("traveler", 1), person("customer", 2), person("thief", 3)]);
+  [traveler, customer, thief, noPhone] = await Promise.all([
+    person("traveler", 1), person("customer", 2), person("thief", 3), person("nophone", 4, false),
+  ]);
   const departure = Date.now() + 30 * 60_000;
   ({ tripId } = await call<{ tripId: string }>(traveler, "publishTrip", {
     placeId: "e2e_att_mall",
@@ -137,9 +140,16 @@ beforeAll(async () => {
   await call(traveler, "advanceOrder", { orderId: id, fromStatus: "item_purchased", toStatus: "ready_for_handover" });
   await call(customer, "createDeliveryCode", { orderId: id });
   await getAdminStorage(adminApp).bucket().file(`chat_uploads/${customer.uid}/pending.jpg`).save(Buffer.from("x"), { contentType: "image/jpeg" });
-  // The triggers (unread counters, notifications) finish first.
-  await new Promise((r) => setTimeout(r, 3000));
-  before = await victims();
+  // The triggers (counters, copies) finish first: two same looks in a row.
+  await vi.waitFor(
+    async () => {
+      const now = await victims();
+      const same = now === before;
+      before = now;
+      expect(same && (await admin().doc(`trips_public/${tripId}`).get()).exists).toBe(true);
+    },
+    { timeout: 30_000, interval: 1500 },
+  );
 }, 60_000);
 
 function requestInput(): Record<string, unknown> {
@@ -162,9 +172,8 @@ afterAll(async () => {
   await deleteAdminApp(adminApp);
 });
 
-/** Refused by the rules or by the function, with a known answer. A crash
- * ("internal") or "ok" is a failed test. */
-const REFUSED = /permission-denied|unauthorized|not-found|failed-precondition|invalid-argument|unauthenticated|resource-exhausted|aborted|already-exists/;
+/** The rules: one answer. "ok" or a crash is a failed test. */
+const RULES = { "permission-denied": true, "storage/unauthorized": true } as Record<string, boolean>;
 type Attack = [name: string, run: () => Promise<unknown>];
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
 const image = { contentType: "image/jpeg" };
@@ -174,9 +183,9 @@ const writes: Attack[] = [
   ["give myself a 5-star rating", () => updateDoc(doc(thief.db, "users", thief.uid), { ratingAvg: 5, ratingCount: 100 })],
   ["give myself the trusted badge", () => updateDoc(doc(thief.db, "users", thief.uid), { trustedTraveler: true })],
   ["give myself a verified identity", () => updateDoc(doc(thief.db, "users", thief.uid), { verificationLevel: 2 })],
-  ["make myself admin in my profile", () => updateDoc(doc(thief.db, "user_private", thief.uid), { role: "admin" })],
+  ["make myself admin in my profile", () => updateDoc(doc(thief.db, "user_private", thief.uid), { role: "admin", updatedAt: serverTimestamp() })],
   ["say my phone is confirmed", () => updateDoc(doc(thief.db, "user_private", thief.uid), { phone: customer.phone, updatedAt: serverTimestamp() })],
-  ["end my own suspension", () => setDoc(doc(thief.db, "user_status", thief.uid), { suspended: false })],
+  ["end my own suspension", () => setDoc(doc(thief.db, "account_status", thief.uid), { suspended: false })],
   ["change the name of another person", () => updateDoc(doc(thief.db, "users", customer.uid), { displayName: "Hacked" })],
   ["skip the order to completed", () => updateDoc(doc(traveler.db, "orders", id), { status: "completed" })],
   ["change the agreed fee", () => updateDoc(doc(traveler.db, "orders", id), { agreedFeeQar: 1000 })],
@@ -206,8 +215,10 @@ const reads: Attack[] = [
   ["the requests of a customer", () => getDocs(query(collection(thief.db, "trip_requests"), where("customerId", "==", customer.uid), limit(5)))],
   ["the delivery code, as the traveler", () => getDoc(doc(traveler.db, "order_secrets", id))],
   ["the reports", () => getDocs(query(collection(thief.db, "reports"), limit(5)))],
-  ["the admin log", () => getDocs(query(collection(thief.db, "admin_actions"), limit(5)))],
-  ["all trips at once", () => getDocs(query(collection(thief.db, "trips"), limit(500)))],
+  ["the admin log", () => getDocs(query(collection(thief.db, "admin_audit_logs"), limit(5)))],
+  ["all trips at once", () => getDocs(query(collection(thief.db, "trips"), where("status", "in", ["published", "active"]), limit(21)))],
+  ["exact times without a confirmed phone", () => getDoc(doc(noPhone.db, "trips", tripId))],
+  ["the list of blocked phones", () => getDocs(query(collection(thief.db, "rejoin_blocks"), limit(5)))],
 ];
 
 const files: Attack[] = [
@@ -218,40 +229,48 @@ const files: Attack[] = [
   ["list the chat photos", () => listAll(ref(thief.files, `chat_photos/${id}`))],
 ];
 
-/** The server functions, with ids the thief should not know. */
-const functions: Attack[] = [
-  ["move an order of other people", () => call(thief, "advanceOrder", { orderId: id, fromStatus: "ready_for_handover", toStatus: "delivered" })],
-  ["deliver without the code, as the traveler", () => call(traveler, "advanceOrder", { orderId: id, fromStatus: "ready_for_handover", toStatus: "delivered" })],
-  ["go back a step", () => call(traveler, "advanceOrder", { orderId: id, fromStatus: "ready_for_handover", toStatus: "shopping" })],
-  ["cancel after the item was bought", () => call(customer, "cancelOrder", { orderId: id, fromStatus: "ready_for_handover", reason: "changed_plans" })],
-  ["get the delivery code as the traveler", () => call(traveler, "createDeliveryCode", { orderId: id })],
-  ["confirm for the customer", () => call(traveler, "confirmReceipt", { orderId: id, fromStatus: "ready_for_handover" })],
-  ["guess the code of other people", () => call(thief, "submitDeliveryCode", { orderId: id, code: "123456" })],
-  ["write in a chat of other people", () => call(thief, "sendMessage", { requestId: id, clientMessageId: "22222222-2222-4222-8222-222222222222", kind: "text", text: "Hi" })],
-  ["share a number in a chat of other people", () => call(thief, "sharePhone", { requestId: id })],
-  ["agree a fee twice", () => call(customer, "acceptOffer", { requestId: id, offerId: "x", feeQar: 1 })],
-  ["review before the order is completed", () => call(customer, "submitReview", { orderId: id, scores: { communication: 1, reliability: 1, timeliness: 1, overall: 1 }, text: null })],
-  ["change the trip of another person", () => call(thief, "cancelTrip", { tripId })],
-  ["ask on my own trip", () => call(traveler, "createRequest", requestInput())],
-  ["send a role with my profile", () => call(thief, "updateProfile", { displayName: "Thief", city: "doha", bio: null, role: "admin" })],
-  ["use the admin functions", () => call(thief, "adminList", { kind: "users" })],
-  ["see a phone number as an admin", () => call(thief, "adminRevealContact", { uid: customer.uid })],
-  ["suspend a person", () => call(thief, "setSuspension", { uid: customer.uid, suspended: true, reason: "scam", note: "x" })],
-  ["a path in an id", () => call(thief, "cancelTrip", { tripId: `../user_private/${customer.uid}` })],
+/** The server functions, with ids the thief should not know. All input is
+ * right except for the attack itself, and the answer must be the exact one. */
+const functions: [name: string, answer: string, run: () => Promise<unknown>][] = [
+  ["move an order of other people", "not-found/order-not-found", () => call(thief, "advanceOrder", { orderId: id, fromStatus: "ready_for_handover", toStatus: "shopping" })],
+  ["deliver without the code, as the traveler", "failed-precondition/move-not-allowed", () => call(traveler, "advanceOrder", { orderId: id, fromStatus: "ready_for_handover", toStatus: "delivered" })],
+  ["go back a step", "failed-precondition/", () => call(traveler, "advanceOrder", { orderId: id, fromStatus: "ready_for_handover", toStatus: "shopping" })],
+  ["cancel after the item was bought", "failed-precondition/", () => call(customer, "cancelOrder", { orderId: id, fromStatus: "ready_for_handover", reason: "changed_plans" })],
+  ["get the delivery code as the traveler", "permission-denied/customer-only", () => call(traveler, "createDeliveryCode", { orderId: id })],
+  ["confirm for the customer", "permission-denied/customer-only", () => call(traveler, "confirmReceipt", { orderId: id, fromStatus: "ready_for_handover" })],
+  ["guess the code of other people", "not-found/order-not-found", () => call(thief, "submitDeliveryCode", { orderId: id, code: "123456" })],
+  ["write in a chat of other people", "not-found/request-not-found", () => call(thief, "sendMessage", { requestId: id, clientMessageId: "22222222-2222-4222-8222-222222222222", kind: "text", text: "Hi" })],
+  ["share a number in a chat of other people", "not-found/request-not-found", () => call(thief, "sharePhone", { requestId: id })],
+  ["agree a fee twice", "failed-precondition/", () => call(customer, "acceptOffer", { requestId: id, offerId: "x", feeQar: 1 })],
+  ["review before the order is completed", "failed-precondition/", () => call(customer, "submitReview", { orderId: id, scores: { communication: 1, reliability: 1, timeliness: 1, overall: 1 }, text: null })],
+  ["change the trip of another person", "not-found/trip-not-found", () => call(thief, "cancelTrip", { tripId })],
+  ["ask on my own trip", "failed-precondition/own-trip", () => call(traveler, "createRequest", requestInput())],
+  ["send a role with my profile", "invalid-argument/invalid-role", () => call(thief, "updateProfile", { displayName: "Thief", city: "doha", bio: null, role: "admin" })],
+  ["use the admin functions", "permission-denied/admin-only", () => call(thief, "adminList", { kind: "users" })],
+  ["see a phone number as an admin", "permission-denied/admin-only", () => call(thief, "adminRevealContact", { uid: customer.uid })],
+  ["suspend a person", "permission-denied/admin-only", () => call(thief, "setSuspension", { uid: customer.uid, suspended: true, reason: "scam", note: "Three reports" })],
+  ["a path in an id", "invalid-argument/invalid-tripId", () => call(thief, "cancelTrip", { tripId: `../user_private/${customer.uid}` })],
 ];
 
 describe("attacks with a normal sign-in are refused", () => {
-  for (const [title, list] of [["write", writes], ["read", reads], ["files", files], ["functions", functions]] as const) {
+  const codeOf = (run: () => Promise<unknown>): Promise<{ code: string; message: string }> =>
+    run().then(
+      () => ({ code: "ok", message: "" }),
+      (e: { code?: string; message?: string }) => ({ code: String(e.code ?? "crash"), message: String(e.message) }),
+    );
+  for (const [title, list] of [["write", writes], ["read", reads], ["files", files]] as const) {
     describe(title, () => {
       it.each(list)("%s", async (_name, run) => {
-        const answer = await run().then(
-          () => "ok",
-          (e: { code?: string; message?: string }) => String(e.code ?? `crash: ${e.message}`),
-        );
-        expect(answer).toMatch(REFUSED);
+        const { code } = await codeOf(run);
+        expect(RULES, code).toHaveProperty([code]);
       });
     });
   }
+  it.each(functions)("function: %s", async (_name, answer, run) => {
+    const { code, message } = await codeOf(run);
+    const [wanted, text] = answer.split("/");
+    expect(`${code}: ${message}`).toContain(`functions/${wanted}: ${text}`);
+  });
 
   it("nothing of the two victims changed", async () => {
     expect(await victims()).toBe(before);
