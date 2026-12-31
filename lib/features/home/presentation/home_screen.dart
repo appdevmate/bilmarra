@@ -361,6 +361,10 @@ class _CategoryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    // Read here and not in the itemBuilder: a list keeps its built items when
+    // only the theme changes, and the names stayed dark on dark.
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -374,7 +378,6 @@ class _CategoryStrip extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (BuildContext context, int i) {
               final TripCategory category = TripCategoryValues.visible[i];
-              final ColorScheme scheme = Theme.of(context).colorScheme;
               return SizedBox(
                 width: 80,
                 child: InkWell(
@@ -396,7 +399,7 @@ class _CategoryStrip extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         category.label(l10n),
-                        style: Theme.of(context).textTheme.labelSmall,
+                        style: theme.textTheme.labelSmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,

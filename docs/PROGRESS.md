@@ -12,8 +12,9 @@ BLM-T-0100 to BLM-T-0104. The owner has not accepted them yet.
 Owner check (BLM-T-0099), 29 Dec 2026: sign-in, Overview, support answer,
 suspend and lift, activity log, report, and Arabic work on the owner's PC and
 phone; the dashboard also in dark mode. Small display fixes from it are done
-(both reviewers APPROVE), not yet seen on the devices. Still open: dark mode
-on the phone. Question for the owner: may the
+(both reviewers APPROVE) and seen on the phone on 31 Dec 2026. Dark mode on
+the phone showed one bug: the category names on Home stayed dark after a
+change to dark mode. Fixed with a test; not yet seen on the phone. Question for the owner: may the
 phone app get a darker green for its buttons (BLM-T-0101)?
 Branch `claude/project-thread-kghsnf`.
 
@@ -123,7 +124,8 @@ automatic tests.
 - `flutter analyze`: No issues found. `dart format`: 0 changed.
 - `flutter test`: 717 passed, 0 failed. After the small fixes of the owner
   check: 716 passed and 1 failed (it looked for the old text); that test was
-  corrected and its file `admin_test.dart` passed.
+  corrected and its file `admin_test.dart` passed. After the dark mode fix
+  (31 Dec 2026): 718 passed, 0 failed.
 - Backend tests (run in 4 parts): 774 passed. `tsc` and `eslint`: clean.
 - `npm --prefix functions run test:e2e`: 29 passed.
 

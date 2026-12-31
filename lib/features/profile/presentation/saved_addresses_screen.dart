@@ -20,6 +20,8 @@ class SavedAddressesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    // Read outside the list: its built items do not follow a theme change.
+    final TextStyle? small = Theme.of(context).textTheme.bodySmall;
     final AsyncValue<List<SavedLocation>> addresses = ref.watch(
       savedLocationsProvider,
     );
@@ -54,10 +56,7 @@ class SavedAddressesScreen extends ConsumerWidget {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Text(
-                        l10n.addressesPrivacyNote,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      Text(l10n.addressesPrivacyNote, style: small),
                       if (full) ...<Widget>[
                         const SizedBox(height: 8),
                         Card(

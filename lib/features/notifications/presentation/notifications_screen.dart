@@ -85,6 +85,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    // Read outside the list: its built items do not follow a theme change.
+    final TextStyle? small = Theme.of(context).textTheme.bodySmall;
     final AsyncValue<List<AppNotification>> list = ref.watch(
       notificationsProvider,
     );
@@ -140,7 +142,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     child: Text(
                       l10n.notificationsKept,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: small,
                     ),
                   );
                 }

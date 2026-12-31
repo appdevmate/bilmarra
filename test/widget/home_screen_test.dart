@@ -1,5 +1,6 @@
 import '../helpers/sample_trip_repository.dart';
 
+import 'package:bilmarra/core/theme/app_theme.dart';
 import 'package:bilmarra/features/trips/domain/trip_query.dart';
 import 'package:bilmarra/features/trips/presentation/search/search_screen.dart';
 import 'package:bilmarra/features/trips/presentation/trips_screen.dart';
@@ -52,6 +53,38 @@ void main() {
       TextDirection.rtl,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('category names follow a change to dark mode', (
+    WidgetTester tester,
+  ) async {
+    await pumpBilmarraApp(tester);
+    await passSplash(tester);
+    Color? nameColor() => tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.text('Malls'),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .style
+        ?.color;
+    expect(nameColor(), AppTheme.light().colorScheme.onSurface);
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Dark'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    expect(nameColor(), AppTheme.dark().colorScheme.onSurface);
   });
 
   testWidgets('international section stays hidden while the flag is off', (
