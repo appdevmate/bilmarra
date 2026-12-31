@@ -1,21 +1,23 @@
 # Bilmarra progress
 
 ## Current phase
-Phase 9 (admin dashboard): BUILT on 29 Dec 2026 on the Firebase Emulator
-Suite. Owner approved plan v2 on 29 Dec 2026 (BLM-D-0019): D1 dashboard
+Phase 9 (admin dashboard): DONE on 31 Dec 2026, on the Firebase Emulator
+Suite only (nothing is deployed). Owner approved plan v2 on 29 Dec 2026 (BLM-D-0019): D1 dashboard
 website on the owner's PC, no hosting; D2 one admin; D3 stop a trip, an open
 request, or an order before purchase; D4 suspended people see the reason and
 can write to support; D5 blocked words "refuse" and "check".
 Company review: security, architecture, design and QA APPROVE (round 2), code
 review APPROVE (round 3). Open Low findings are listed for Phase 10:
-BLM-T-0100 to BLM-T-0104. The owner has not accepted them yet.
-Owner check (BLM-T-0099), 29 Dec 2026: sign-in, Overview, support answer,
+BLM-T-0100 to BLM-T-0106.
+Owner check (BLM-T-0099) PASSED, 29 to 31 Dec 2026: sign-in, Overview, support answer,
 suspend and lift, activity log, report, and Arabic work on the owner's PC and
 phone; the dashboard also in dark mode. Small display fixes from it are done
 (both reviewers APPROVE) and seen on the phone on 31 Dec 2026. Dark mode on
 the phone showed one bug: the category names on Home stayed dark after a
-change to dark mode. Fixed with a test; not yet seen on the phone. Question for the owner: may the
-phone app get a darker green for its buttons (BLM-T-0101)?
+change to dark mode. Fixed with a test, and seen on the phone on 31 Dec 2026.
+Question for the owner: may the phone app get a darker green for its buttons
+(BLM-T-0101)?
+Next: Phase 10, when the owner says.
 Branch `claude/project-thread-kghsnf`.
 
 Phase 8 (reviews and notifications): BUILT on 28 Dec 2026 on the Firebase
