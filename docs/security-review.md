@@ -30,7 +30,7 @@ Written by the build team. The independent check is in "Company review".
 | RESILIENCE | Changed copies of the app | Listed: App Check is on for each callable outside the emulators. The server trusts nothing from the app | `index.ts` |
 | PRIVACY-1 | Only needed data | Fixed: exact trip times only with a confirmed phone (D4) | `firestore.rules` |
 | PRIVACY-2 | People cannot be followed | Listed: guests see the traveler's name and photo (BLM-R-0014, accepted) | |
-| PRIVACY-3/4 | The person knows and decides | Fixed: the delete screen and the privacy text (new version) name what stays, and the 12-month block. The clean-up job and the "Your data" page come in Phase 10B: until then this point is not finished | |
+| PRIVACY-3/4 | The person knows and decides | Fixed: the delete screen and the privacy text (new version) name what stays, and the 12-month block. Old data goes by itself (`docs/data-retention.md`), and Profile > "Your data" tells what is kept and for how long. Listed: a download of one's own data (by a support question); a lawyer must check the times (BLM-R-0035) | `retention.ts`, `your_data_screen.dart` |
 
 ## Attack test
 `functions/test/e2e/attacks.e2e.test.ts`: 57 attacks by signed-in people with

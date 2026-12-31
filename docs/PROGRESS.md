@@ -1,8 +1,11 @@
 # Bilmarra progress
 
 ## Current phase
-Phase 10 (security, testing, optimization): PLAN v2 written on 31 Dec 2026,
-reviewed by the company, waiting for the owner's OK. Nothing is built yet.
+Phase 10 (security, testing, optimization): BUILT on 31 Dec 2026, on the
+Firebase Emulator Suite only (nothing is deployed). Owner approved plan v2 on
+31 Dec 2026 (BLM-D-0021): D1 old data goes by itself, D2 "To check" page and
+nothing automatic, D3 a suspended person cannot join again for 12 months, D4
+exact trip times only with a confirmed phone. Waiting for the owner check.
 Plan: docs/plans/phase-10-plan.md. Branch `claude/project-thread-axeh85`.
 
 Phase 9 (admin dashboard): DONE on 31 Dec 2026, on the Firebase Emulator
@@ -96,6 +99,51 @@ plan on 15 Dec 2026 (D1 email + phone + Google + Apple, D2 browse without an
 account, D3 phone needed before the first trip or request).
 Owner emulator check PASSED on 15 Dec 2026 (see below). Phase 2 is DONE.
 Phase 1: DONE (owner emulator check passed 15 Dec 2026).
+
+## Done (Phase 10)
+- Security: name, bio and photo only through functions, rejoin blocks, exact
+  trip times, evidence photos, a check of every collection, file path and
+  function with 7 kinds of person, 57 attacks. docs/security-review.md.
+- Old data: job `dailyRetention`, docs/data-retention.md, ADR 0016.
+- "To check" on the dashboard; "Your data" in the app.
+- Speed and cost: docs/performance.md. Search, reminders and pictures better.
+- 8 journeys through the real app in Chromium against the emulators.
+- `tool/check_all.sh`: every check with one command (not run as a whole on
+  31 Dec 2026; each step was run alone).
+
+## What the SPEC asks and where it is (Phase 10)
+| SPEC | Where |
+|---|---|
+| 21 Verified badges, report, block, suspension, disputes | Phases 6 to 9, tests `phase9`, `orders`, `chat` |
+| 21 Fraud signals, monitoring | `signals.ts`, page "To check" |
+| 21 Audit logs, rate limiting | `admin_audit_logs`, `audit_log`, `rate_limit.ts` |
+| 21 Restricted categories off, public meeting places, payment tips | feature flags, meeting page, chat and order notes |
+| 27 Sign-in, rules, rights, input checks | `security_rules.test.ts`, `security_callables.test.ts`, `attacks.e2e` |
+| 27 Secrets | function secrets, scan of the git history |
+| 27 App Check | on for every function outside the emulators; Firestore and Storage in Phase 11 |
+| 27 Account deletion, privacy controls | `account.ts`, "Your data" |
+| 28 Unit and widget tests | `test/unit`, `test/widget` |
+| 28 Seven integration tests | `integration_test/journeys_test.dart`: account, order-en, order-ar, chat, cancel, problem, times, help |
+| 28 Security tests | the same files as 27; phone number: `chat`, `attacks.e2e` |
+| 28 Arabic and English | journey `order-ar`, `arabic_large_text_test.dart` |
+
+## Last check run, Phase 10 (31 Dec 2026)
+- `flutter analyze`: No issues found.
+- `flutter test`: 754 passed, 0 failed. After it, dark mode colours changed;
+  their test passed.
+- Backend tests (4 parts): 995 of 997 passed; the 2 others were old lists of
+  allowed words and fields, corrected, and their files passed.
+- Backend coverage: 95 % of the statements, 89 % of the branches. Lowest:
+  `index.ts` (76 %, only wiring), `push.ts` and `images.ts` (86 %).
+- `npm --prefix functions run test:e2e`: 88 passed.
+- Journeys in Chromium: 8 of 8 passed.
+
+## Phase 10: what was not tested
+- A real phone (owner check), an iPhone, a real Firebase project.
+- Real push, SMS, Google and Apple sign-in, App Check.
+- Speed in the real cloud and the frame rate on a phone.
+- Low test gaps: BLM-T-0015, 0071, 0092, 0104.
+- The daily job on real old data: only with test dates.
 
 ## Done (Phase 9)
 - Backend: 17 admin callables behind one guard, a log entry for every change

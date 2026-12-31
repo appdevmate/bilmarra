@@ -22,5 +22,10 @@ void main() {
       expect(contrast(c.onSurface, surface), greaterThan(4.5));
       expect(contrast(c.onSurfaceVariant, surface), greaterThan(4.5));
     }
+    expect(
+      contrast(c.onSecondaryContainer, c.secondaryContainer),
+      greaterThan(4.5),
+    );
+    expect(contrast(c.secondary, c.surface), greaterThan(4.5));
   });
 }

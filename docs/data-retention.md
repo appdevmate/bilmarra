@@ -1,7 +1,7 @@
 # How long data is kept
 
 Owner decision D1 (31 Dec 2026, BLM-D-0021). A lawyer must check these times
-before the launch (BLM-R-0014). Built in `functions/src/retention.ts`
+before the launch (BLM-R-0035). Built in `functions/src/retention.ts`
 (job `dailyRetention`, every day at 04:30 Qatar time), ADR 0016.
 `functions/test/retention.test.ts` fails when a collection or a storage
 folder has no row here.

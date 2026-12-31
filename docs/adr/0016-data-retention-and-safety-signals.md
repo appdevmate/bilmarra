@@ -1,7 +1,7 @@
 # ADR 0016: Data retention and safety signals
 
 - Status: accepted (Phase 10, 31 Dec 2026). Owner decisions D1 and D2,
-  BLM-D-0021. A lawyer must check the times before the launch (BLM-R-0014).
+  BLM-D-0021. A lawyer must check the times before the launch (BLM-R-0035).
 
 ## Data retention (`functions/src/retention.ts`)
 

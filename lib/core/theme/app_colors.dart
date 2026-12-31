@@ -24,4 +24,9 @@ abstract final class AppColors {
   static const Color darkHigh = Color(0xFF1F4853);
   static const Color darkHighest = Color(0xFF254F5B);
   static const Color darkOutline = Color(0xFF3D616C);
+
+  /// Chosen chips, second buttons and notes in dark mode, and text on them.
+  static const Color darkChosen = Color(0xFF2B5866);
+  static const Color darkOnChosen = Color(0xFFD3EAF1);
+  static const Color darkSecondary = Color(0xFF9CCBD8);
 }
