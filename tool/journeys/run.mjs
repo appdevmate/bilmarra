@@ -13,6 +13,7 @@
  * SHOTS=<folder> for a picture at the end of each journey.
  */
 import { createReadStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, normalize, resolve } from "node:path";
@@ -26,6 +27,7 @@ if (!folder || !existsSync(join(folder, "index.html"))) {
 }
 const root = resolve(folder);
 const firebase = resolve(fileURLToPath(import.meta.url), "../../../functions/node_modules/firebase");
+const tick = resolve(firebase, "../../scripts/tick_emulator.mjs");
 const version = JSON.parse(readFileSync(join(firebase, "package.json"), "utf8")).version;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".ttf": "font/ttf", ".otf": "font/otf" };
 const LIMIT_MS = Number(process.env.JOURNEY_LIMIT_MS ?? 240_000);
@@ -48,6 +50,12 @@ async function run(name) {
   const page = await context.newPage();
   await page.addInitScript((v) => {
     window.flutterfire_web_sdk_version = v;
+    // The emulator's own warning bar would cover the buttons in pictures.
+    addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = ".firebase-emulator-warning { display: none }";
+      document.head.append(style);
+    });
   }, version);
   await page.route("https://www.gstatic.com/firebasejs/**", (route) => {
     const file = join(firebase, new URL(route.request().url()).pathname.split("/").pop());
@@ -63,6 +71,10 @@ async function run(name) {
     page.on("console", (m) => {
       const text = m.text();
       log.push(text);
+      // The Functions emulator runs no schedules: do one round of the jobs.
+      if (text.includes("JOURNEY NEEDS: tick")) {
+        execFile(process.execPath, [tick], (error, out) => log.push(error ? `tick failed: ${error}` : out));
+      }
       if (/All tests passed!|Some tests failed\.|No tests ran/.test(text)) {
         clearTimeout(timer);
         done(text.includes("All tests passed!"));
@@ -81,7 +93,10 @@ async function run(name) {
   return passed;
 }
 
-const queue = names.length > 0 ? [...names] : [""];
+// One page per journey: the app starts fresh each time.
+const source = readFileSync(resolve(fileURLToPath(import.meta.url), "../../../integration_test/journeys_test.dart"), "utf8");
+const all = [...source.matchAll(/^  journey\('([^']+)'/gm)].map((m) => m[1]);
+const queue = names.length > 0 ? [...names] : all;
 let failed = 0;
 await Promise.all(
   Array.from({ length: Math.min(PARALLEL, queue.length) }, async () => {

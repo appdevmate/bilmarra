@@ -87,7 +87,7 @@ class Journey {
       .evaluate()
       .map((Element e) => (e.widget as Text).data)
       .whereType<String>()
-      .take(60)
+      .take(90)
       .join(' | ');
 
   /// Lets page changes and dialogs finish.
@@ -105,7 +105,15 @@ class Journey {
     await Scrollable.maybeOf(tester.element(finder.last))?.position
         .ensureVisible(tester.renderObject(finder.last), alignment: 0.5);
     await rest(150);
-    await tester.tap(finder.last);
+    // A message at the bottom can cover a button for a few seconds.
+    for (int i = 0; i < 40 && finder.hitTestable().evaluate().isEmpty; i++) {
+      await rest(200);
+    }
+    final Finder free = finder.hitTestable();
+    if (free.evaluate().isEmpty) {
+      throw TestFailure('Covered, cannot be tapped: $finder\n${_texts()}');
+    }
+    await tester.tap(free.last);
     await rest();
   }
 
@@ -147,6 +155,13 @@ class Journey {
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go(route);
     await rest(700);
   }
+
+  String get route =>
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .routerDelegate
+          .currentConfiguration
+          .uri
+          .path;
 
   ProviderContainer get providers =>
       ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
@@ -303,20 +318,34 @@ Future<Person> account(String name, {bool phone = true}) async {
   return Person(uid! as String, name, email, number);
 }
 
-/// The last SMS code of [phone]: the emulator sends no SMS.
-Future<String> smsCode(String phone) async {
-  final http.Response r = await http.get(
+/// Moves the time limit of [orderId] to the past and has the 15-minute job
+/// run once. The Functions emulator runs no schedules, so the runner
+/// (tool/journeys/run.mjs) does it when it reads this line. On an Android
+/// emulator: run `npm --prefix functions run tick` when the line appears.
+Future<void> endWaitingTime(String orderId) async {
+  final http.Response r = await http.patch(
     Uri.parse(
-      'http://$_host:9099/emulator/v1/projects/$_project/verificationCodes',
+      'http://$_host:8080/v1/projects/$_project/databases/(default)/documents'
+      '/orders/$orderId?updateMask.fieldPaths=deadlineAt',
     ),
+    headers: const <String, String>{
+      'Authorization': 'Bearer owner',
+      'Content-Type': 'application/json',
+    },
+    body: jsonEncode(<String, Object?>{
+      'fields': <String, Object?>{
+        'deadlineAt': <String, Object?>{
+          'timestampValue': DateTime.now()
+              .toUtc()
+              .subtract(const Duration(minutes: 1))
+              .toIso8601String(),
+        },
+      },
+    }),
   );
-  final List<Object?> codes =
-      (jsonDecode(r.body) as Map<String, Object?>)['verificationCodes']!
-          as List<Object?>;
-  return codes.cast<Map<String, Object?>>().lastWhere(
-        (Map<String, Object?> c) => c['phoneNumber'] == phone,
-      )['code']!
-      as String;
+  if (r.statusCode != 200) throw StateError('not changed: ${r.body}');
+  // ignore: avoid_print
+  print('JOURNEY NEEDS: tick');
 }
 
 /// Stands in for the camera and the gallery of the phone.

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,6 +29,9 @@ final authStateProvider = StreamProvider<AuthUser?>(
 final localDataCleanerProvider = Provider<Future<void> Function()>((ref) {
   return () async {
     final FirebaseFirestore db = ref.read(firestoreProvider);
+    // A browser saves nothing on the disk, and its Firestore cannot start
+    // again after terminate(). Only the test journeys run there.
+    if (kIsWeb) return;
     await db.terminate();
     await db.clearPersistence();
   };
