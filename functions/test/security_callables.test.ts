@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { GeoPoint, Timestamp } from "firebase-admin/firestore";
 import type { CallableRequest } from "firebase-functions/https";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_HANDLERS } from "../src/admin";
 import { DEFAULT_POLICY_VERSIONS } from "../src/config";
@@ -201,6 +201,12 @@ describe("the wrong person", () => {
   };
   const snapshot = async (): Promise<string> =>
     JSON.stringify(await Promise.all(Object.keys(DOCS).map(async (p) => (await db().doc(p).get()).data() ?? null)));
+
+  // Other test files leave people with the same phone numbers behind.
+  beforeAll(async () => {
+    const { users } = await adminAuth().listUsers();
+    if (users.length > 0) await adminAuth().deleteUsers(users.map((u) => u.uid));
+  });
 
   beforeEach(async () => {
     for (const [uid, phoneNumber] of Object.entries(PEOPLE)) {

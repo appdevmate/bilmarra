@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setSuspensionHandler } from "../src/admin_actions";
 import { adminGetHandler, adminListHandler, adminOverviewHandler } from "../src/admin_read";
 import { adminAuth, db } from "../src/firebase";
+import { updateProfileHandler } from "../src/profile";
 import { countingRefusals, countSafety, dayKey, deleteSignals, lookedAtSignalHandler, runSafetySignals } from "../src/signals";
 import { makeAdmin, suspend } from "./helpers/accounts";
 
@@ -101,7 +102,10 @@ describe("the limits", () => {
 
   it("5 completed orders with one person, and more than half: both people", async () => {
     await db().doc("users/p1").set({ displayName: "Pat" });
-    for (let i = 1; i <= 5; i++) await order(i, { travelerId: "p1" });
+    for (let i = 1; i <= 4; i++) await order(i, { travelerId: "p1" });
+    await runSafetySignals(NOW);
+    expect(await kinds("x")).toEqual([]);
+    await order(5, { travelerId: "p1" });
     await runSafetySignals(NOW);
     expect(await kinds("x")).toEqual(["same_person"]);
     expect(await kinds("p1")).toEqual(["same_person"]);
@@ -113,7 +117,10 @@ describe("the limits", () => {
 
   it("10 refused texts or wrong codes in 7 days", async () => {
     for (let i = 0; i < 9; i++) await countSafety("x", "refusedTexts", new Date(NOW.getTime() - (i % 3) * DAY));
-    for (let i = 0; i < 10; i++) await countSafety("x", "wrongCodes", NOW);
+    for (let i = 0; i < 9; i++) await countSafety("x", "wrongCodes", NOW);
+    await runSafetySignals(NOW);
+    expect(await kinds()).toEqual([]);
+    await countSafety("x", "wrongCodes", NOW);
     await runSafetySignals(NOW);
     expect(await kinds()).toEqual(["wrong_codes"]);
     await countSafety("x", "refusedTexts", NOW);
@@ -124,6 +131,14 @@ describe("the limits", () => {
     await runSafetySignals(later(8));
     expect(await kinds()).toEqual([]);
     expect((await get("safety_counts/x")).refusedTexts).toEqual({ [dayKey(later(8).getTime())]: 1 });
+  });
+});
+
+describe("the 7 days", () => {
+  it.each([[6, ["refused_texts"]], [7, []]])("10 refused texts %i days ago: %j", async (days, expected) => {
+    for (let i = 0; i < 10; i++) await countSafety("x", "refusedTexts", later(-days));
+    await runSafetySignals(NOW);
+    expect(await kinds()).toEqual(expected);
   });
 });
 
@@ -139,6 +154,14 @@ describe("counters", () => {
     const doc = await get("safety_counts/x");
     expect(Object.values(doc.refusedTexts as object)).toEqual([3]);
     expect(Object.keys(doc as object).sort()).toEqual(["refusedTexts", "updatedAt"]);
+  });
+
+  it("contact details in a name or bio count, through the real check; a bio that is too long does not", async () => {
+    const change = (bio: string): Promise<unknown> =>
+      countingRefusals(updateProfileHandler)({ data: { displayName: "Xavi", city: "doha", bio }, auth: { uid: "x" } } as never);
+    await expect(change("call 55512345")).rejects.toMatchObject({ message: "contact-info" });
+    await expect(change("a ".repeat(2000) + "b")).rejects.toMatchObject({ message: "invalid-bio" });
+    expect(Object.values((await get("safety_counts/x")).refusedTexts as object)).toEqual([1]);
   });
 
   it("stops at 50 a day, and a broken counter changes nothing", async () => {
@@ -161,7 +184,9 @@ describe("the list", () => {
     await reported();
     expect((await adminOverviewHandler(boss({ days: 7 }), NOW)).waiting.signals).toEqual({ count: 1, oldestAt: NOW.getTime() });
     const list = await adminListHandler(boss({ kind: "signals", status: "open" }), NOW);
-    expect(list.rows).toEqual([{ id: "x", at: NOW.getTime(), uid: "x", status: "open", signals: [{ kind: "reported", count: 3, of: null }] }]);
+    expect(list.rows).toEqual([
+      { id: "x", at: NOW.getTime(), uid: "x", status: "open", signals: [{ kind: "reported", count: 3, of: null }], lookedAt: null },
+    ]);
     expect(list.names).toEqual({ x: "Xavi" });
     expect((await adminGetHandler(boss({ kind: "user", id: "x" }), NOW)).signals).toEqual([{ kind: "reported", count: 3, of: null }]);
     // Another day keeps the first date.
@@ -182,6 +207,10 @@ describe("the list", () => {
     await expect(lookedAtSignalHandler(boss({ uid: "x" }), NOW)).rejects.toMatchObject({ message: "invalid-note" });
     await lookedAtSignalHandler(boss({ uid: "x", note: "Three friends of one person" }), NOW);
     await db().doc("safety_signals/x").update({ lookedAt: Timestamp.fromDate(NOW) });
+    // The admin still sees why, and when it was looked at.
+    expect(await adminGetHandler(boss({ kind: "user", id: "x" }), NOW)).toMatchObject({
+      signalStatus: "looked", lookedAt: NOW.getTime(), signals: [{ kind: "reported", count: 3, of: null }],
+    });
     await runSafetySignals(later(1));
     expect(await get("safety_signals/x")).toMatchObject({ status: "looked" });
     for (let i = 4; i <= 5; i++) await report(i, `p${i}`, -1);

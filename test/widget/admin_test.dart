@@ -264,6 +264,31 @@ void main() {
       });
     });
 
+    testWidgets('after Looked at: the date, and no button', (
+      WidgetTester tester,
+    ) async {
+      final int at = DateTime.utc(2027, 1, 5, 9).millisecondsSinceEpoch;
+      final FakeAdmin admin = FakeAdmin()
+        ..change = <String, Object?>{'signalStatus': 'looked', 'lookedAt': at};
+      await pumpAdmin(tester, admin: admin, location: '/users/t1');
+      expect(find.textContaining('Looked at on'), findsOneWidget);
+      expect(action('Looked at'), findsNothing);
+      expect(find.textContaining('since you last looked'), findsNothing);
+    });
+
+    testWidgets('open again: counted since the last look', (
+      WidgetTester tester,
+    ) async {
+      final int at = DateTime.utc(2027, 1, 5, 9).millisecondsSinceEpoch;
+      await pumpAdmin(
+        tester,
+        admin: FakeAdmin()..change = <String, Object?>{'lookedAt': at},
+        location: '/users/t1',
+      );
+      expect(find.textContaining('since you last looked'), findsOneWidget);
+      expect(action('Looked at'), findsOneWidget);
+    });
+
     testWidgets('a person without signals has no such section', (
       WidgetTester tester,
     ) async {

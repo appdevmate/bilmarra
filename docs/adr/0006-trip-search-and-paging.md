@@ -19,17 +19,15 @@ search service (no Algolia; owner rule: no new paid services without OK).
 
 ## Decision
 
-### One server filter, the rest on the device
+### A few server filters, the rest on the device
 - Every trips query: `status in [published, active]`,
   `expectedReturnAt >= now`, `orderBy(expectedReturnAt)`, `limit(20)`.
-- At most ONE extra equality filter runs on the server, by priority:
-  1. place ids (search text matched on the device against the places
-     catalog, Arabic normalised: `PlaceSearch`),
-  2. category,
-  3. start area.
-  (`TripServerFilter.from`.)
+- On the server (`TripServerFilter.from`), either place ids alone (search
+  text matched on the device against the places catalog, Arabic normalised:
+  `PlaceSearch`), or category and start area, one or both (Phase 10).
+- "Tomorrow" starts at `expectedReturnAt >= start of tomorrow` (Phase 10).
 - Every other filter (day, time of day, rating, verified, fee range,
-  accepting only, and the lower-priority equality filters) runs on the
+  accepting only, and category or area beside a search text) runs on the
   device (`TripQuery.matches`).
 
 ### Paging
@@ -72,8 +70,9 @@ search service (no Algolia; owner rule: no new paid services without OK).
 - trips: status, category, expectedReturnAt (top-level `category`, copied
   from the destination so the index stays simple)
 - trips: status, startArea.id, expectedReturnAt
+- trips: status, category, startArea.id, expectedReturnAt (Phase 10)
 - trips: travelerId, status, expectedReturnAt
-- trips_public: the same six
+- trips_public: the same seven
 - `functions/test/indexes.test.ts` checks this list, because the emulator
   never enforces indexes. A real project still needs a check after deploy.
 

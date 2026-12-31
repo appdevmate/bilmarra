@@ -1157,13 +1157,14 @@ describe("account deletion (plan section 8 table)", () => {
     await db().doc("trust_pairs/trav_cust").set({ travelerId: "trav", customerId: "cust" });
     await db().doc("trust_pairs/cust_x").set({ travelerId: "cust", customerId: "x" });
     await db().doc("alert_counts/cust").set({ day: "2027-01-10", places: [] });
+    for (const name of ["safety_signals", "safety_counts"]) await db().doc(`${name}/cust`).set({ uid: "cust" });
     const running = await agreed(); // closing it adds entries during the deletion
 
     await deleteMyAccountHandler(call("cust"));
 
     expect(await status(running.id)).toBe("cancelled");
     expect(await inbox("cust")).toEqual([]);
-    for (const col of ["push_devices", "invite_codes", "referrals", "trust_pairs", "alert_counts"]) {
+    for (const col of ["safety_signals", "safety_counts", "push_devices", "invite_codes", "referrals", "trust_pairs", "alert_counts"]) {
       expect(await all(col), col).toEqual([]);
     }
     const reviews = await all("reviews");

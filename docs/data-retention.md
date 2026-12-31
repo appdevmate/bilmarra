@@ -35,7 +35,7 @@ Never removed by the job, whatever its age:
 | `shared_phones` | until the chat closes | order and request moves |
 | `chat_state` | until the account is deleted; the count of an emptied chat is removed | dailyRetention, deleteMyAccount |
 | `blocks` | until unblocked or one account is deleted | unblockUser, deleteMyAccount |
-| `reviews` | until the writer or the reviewed person deletes the account (ADR 0011) | deleteMyAccount |
+| `reviews` | until the reviewed person deletes the account. When the writer does, the text and the name go and the stars stay under a random id (ADR 0011) | deleteMyAccount |
 | `rating_votes` | as the reviews | deleteMyAccount |
 | `traveler_stats` | until the account is deleted | deleteMyAccount |
 | `trust_pairs` | until the account is deleted | deleteMyAccount |
@@ -84,4 +84,5 @@ Never removed by the job, whatever its age:
 - A help question that was answered but never closed has no end. The admin
   must close it on the dashboard.
 - `dailyRetention` cannot be undone. Before the first run on a real project,
-  count first (`runRetention(now, { dryRun: true })`), Phase 11.
+  count first (`runRetention(now, { dryRun: true })`), Phase 11. The dry run
+  counts a trip as gone when all its requests would be gone.

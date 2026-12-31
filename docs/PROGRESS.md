@@ -102,8 +102,9 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 
 ## Done (Phase 10)
 - Security: name, bio and photo only through functions, rejoin blocks, exact
-  trip times, evidence photos, a check of every collection, file path and
-  function with 7 kinds of person, 57 attacks. docs/security-review.md.
+  trip times, evidence photos, a check of every collection and file path
+  with 7 kinds of person and of every function with a guest and a stranger,
+  57 attacks. docs/security-review.md.
 - Old data: job `dailyRetention`, docs/data-retention.md, ADR 0016.
 - "To check" on the dashboard; "Your data" in the app.
 - Speed and cost: docs/performance.md. Search, reminders and pictures better.
@@ -142,7 +143,8 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 - A real phone (owner check), an iPhone, a real Firebase project.
 - Real push, SMS, Google and Apple sign-in, App Check.
 - Speed in the real cloud and the frame rate on a phone.
-- Low test gaps: BLM-T-0015, 0071, 0092, 0104.
+- Low test gaps: BLM-T-0015, 0071, 0092, 0104. No direct test: the app opens
+  its own closed trip without a phone, and falls back to the guest copy.
 - The daily job on real old data: only with test dates.
 
 ## Done (Phase 9)

@@ -17,7 +17,7 @@ Written by the build team. The independent check is in "Company review".
 | STORAGE-2 | Nothing personal in logs | Fixed: release logs of the app are off, server logs hold codes and ids only; a test blocks new cases | `phase10_logic_test.dart`, `rejoin.test.ts` |
 | CRYPTO-1/2 | Own cryptography | Passed: only HMAC-SHA256 and secure random on the server; the key is a function secret | `secrets.ts` |
 | AUTH-1 | Sign-in is done by Firebase Auth; the server checks the token for each call | Passed: every callable refuses a guest | `security_callables.test.ts` |
-| AUTH-2 | Rights | Passed: every collection, file path and callable x 7 kinds of person | `security_rules.test.ts`, `security_callables.test.ts` |
+| AUTH-2 | Rights | Passed: every collection and file path x 7 kinds of person; every callable with a guest, and with a stranger when it names something that has an owner | `security_rules.test.ts`, `security_callables.test.ts` |
 | AUTH-3 | Sensitive steps need a fresh sign-in | Passed for account deletion (5 minutes) and password change. Adding a phone or an email: Listed, no fresh sign-in is asked (BLM-T-0108). Admin second step: Later (BLM-R-0032) | `account.ts`, `firebase_auth_repository.dart` |
 | NETWORK-1 | Encrypted traffic | Passed: clear text only in the debug build, for the emulators | `src/debug/AndroidManifest.xml` |
 | NETWORK-2 | Certificate pinning | Listed: not used. Firebase changes its certificates; a wrong pin locks everyone out | |
@@ -36,7 +36,7 @@ Written by the build team. The independent check is in "Company review".
 `functions/test/e2e/attacks.e2e.test.ts`: 57 attacks by signed-in people with
 the real client on the running emulators (18 writes, 16 reads, 5 files, 18
 functions). Each function attack is right except for the attack itself, and
-must get the exact answer. All refused, and the data of the victims did not change.
+must get the expected kind of refusal. All refused, and the data of the victims did not change.
 
 ## Taking over an account
 - **Old phone number with a new owner.** The new owner can sign in with an SMS

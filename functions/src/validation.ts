@@ -65,19 +65,16 @@ export interface PublicProfileInput {
 function parsePublicProfile(data: Record<string, unknown>): PublicProfileInput {
   if (typeof data.displayName !== "string") throw invalid("displayName");
   const displayName = data.displayName.trim().replace(/\s+/g, " ");
-  if (
-    displayName.length < LIMITS.displayNameMin ||
-    displayName.length > LIMITS.displayNameMax ||
-    hasContactOrLink(displayName)
-  ) {
-    throw invalid("displayName");
-  }
+  if (displayName.length < LIMITS.displayNameMin || displayName.length > LIMITS.displayNameMax) throw invalid("displayName");
+  // Its own answer, as everywhere else: it is counted (signals.ts).
+  if (hasContactOrLink(displayName)) throw new HttpsError("invalid-argument", "contact-info");
   if (typeof data.city !== "string" || !QATAR_AREAS.includes(data.city)) throw invalid("city");
   let bio: string | null = null;
   if (data.bio !== undefined && data.bio !== null) {
     if (typeof data.bio !== "string") throw invalid("bio");
     const trimmed = data.bio.trim();
-    if (trimmed.length > LIMITS.bioMax || hasContactOrLink(trimmed)) throw invalid("bio");
+    if (trimmed.length > LIMITS.bioMax) throw invalid("bio");
+    if (hasContactOrLink(trimmed)) throw new HttpsError("invalid-argument", "contact-info");
     bio = trimmed.length === 0 ? null : trimmed;
   }
   return { displayName, city: data.city, bio };

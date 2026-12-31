@@ -68,6 +68,8 @@ class YourDataScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
+            Text(l10n.yourDataOpenNote),
             title(l10n.yourDataSafetyTitle),
             Card(
               child: Padding(

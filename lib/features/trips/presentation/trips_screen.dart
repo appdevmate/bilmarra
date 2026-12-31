@@ -78,6 +78,7 @@ class TripsScreen extends ConsumerWidget {
               _ when mapView => TripMapView(
                 trips: state.trips,
                 showSampleBanner: state.trips.any((Trip t) => t.isSample),
+                more: state.hasMore ? _LoadMore(state, controller) : null,
               ),
               _ => _ResultsList(
                 query: query,
@@ -379,15 +380,19 @@ class _ResultsList extends StatelessWidget {
         ? l10n.searchNoPlaceTrips(query.text.trim())
         : query.isEmpty
         ? l10n.emptyTrips
-        : state.hasMore
+        : state.hasMore || state.windowCapped
         ? l10n.searchNoneYet
         : l10n.searchNoResults,
     message: query.isEmpty
         ? l10n.emptyTripsHint
         : state.hasMore
         ? l10n.searchNoneYetHint
+        : state.windowCapped
+        ? l10n.searchNoneYetSortHint
         : l10n.searchNoResultsHint,
-    action: query.isEmpty
+    action: state.hasMore
+        ? _LoadMore(state, controller)
+        : query.isEmpty
         ? null
         : OutlinedButton(
             onPressed: query.activeFilterCount > 0 ? onClear : onClearAll,
@@ -398,7 +403,10 @@ class _ResultsList extends StatelessWidget {
   );
 
   Widget _footer(AppLocalizations l10n) {
-    if (state.refreshing) return const SizedBox.shrink();
+    // An empty list has the button in its middle.
+    if (state.refreshing || (state.trips.isEmpty && state.hasMore)) {
+      return const SizedBox.shrink();
+    }
     if (state.loadingMore) {
       return const Padding(padding: EdgeInsets.all(16), child: LoadingView());
     }
@@ -417,6 +425,31 @@ class _ResultsList extends StatelessWidget {
       );
     }
     return const SizedBox.shrink();
+  }
+}
+
+/// Nothing that fits on the first pages, but there are more: the main button
+/// of the empty list and of the empty map.
+class _LoadMore extends StatelessWidget {
+  const _LoadMore(this.state, this.controller);
+
+  final TripSearchState state;
+  final TripSearchController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (state.loadingMore) return const CircularProgressIndicator();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (state.loadMoreFailed) Text(l10n.loadMoreFailed),
+        FilledButton(
+          onPressed: () => controller.loadMore(retry: state.loadMoreFailed),
+          child: Text(l10n.loadMore),
+        ),
+      ],
+    );
   }
 }
 

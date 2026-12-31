@@ -124,25 +124,28 @@ class UserPage extends StatelessWidget {
         title: l.navSignals,
         help: l.signalsHelp,
         children: <Widget>[
-          for (final String line in signalLines(l, d))
+          for (final String line in signalLines(context, l, d))
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.info_outline),
               title: Text(line),
             ),
           const SizedBox(height: 8),
-          ActionButton(
-            icon: Icons.check,
-            label: l.signalLooked,
-            onPressed: () => askAndRun(
-              context,
-              title: l.signalLooked,
-              help: l.signalLookedHelp,
-              noteRequired: true,
-              command: (_, String? note) =>
-                  AdminCommand.lookedAtSignal(uid, note: note),
+          if (d.text('signalStatus') == 'looked')
+            Text(l.signalLookedOn(context.when(d.time('lookedAt'))))
+          else
+            ActionButton(
+              icon: Icons.check,
+              label: l.signalLooked,
+              onPressed: () => askAndRun(
+                context,
+                title: l.signalLooked,
+                help: l.signalLookedHelp,
+                noteRequired: true,
+                command: (_, String? note) =>
+                    AdminCommand.lookedAtSignal(uid, note: note),
+              ),
             ),
-          ),
         ],
       );
 

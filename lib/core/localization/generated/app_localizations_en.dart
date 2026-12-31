@@ -848,7 +848,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String policyBody(String type) {
     String _temp0 = intl.Intl.selectLogic(type, {
       'terms': 'Bilmarra connects people who are already going somewhere with people who need something brought. Bilmarra does not handle payments. The item price, the fee and how to pay are agreed privately between users, and Bilmarra is not a party to that agreement. You must be 18 or older. Do not request or carry prohibited items. Meet in public places, keep receipts, and agree before buying. We may suspend accounts that break these terms.',
-      'privacy': 'We collect your name, email, phone number, city, profile photo and the content you add. Your email and phone number are private: other users never see them, unless you choose to share your number in an order chat. We do not show your live location. Photos are cleaned of location data before upload. You can delete your account at any time in Account and security; this deletes your profile, private details, saved addresses and photo. Chats and item details are deleted 6 months after an order ends, trips and orders after 24 months, and reports with their proof (this can include a name, a text or a photo) 12 months after our decision. Questions to our team are deleted after 12 months. If an account was suspended when it is deleted, we keep a coded form of its phone number, email and sign-in for 12 months, so that the person cannot simply come back.',
+      'privacy': 'We collect your name, email, phone number, city, profile photo and the content you add. Your email and phone number are private: other users never see them, unless you choose to share your number in an order chat. We do not show your live location. Photos are cleaned of location data before upload. You can delete your account at any time in Account and security; this deletes your profile, private details, saved addresses and photo. Chats and item details are deleted 6 months after an order ends, trips and orders after 24 months, and reports with their proof (this can include a name, a text or a photo) 12 months after our decision, also after you delete your account. If a report or problem is open, we keep what it needs until it is decided. Questions to our team are deleted after 12 months. If an account was suspended when it is deleted, we keep a coded form of its phone number, email and sign-in for 12 months, so that the person cannot simply come back. The history of suspensions stays 12 months after the account is deleted. Internal logs with account numbers stay up to 24 months. Stars you gave stay without your name.',
       'guidelines': 'Be honest and respectful. Describe items truthfully. No illegal, dangerous, counterfeit or restricted items. No contact details in public profiles or trip notes. Meet in public places. Report anything suspicious. Repeated or serious breaches lead to suspension.',
       'other': '',
     });
@@ -1094,11 +1094,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourDataAccountBody => 'Kept until you delete your account.';
 
   @override
+  String get yourDataOpenNote =>
+      'If a report or problem is open, we keep what it needs until it is decided. Reports and problems stay 12 months after the decision, even if you delete your account. The history of suspensions also stays 12 months after that, and internal logs up to 24 months.';
+
+  @override
   String get yourDataSafetyTitle => 'Safety checks';
 
   @override
   String get yourDataSafetyBody =>
-      'To keep people safe, we count some things, for example reports, blocks, cancelled orders and refused texts. If something looks unusual, a person from our team looks at it. The app never suspends anyone by itself.';
+      'To keep people safe, we count some things, for example reports, blocks, cancelled orders and refused texts. If something looks unusual, a person from our team looks at it. We delete these counts 30 days after the last use. The app never suspends anyone by itself.';
 
   @override
   String get yourDataChoicesTitle => 'What you can do';
@@ -1383,6 +1387,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get searchNoneYetHint =>
       'There are more trips. Tap Load more, or try fewer filters.';
+
+  @override
+  String get searchNoneYetSortHint =>
+      'We looked at the first trips only. Try fewer filters, or sort by Ending soonest.';
 
   @override
   String get searchPlaces => 'Places';

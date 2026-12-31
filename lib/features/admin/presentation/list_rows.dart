@@ -21,8 +21,17 @@ String? cityName(BuildContext context, String? id) {
 String requestStep(AdminData row) =>
     row.text('orderStatus') ?? row.text('status') ?? 'other';
 
-/// Why a person is on the "To check" page, one sentence each.
-List<String> signalLines(AdminLocalizations l, AdminData data) => <String>[
+/// Why a person is on the "To check" page, one sentence each. After "Looked
+/// at" only newer things count, so the sentences need that date.
+List<String> signalLines(
+  BuildContext context,
+  AdminLocalizations l,
+  AdminData data,
+) => <String>[
+  if (data.time('lookedAt') case final DateTime at
+      when data.list('signals').isNotEmpty &&
+          (data.text('signalStatus') ?? data.text('status')) == 'open')
+    l.signalsSince(context.when(at)),
   for (final AdminData s in data.list('signals'))
     l.signalText(s.text('kind') ?? '', s.count('count'), s.count('of')),
 ];
@@ -70,7 +79,7 @@ class AdminRow extends StatelessWidget {
         (l.ownRow, const <String>[], null, null),
       AdminListKind.signals => (
         names[row.text('uid')] as String? ?? l.deletedPerson,
-        signalLines(l, row),
+        signalLines(context, l, row),
         row.text('status'),
         AdminRoutes.page(AdminPageKind.user, id),
       ),

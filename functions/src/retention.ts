@@ -122,11 +122,18 @@ async function removeRequest(doc: QueryDocumentSnapshot): Promise<void> {
   await db().recursiveDelete(doc.ref);
 }
 
-/** A trip goes after its requests, so its trigger finds nothing to close. */
-async function tripIsHeld(doc: QueryDocumentSnapshot): Promise<boolean> {
+/**
+ * A trip goes after its requests, so its trigger finds nothing to close. A
+ * dry run removes no request: there, those that would be gone do not count.
+ */
+async function tripIsHeld(doc: QueryDocumentSnapshot, dryRun: boolean, limit: Timestamp): Promise<boolean> {
   if (isVisibleStatus(doc.get("status"))) return true;
-  const requests = await db().collection("trip_requests").where("tripId", "==", doc.id).limit(1).get();
-  return !requests.empty || openReportOn([doc.id]);
+  const requests = await db().collection("trip_requests").where("tripId", "==", doc.id).get();
+  for (const request of requests.docs) {
+    const ended = request.get("endedAt") as Timestamp | null | undefined;
+    if (!dryRun || !ended || ended.toMillis() > limit.toMillis() || (await requestIsHeld(request.id))) return true;
+  }
+  return openReportOn([doc.id]);
 }
 
 /** Calendar months: what ended on 1 January is due on 1 July. */
@@ -147,9 +154,9 @@ export function retentionSteps(now: Date): Step[] {
   const old = (name: string, field: string, months: number): Query => past(name, field, monthsAgo(now, months));
   const unused = Timestamp.fromMillis(now.getTime() - RETENTION.counterDays * DAY_MS);
   const guarded =
-    (held: (doc: QueryDocumentSnapshot) => Promise<boolean>, remove: (doc: QueryDocumentSnapshot) => Promise<void>): Step["work"] =>
+    (held: (doc: QueryDocumentSnapshot, dryRun: boolean) => Promise<boolean>, remove: (doc: QueryDocumentSnapshot) => Promise<void>): Step["work"] =>
     async (doc, dryRun) => {
-      if (await held(doc)) return "held";
+      if (await held(doc, dryRun)) return "held";
       if (!dryRun) await remove(doc);
       return "done";
     };
@@ -179,7 +186,7 @@ export function retentionSteps(now: Date): Step[] {
     {
       name: "trips",
       query: old("trips", "expectedReturnAt", D.historyMonths),
-      work: guarded(tripIsHeld, async (doc) => void (await doc.ref.delete())),
+      work: guarded((doc, dryRun) => tripIsHeld(doc, dryRun, monthsAgo(now, D.historyMonths)), async (doc) => void (await doc.ref.delete())),
     },
     { name: "reports", query: old("reports", "decidedAt", D.decidedMonths), work: decided("reports") },
     { name: "problems", query: old("disputes", "resolvedAt", D.decidedMonths), work: decided("disputes") },

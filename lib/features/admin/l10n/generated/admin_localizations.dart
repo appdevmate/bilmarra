@@ -230,8 +230,20 @@ abstract class AdminLocalizations {
   /// No description provided for @signalsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Facts, not proof. Nothing happens to a person here until you decide. The list is made once a day.'**
+  /// **'Facts, not proof. Nothing happens to a person here until you decide. Reports, blocks and problems count only from people with a confirmed phone. The list is made once a day.'**
   String get signalsHelp;
+
+  /// No description provided for @signalsSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted since you last looked: {date}'**
+  String signalsSince(String date);
+
+  /// No description provided for @signalLookedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Looked at on {date}'**
+  String signalLookedOn(String date);
 
   /// No description provided for @signalLooked.
   ///

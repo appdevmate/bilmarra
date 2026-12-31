@@ -21,7 +21,7 @@ others read `trips_public` (rounded times, no notes).
   and one more try. Only a refusal **with** the new token switches the session
   to the public copy; a failed token is only an error.
 - `trips_public` has the same shape, so lists, filters and indexes are the
-  same for both (six indexes each).
+  same for both (seven indexes each).
 - Known limit: one confirmed phone can still collect trips (20 per read).
 
 ### People who come back after a suspension (D3)

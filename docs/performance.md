@@ -2,14 +2,14 @@
 
 Measured with `npm --prefix functions run measure` on the emulators: 2,000
 people, 2,000 open trips, 5,000 requests. The script counts documents read
-and written. **Fact:** these numbers are the same in the real cloud, and
-they decide the cost. **Not measured:** times in the real cloud and the
-frame rate on a phone. Times on the emulators say little.
+and written. **Fact:** the same work costs the same number in the real cloud.
+**Assumption:** the table is a lower limit. The script copies the queries of
+the app and does not run the app. Live updates of an open screen come on top.
+**Not measured:** times in the real cloud and the frame rate on a phone.
 
-The script copies the queries of the app; it does not run the app. Reads
-made by security rules come on top: one more for the lists of offers,
-messages, shared numbers, order events and support messages, and for exact
-trips.
+Reads made by security rules also come on top: one for each list of offers,
+messages, shared numbers, order events and support messages, and two for each
+query of exact trips (the profile and the suspension).
 
 ## Reads and writes
 
@@ -20,15 +20,18 @@ trips.
 | Home | 60 | 0 |
 | Search, first page | 20 to 60 | 0 |
 | Search sorted by fee, rating, newest or nearest | 100 | 0 |
-| Trip page | 4 | 0 |
+| Trip page, with reviews (more when there are reviews) | 5 | 0 |
 | One list on the Orders tab | up to 20 | 0 |
 | Open a chat with 300 messages | 33 | 0 |
 | Send a message | 11 | 6 |
-| Publish a trip, with its triggers | 9 | 4 |
+| The push of a message | 7 | 1 |
+| The push of a new entry in the notification list | 6 | 1 |
+| Publish a trip, with its triggers | 11 | 4 |
+| The same, for each person with an alert for the place | 13 | 3 |
 | Send a request | 15 | 6 |
 | Accept an offer | 8 | 9 |
 | Change the name, with 3 open trips | 18 | 5 |
-| The jobs every 15 minutes together | about 65 | 0 when nothing is due |
+| The jobs every 15 minutes together | about 60 | 0 when nothing is due |
 | Daily jobs together | about 900 | 0 when nothing is due |
 | Dashboard Overview | 2,084 | 1 |
 | Dashboard, one list page | 77 | 1 |
@@ -65,9 +68,11 @@ trips.
 pages, 3 times the Orders tab, 2 chats opened, 5 messages; one in ten
 publishes a trip, one in five sends a request.
 
-- About **600 reads and 40 writes** per person and day.
-- About **600,000 reads and 40,000 writes** a day in all. The jobs add about
-  7,000 reads.
-- Home and the places list are half of it. The next saving, when it matters:
-  keep the places on the phone for a day (BLM-T-0111).
+- At least **700 reads and 45 writes** per person and day, with the reads of
+  the rules and the pushes.
+- At least **700,000 reads and 45,000 writes** a day in all. The jobs add
+  about 7,000 reads.
+- Home and the places list are almost half of it. The next saving, when it
+  matters: keep the places on the phone for a day, 80 reads per person, about
+  11 % (BLM-T-0111).
 - Prices are checked in Phase 11, with the real project.

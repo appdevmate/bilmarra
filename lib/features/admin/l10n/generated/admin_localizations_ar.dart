@@ -92,7 +92,17 @@ class AdminLocalizationsAr extends AdminLocalizations {
 
   @override
   String get signalsHelp =>
-      'هذي معلومات وليست إثبات. ما يصير شي لأي شخص هنا إلا بقرارك. القائمة تتحدث مرة كل يوم.';
+      'هذي معلومات مو إثبات. البلاغات والحظر والمشاكل نحسبها بس من ناس رقمهم مؤكد. ما يصير شي لأي شخص هنا إلا بقرارك. القائمة تتحدث مرة كل يوم.';
+
+  @override
+  String signalsSince(String date) {
+    return 'محسوبة من آخر مراجعة: $date';
+  }
+
+  @override
+  String signalLookedOn(String date) {
+    return 'تمت المراجعة: $date';
+  }
 
   @override
   String get signalLooked => 'تمت المراجعة';

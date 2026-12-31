@@ -92,7 +92,17 @@ class AdminLocalizationsEn extends AdminLocalizations {
 
   @override
   String get signalsHelp =>
-      'Facts, not proof. Nothing happens to a person here until you decide. The list is made once a day.';
+      'Facts, not proof. Nothing happens to a person here until you decide. Reports, blocks and problems count only from people with a confirmed phone. The list is made once a day.';
+
+  @override
+  String signalsSince(String date) {
+    return 'Counted since you last looked: $date';
+  }
+
+  @override
+  String signalLookedOn(String date) {
+    return 'Looked at on $date';
+  }
 
   @override
   String get signalLooked => 'Looked at';

@@ -246,8 +246,14 @@ export async function runSafetySignals(now: Date = new Date()): Promise<SignalRe
     else if (d.get("status") === "open") back.push(d.ref);
   });
   const writer = db().bulkWriter();
-  for (const ref of gone) void writer.delete(ref);
-  for (const ref of back) void writer.update(ref, { status: "looked", signals: [] });
+  // An account deleted meanwhile has no document any more (code 5): fine.
+  const failed = (error: unknown): void => {
+    if (errorCode(error) === "5") return;
+    result.failed++;
+    logger.error("safety signal failed", { code: errorCode(error) });
+  };
+  for (const ref of gone) writer.delete(ref).catch(failed);
+  for (const ref of back) writer.update(ref, { status: "looked", signals: [] }).catch(failed);
   // Days that are too old to count.
   const first = dayKey(now.getTime() - (SIGNAL_RULES.countDays - 1) * DAY_MS);
   for (const [uid, p] of people) {
@@ -257,7 +263,7 @@ export async function runSafetySignals(now: Date = new Date()): Promise<SignalRe
         if (day < first) update[`${field}.${day}`] = FieldValue.delete();
       }
     }
-    if (Object.keys(update).length > 0) void writer.update(countsRef(uid), update);
+    if (Object.keys(update).length > 0) writer.update(countsRef(uid), update).catch(failed);
   }
   await writer.close();
   result.removed = gone.length + back.length;

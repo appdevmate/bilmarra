@@ -157,7 +157,7 @@ const LISTS: Record<Exclude<Kind, "users">, ListSpec> = {
     queue: "open",
     sort: "openedAt",
     people: ["uid"],
-    row: (d) => ({ uid: d.uid as string, status: d.status as string, signals: Array.isArray(d.signals) ? (d.signals as DocumentData[]) : [] }),
+    row: (d) => ({ uid: d.uid as string, status: d.status as string, signals: Array.isArray(d.signals) ? (d.signals as DocumentData[]) : [], lookedAt: ms(d.lookedAt) }),
   },
   problems: {
     collection: "disputes",
@@ -312,9 +312,13 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
         : [...((d.get("targetUids") as string[] | undefined) ?? []), ...((d.get("hiddenFor") as string[] | undefined) ?? [])].some((u) =>
           own.has(u),
         );
-  // A page with only hidden rows is skipped: it has no row to go on from.
+  // An order that ran out of time leaves its request "cancelled": it is in
+  // the "expired" list only. A page can be shorter, the next one is right.
+  const wrongList = (d: DocumentSnapshot): boolean =>
+    kind === "requests" && data.status === "cancelled" && d.get("orderStatus") === "expired";
+  // A page with only hidden rows is skipped: it has nothing to show.
   let page = await query.limit(ADMIN_LIMITS.page + 1).get();
-  while (page.size > ADMIN_LIMITS.page && page.docs.slice(0, ADMIN_LIMITS.page).every(isOwn)) {
+  while (page.size > ADMIN_LIMITS.page && page.docs.slice(0, ADMIN_LIMITS.page).every((d) => isOwn(d) || wrongList(d))) {
     page = await query.startAfter(page.docs[ADMIN_LIMITS.page - 1]).limit(ADMIN_LIMITS.page + 1).get();
   }
   const docs = page.docs.slice(0, ADMIN_LIMITS.page);
@@ -322,10 +326,6 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
   const names = await namesOf(
     open.flatMap((d) => spec.people.flatMap((p) => (p === "targetUids" ? ((d.get(p) as string[] | undefined) ?? []) : text(d.get(p))))),
   );
-  // An order that ran out of time leaves its request "cancelled": it is in
-  // the "expired" list only. The page can be shorter, the next one is right.
-  const wrongList = (d: DocumentSnapshot): boolean =>
-    kind === "requests" && data.status === "cancelled" && d.get("orderStatus") === "expired";
   return {
     rows: docs.filter((d) => !wrongList(d)).map((d) =>
       isOwn(d) ? { id: null, own: true, at: ms(d.get(spec.sort)) } : { id: d.id, at: ms(d.get(spec.sort)), ...spec.row(d.data()) },
@@ -703,7 +703,9 @@ async function userPage(uid: string): ReturnType<Loader> {
           differentReporters: new Set(reports.docs.map((d) => text(d.get("reporterId"))).filter((r) => r !== null)).size,
           mostOrdersWithOnePerson: pairs,
         },
-        signals: signal.get("status") === "open" ? (signal.get("signals") as DocumentData[]) : [],
+        signals: (signal.get("signals") as DocumentData[] | undefined) ?? [],
+        signalStatus: text(signal.get("status")),
+        lookedAt: ms(signal.get("lookedAt")),
         sanctions: sanctions.docs
           .map((s) => ({ action: text(s.get("action")), reason: text(s.get("reason")), note: text(s.get("note")), at: ms(s.get("at")) }))
           .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),

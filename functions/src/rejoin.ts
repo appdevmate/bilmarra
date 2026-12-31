@@ -48,8 +48,12 @@ function identifiers(user: Identity): string[] {
 
 /**
  * Adds the blocks of a suspended person. Reads first and gives back the
- * write, because a transaction reads before it writes. A block that came
- * from someone else stays theirs: lifting this suspension must not free it.
+ * write, because a transaction reads before it writes.
+ *
+ * A block that a deleted account left behind is taken over, so its 12 months
+ * start again when this account goes too. `prior` keeps what was there:
+ * lifting this suspension puts it back. The block of another account that
+ * still exists stays theirs.
  */
 export async function prepareRejoinBlocks(tx: Transaction, user: Identity, reason: string | null): Promise<() => void> {
   const refs = identifiers(user).map((id) => blocks().doc(id));
@@ -57,10 +61,23 @@ export async function prepareRejoinBlocks(tx: Transaction, user: Identity, reaso
   const old = await tx.getAll(...refs);
   return () => {
     for (const doc of old) {
-      if (doc.exists && doc.get("uid") !== user.uid) continue;
-      tx.set(doc.ref, { uid: user.uid, reason, until: null, group: null, createdAt: FieldValue.serverTimestamp() });
+      const owner = doc.exists ? (doc.get("uid") as string | null) : user.uid;
+      if (owner !== null && owner !== user.uid) continue;
+      const until = (doc.get("until") as Timestamp | null | undefined) ?? null;
+      const prior =
+        owner === null && until !== null && until.toMillis() > Date.now()
+          ? { until, group: (doc.get("group") as string | null) ?? null, reason: (doc.get("reason") as string | null) ?? null }
+          : ((doc.get("prior") as DocumentData | null | undefined) ?? null);
+      tx.set(doc.ref, { uid: user.uid, reason, until: null, group: null, prior, createdAt: FieldValue.serverTimestamp() });
     }
   };
+}
+
+/** The suspension is lifted: the block goes, or what it had taken over is back. */
+export function liftRejoinBlock(tx: Transaction, block: FirebaseFirestore.QueryDocumentSnapshot): void {
+  const prior = (block.get("prior") as DocumentData | null | undefined) ?? null;
+  if (prior === null) tx.delete(block.ref);
+  else tx.update(block.ref, { uid: null, prior: null, ...prior });
 }
 
 /** Lifting a suspension takes the blocks away (a query, so read first). */
@@ -88,7 +105,7 @@ export async function startRejoinBlock(uid: string, now: Date = new Date()): Pro
   const batch = db().batch();
   const until = Timestamp.fromMillis(now.getTime() + REJOIN_BLOCK_DAYS * DAY_MS);
   const group = randomUUID();
-  for (const doc of mine.docs) batch.update(doc.ref, { uid: null, until, group });
+  for (const doc of mine.docs) batch.update(doc.ref, { uid: null, until, group, prior: null });
   await batch.commit();
 }
 

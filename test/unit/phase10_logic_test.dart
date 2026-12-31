@@ -381,6 +381,10 @@ void main() {
         AppFailureCode.contactInText,
       );
       expect(
+        code('invalid-argument', 'contact-info'),
+        AppFailureCode.contactInText,
+      );
+      expect(
         code('invalid-argument', 'invalid-displayName'),
         AppFailureCode.contactInText,
       );

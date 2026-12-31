@@ -27,7 +27,7 @@ import {
   removeProfilePhotoHandler,
   updateProfileHandler,
 } from "../src/profile";
-import { runRejoinCleanup } from "../src/rejoin";
+import { refuseRejoin, runRejoinCleanup } from "../src/rejoin";
 import { createRequestHandler, requestPhotoPath } from "../src/requests";
 import { createSupportRequestHandler } from "../src/support";
 import { publishTripHandler } from "../src/trips";
@@ -292,6 +292,39 @@ describe("coming back after a suspension (D3)", () => {
     await adminAuth().deleteUser("bad2");
     await adminAuth().createUser({ uid: "again", phoneNumber: PHONE });
     expect(await codeOf(profile("again"))).toBe(BLOCKED);
+  });
+
+  /** The first person is gone; `day` later a second one gets the same number and is suspended. */
+  async function secondPerson(day: number): Promise<void> {
+    await importBad();
+    await profile("bad");
+    await suspension("bad", true);
+    await deleteMyAccountHandler(call("bad"));
+    await adminAuth().createUser({ uid: "bad2", email: "bad2@example.com" });
+    await profile("bad2");
+    for (const b of await blocks()) {
+      await db().doc(`rejoin_blocks/${b.id}`).update({ until: Timestamp.fromMillis(Date.now() + day * 24 * 3600_000) });
+    }
+    await adminAuth().updateUser("bad2", { phoneNumber: PHONE });
+    await suspension("bad2", true);
+  }
+
+  it.each([["ends in one week", 7], ["ended yesterday", -1]])("an old block that %s: the 12 months start again", async (_name, day) => {
+    await secondPerson(day);
+    await deleteMyAccountHandler(call("bad2"));
+    await adminAuth().createUser({ uid: "again", phoneNumber: PHONE });
+    expect(await codeOf(refuseRejoin(await adminAuth().getUser("again"), new Date(Date.now() + 300 * 24 * 3600_000)))).toBe(BLOCKED);
+  });
+
+  it("lifting the second suspension puts the old block back, with its old end", async () => {
+    await secondPerson(7);
+    await suspension("bad2", false);
+    await adminAuth().deleteUser("bad2");
+    await adminAuth().createUser({ uid: "again", phoneNumber: PHONE });
+    const again = await adminAuth().getUser("again");
+    expect(await codeOf(refuseRejoin(again))).toBe(BLOCKED);
+    expect(await codeOf(refuseRejoin(again, new Date(Date.now() + 8 * 24 * 3600_000)))).toBe("ok");
+    expect((await blocks()).every((b) => typeof b.group === "string" && (b.prior ?? null) === null)).toBe(true);
   });
 
   it("Firebase does not answer: no suspension and no deletion without the blocks", async () => {

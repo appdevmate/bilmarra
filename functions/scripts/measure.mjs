@@ -47,7 +47,8 @@ const { sendMessageHandler, markConversationReadHandler } = await import("../lib
 const { db, adminAuth } = await import("../lib/firebase.js");
 const { runOrderLifecycle } = await import("../lib/orders.js");
 const { updateProfileHandler } = await import("../lib/profile.js");
-const { runNotificationCleanup, runReminders } = await import("../lib/reminders.js");
+const { pushChatMessage, pushNotification } = await import("../lib/push.js");
+const { runNotificationCleanup, runReminders, sendTripAlerts } = await import("../lib/reminders.js");
 const { acceptOfferHandler, createRequestHandler, runRequestLifecycle, syncTripRequests, syncUserRequests } = await import("../lib/requests.js");
 const { runRetention } = await import("../lib/retention.js");
 const { runReviewPublishing, syncReviewSummaries } = await import("../lib/reviews.js");
@@ -203,16 +204,29 @@ await measure("App", "Search: sorted by fee or nearest (reads 100)", async () =>
   for (let i = 0; i < 5; i++) last = (await page(visible().orderBy("expectedReturnAt"), last)).docs.at(-1);
 });
 await measure("App", "Trip page: trip, traveler's other trips, 3 reviews", () =>
-  screens(c("trips").where("__name__", "==", "t1"), visible().where("travelerId", "==", "u1").orderBy("expectedReturnAt").limit(20)));
+  screens(c("reviews").where("toUid", "==", "u1").where("toRole", "==", "traveler").where("state", "==", "published").orderBy("publishedAt", "desc").limit(3),
+    c("trips").where("__name__", "==", "t1"), visible().where("travelerId", "==", "u1").orderBy("expectedReturnAt").limit(20)));
 await measure("App", "Orders tab: one list", () => screens(c("trip_requests").where("travelerId", "==", "u1").orderBy("updatedAt", "desc").limit(20)));
 
 const { tripId } = await measure("Action", "Publish a trip", () => publishTripHandler(call("trav", tripData), now));
-await measure("Action", "  its triggers", async () => { await syncPublicTrip(tripId); await syncTripRequests(tripId); });
+await measure("Action", "  its triggers", async () => { await syncPublicTrip(tripId); await syncTripRequests(tripId); await sendTripAlerts(tripId, now); });
+await measure("Action", "  for each person with an alert for the place", async () => {
+  await db().doc("user_private/u900").set({ notificationPrefs: { tripAlerts: true } }, { merge: true });
+  await db().doc("favorites/u900_p").set({ uid: "u900", type: "destination", targetId: PLACES[0], alerts: true });
+  used.reads = used.writes = 0;
+  await sendTripAlerts(tripId, now);
+  await pushNotification(`alert_${tripId}_u900`);
+  used.reads -= 2; // the trip, and the query that finds nobody
+});
 const { requestId } = await measure("Action", "Send a request", () => createRequestHandler(call("cust", itemData(tripId)), now));
 const offerId = (await db().doc(`trip_requests/${requestId}`).get()).get("openOfferId");
 await measure("Action", "Accept an offer", () => acceptOfferHandler(call("trav", { requestId, offerId, feeQar: 15 }), now));
 const say = (i) => sendMessageHandler(call("cust", { requestId, clientMessageId: randomUUID(), kind: "text", text: `Message ${i}` }), now);
 await measure("Action", "Send a message", () => say(0));
+const sent = (await db().collection(`conversations/${requestId}/messages`).limit(1).get()).docs[0];
+await measure("Action", "  its push", () => pushChatMessage(requestId, sent.id, sent.data()));
+const entry = (await c("notifications").where("uid", "==", "trav").limit(1).get()).docs[0];
+await measure("Action", "Push of one new entry in the notification list", () => pushNotification(entry.id));
 const more = db().bulkWriter();
 for (let i = 0; i < 300; i++) void more.set(db().doc(`conversations/${requestId}/messages/m${i}`), { senderId: "cust", kind: "text", text: "Hi", createdAt: t(-i) });
 await more.close();

@@ -35,7 +35,23 @@
       }
     }
   },
-  "signalsHelp": "Facts, not proof. Nothing happens to a person here until you decide. The list is made once a day.",
+  "signalsHelp": "Facts, not proof. Nothing happens to a person here until you decide. Reports, blocks and problems count only from people with a confirmed phone. The list is made once a day.",
+  "signalsSince": "Counted since you last looked: {date}",
+  "signalLookedOn": "Looked at on {date}",
+  "@signalsSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@signalLookedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "signalLooked": "Looked at",
   "signalLookedHelp": "The person leaves the \"To check\" page. They come back only when enough new things happen.",
   "reportLate": "Open for more than 90 days",

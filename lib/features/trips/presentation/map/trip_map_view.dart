@@ -22,11 +22,15 @@ class TripMapView extends ConsumerStatefulWidget {
   const TripMapView({
     required this.trips,
     this.showSampleBanner = false,
+    this.more,
     super.key,
   });
 
   final List<Trip> trips;
   final bool showSampleBanner;
+
+  /// "Load more", when later pages can have trips for this search.
+  final Widget? more;
 
   @override
   ConsumerState<TripMapView> createState() => _TripMapViewState();
@@ -106,7 +110,20 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
           ),
           Expanded(
             child: pins.isEmpty
-                ? EmptyView(icon: Icons.map_outlined, title: l10n.mapNoPlaces)
+                ? Center(
+                    child: SingleChildScrollView(
+                      child: EmptyView(
+                        icon: Icons.map_outlined,
+                        title: widget.more == null
+                            ? l10n.mapNoPlaces
+                            : l10n.searchNoneYet,
+                        message: widget.more == null
+                            ? null
+                            : l10n.searchNoneYetHint,
+                        action: widget.more,
+                      ),
+                    ),
+                  )
                 : LayoutBuilder(
                     builder: (BuildContext context, BoxConstraints box) {
                       final _Projection proj = _Projection.fit(<MapPoint>[

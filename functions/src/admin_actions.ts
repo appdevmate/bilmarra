@@ -30,7 +30,7 @@ import { CLOSED, orderRef, prepareMove, writeMove } from "./order_writes";
 import { avatarPath } from "./profile";
 import { isVisibleStatus } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
-import { rejoinBlocksOf, prepareRejoinBlocks } from "./rejoin";
+import { liftRejoinBlock, rejoinBlocksOf, prepareRejoinBlocks } from "./rejoin";
 import { markLooked, signalRef } from "./signals";
 import { isLive, systemCancel } from "./requests";
 import { endTrip } from "./trips";
@@ -80,7 +80,7 @@ export async function setSuspensionHandler(
       updatedAt: FieldValue.serverTimestamp(),
     });
     // Phase 10 (D3): the phone and email cannot be used for a new account.
-    if (!suspended) blocked.docs.forEach((d) => tx.delete(d.ref));
+    if (!suspended) blocked.docs.forEach((d) => liftRejoinBlock(tx, d));
     addBlocks?.();
     // Decided: the person leaves the "To check" page (Phase 10, D2).
     if (suspended) markLooked(tx, signal);

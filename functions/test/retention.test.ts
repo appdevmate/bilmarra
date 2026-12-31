@@ -265,6 +265,15 @@ describe("24 months: the request, the order and the trip", () => {
     expect(Object.keys(before)).toContain(`reviews/${id}_customer`);
   });
 
+  it("a trip without requests stays until one day before 24 months, and goes one day after", async () => {
+    const tripId = await publish();
+    await db().doc(`trips/${tripId}`).update({ status: "expired" });
+    await runRetention(after(at(30), 24, -1));
+    expect(await get(`trips/${tripId}`)).toBeDefined();
+    await runRetention(after(at(30), 24, 1));
+    expect(await get(`trips/${tripId}`)).toBeUndefined();
+  });
+
   it("a trip waits for its requests, and an open trip never goes", async () => {
     const tripId = await publish();
     await ask(tripId);
@@ -298,7 +307,7 @@ describe("the other tables", () => {
     if (/^(reports|disputes|support)/.test(path)) expect(await get(`${path}/private/part`)).toBeUndefined();
   });
 
-  it.each(["rate_limits/x", "alert_counts/x"])("%s: 30 days after the last use", async (path) => {
+  it.each(["rate_limits/x", "alert_counts/x", "safety_counts/x"])("%s: 30 days after the last use", async (path) => {
     await db().doc(path).set({ updatedAt: ts(NOW) });
     await runRetention(new Date(NOW.getTime() + 29 * DAY));
     expect(await get(path)).toBeDefined();
@@ -360,11 +369,15 @@ describe("how the job runs", () => {
     const counted = await runRetention(late, { dryRun: true, pageSize: 2 });
     expect(await dump(/^$/)).toEqual(before);
     expect(counted.requests).toEqual({ done: 1, held: 0, failed: 0 });
-    // The trip still has its request while counting.
-    expect(counted.trips).toEqual({ done: 0, held: 1, failed: 0 });
-    const real = await runRetention(late, { pageSize: 2 });
-    expect({ ...real, trips: null }).toEqual({ ...counted, trips: null });
-    expect(real.trips.done).toBe(1);
+    // Its request would be gone, so the trip counts too.
+    expect(counted.trips).toEqual({ done: 1, held: 0, failed: 0 });
+    expect(await runRetention(late, { pageSize: 2 })).toEqual(counted);
+  });
+
+  it("a dry run keeps the trip of a held request", async () => {
+    const { id, ended } = await endedOrder();
+    await db().doc("reports/r1").set({ targetType: "conversation", targetId: id, status: "open", createdAt: ts(NOW) });
+    expect((await runRetention(after(ended, 26), { dryRun: true })).trips).toEqual({ done: 0, held: 1, failed: 0 });
   });
 
   it("works in pages, stops when the time is over, and continues later", async () => {

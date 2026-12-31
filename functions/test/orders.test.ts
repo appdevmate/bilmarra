@@ -599,6 +599,9 @@ describe("delivery code (D3)", () => {
     for (const left of [4, 3, 2, 1, 0]) {
       expect(await submit(id, wrong(real))).toEqual({ result: "wrong", triesLeft: left });
     }
+    // Counted for the "To check" page (Phase 10).
+    const counts = (await db().doc("safety_counts/trav").get()).get("wrongCodes") as Record<string, number>;
+    expect(Object.values(counts)).toEqual([5]);
     expect(await submit(id, real)).toEqual({ result: "expired", triesLeft: 0 });
     const next = await code(id);
     expect((await submit(id, wrong(next))).triesLeft).toBe(4);

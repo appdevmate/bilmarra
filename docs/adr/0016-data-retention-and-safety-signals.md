@@ -25,7 +25,8 @@
 - `dryRun` counts and changes nothing. The first run on a real project must
   be a dry run (Phase 11).
 - Known limit: a person who files a report in the same second as the job
-  removes that chat keeps the copy in the report, not the chat.
+  removes that chat keeps the copy of the texts in the report, not the chat, and can lose its
+  photos.
 
 ## Safety signals (`functions/src/signals.ts`)
 
@@ -35,7 +36,7 @@
 - Reports, blocks and problems count each other person once, and only with a
   confirmed phone. The word list is not a person and does not count.
 - "Looked at" stores the time. Only events after it count, so the same facts
-  do not come back every day. For the day counters the day itself is left out.
+  do not come back every day. The page then says since when it counts. For the day counters the day itself is left out.
 - Refused texts and wrong codes are counted in `safety_counts/{uid}` after
   the refused action, in a write of its own. If it fails, the person sees the
   same answer. At most 50 per day, without the text.

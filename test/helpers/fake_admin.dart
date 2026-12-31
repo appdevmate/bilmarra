@@ -130,6 +130,7 @@ class FakeAdmin implements AdminRepository {
             <String, Object?>{'kind': 'reported', 'count': 3, 'of': null},
             <String, Object?>{'kind': 'cancelled', 'count': 5, 'of': 6},
           ],
+          'lookedAt': null,
         },
         AdminListKind.reports: <String, Object?>{
           'id': 'r1',
@@ -357,6 +358,8 @@ class FakeAdmin implements AdminRepository {
             f: 101 + i,
         },
         'signals': rows[AdminListKind.signals]!['signals'],
+        'signalStatus': 'open',
+        'lookedAt': null,
         'sanctions': <Object?>[],
       },
       AdminPageKind.trip => <String, Object?>{

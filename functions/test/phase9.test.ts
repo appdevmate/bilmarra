@@ -25,6 +25,7 @@ import { adminAuth, bucket, db } from "../src/firebase";
 import { requestIdentityCheckHandler } from "../src/identity";
 import * as images from "../src/images";
 import { findWords, DEFAULT_WORDS } from "../src/moderation";
+import { runRetention } from "../src/retention";
 import { AFTER_PURCHASE, BEFORE_PURCHASE, ORDER_STATUSES } from "../src/order_moves";
 import {
   addDisputeStatementHandler, advanceOrderHandler, createDeliveryCodeHandler, openDisputeHandler, submitDeliveryCodeHandler,
@@ -550,6 +551,38 @@ describe("suspension", () => {
   });
 });
 
+describe("the fields that start the clock of old data (Phase 10, D1)", () => {
+  it("are written by the real decisions, and the daily job finds them", async () => {
+    const { id } = await agreed();
+    await buy(id);
+    const disputeId = await hold(id);
+    await ADMIN_HANDLERS.resolveDispute(boss({ orderId: id, disputeId, result: "completed", note: "Both agree now" }), NOW);
+    await reportContentHandler(call("cust", { targetType: "user", targetId: "trav", reason: "scam", note: null }));
+    const reportId = reportKey("cust", "user", "trav");
+    await ADMIN_HANDLERS.decideReport(boss({ reportId, decision: "resolved", note: "Looked at it" }), NOW);
+    const supportId = await help();
+    await ADMIN_HANDLERS.closeSupport(boss({ supportId }), NOW);
+    await ADMIN_HANDLERS.setSuspension(boss({ uid: "trav", suspended: true, reason: "scam", note: "Three reports" }), NOW);
+    const paths = [`disputes/${disputeId}`, `reports/${reportId}`, `support_requests/${supportId}`];
+    await runRetention(new Date("2027-11-30T09:00:00Z"));
+    for (const path of paths) expect(await get(path), path).toBeDefined();
+    expect(await all("rate_limits")).toEqual([]);
+    await runRetention(new Date("2028-02-15T09:00:00Z"));
+    for (const path of paths) expect(await get(path), path).toBeUndefined();
+    for (const name of ["admin_audit_logs", "sanctions"]) {
+      const rows = await all(name);
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) expect(row.note ?? null).toBeNull();
+    }
+  });
+
+  it("every callable with free text counts a refused text", () => {
+    const index = readFileSync(join(__dirname, "../src/index.ts"), "utf8");
+    const wrapped = [...index.matchAll(/^export const (\w+) = onCall\(\w+, countingRefusals\(/gm)].map((m) => m[1]);
+    expect(wrapped.sort()).toEqual(["createProfile", "createRequest", "makeOffer", "publishTrip", "sendMessage", "setMeetingPoint", "submitReview", "updateProfile", "updateTrip"]);
+  });
+});
+
 // ================================================== removing trips, orders
 
 describe("removing a trip or request (D3)", () => {
@@ -856,6 +889,14 @@ describe("reading", () => {
     const ids = cancelled.rows.map((r: { id: string }) => r.id);
     expect(ids).toContain("c1");
     expect(ids).not.toContain("e1");
+    // A whole page of the wrong kind is skipped: "nothing here" would be untrue.
+    const late30 = db().batch();
+    for (let i = 0; i < 30; i++) {
+      late30.set(db().doc(`trip_requests/late${i}`), { status: "cancelled", orderStatus: "expired", createdAt: Timestamp.fromMillis(Date.now() + 1000 + i) });
+    }
+    await late30.commit();
+    const page = await adminListHandler(boss({ kind: "requests", status: "cancelled" }));
+    expect(page.rows.map((r: { id: string }) => r.id)).toContain("c1");
     await suspend("cust2");
     expect((await adminListHandler(boss({ kind: "users", status: "suspended" }))).rows).toMatchObject([{ id: "cust2", suspended: true }]);
     for (const kind of ["problems", "trips", "support", "identity", "log"]) {

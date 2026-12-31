@@ -132,8 +132,15 @@ void main() {
       await go(tester, '/trips?feeMax=10');
       expect(find.text('Nothing in the first trips'), findsOneWidget);
       expect(find.text('No trips match'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Load more'), 100);
-      await tester.tap(find.text('Load more'));
+      expect(find.text('Load more'), findsOneWidget);
+      // The map says the same.
+      await tester.tap(find.byIcon(Icons.map_outlined).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing in the first trips'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Load more'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing in the first trips'), findsNothing);
+      await tester.tap(find.byIcon(Icons.view_list).first);
       await tester.pumpAndSettle();
       expect(find.byType(TripCard), findsOneWidget);
     });
