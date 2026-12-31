@@ -83,7 +83,13 @@ beforeAll(async () => {
   await batch.commit();
 
   const email = `e2e-reader-${Date.now()}@example.com`;
-  await getAdminAuth(adminApp).createUser({ email, password: "Str0ng-pass!" });
+  // Exact times need a confirmed phone and a profile (Phase 10, D4).
+  const reader = await getAdminAuth(adminApp).createUser({
+    email,
+    password: "Str0ng-pass!",
+    phoneNumber: `+9747${String(Date.now()).slice(-7)}`,
+  });
+  await db.doc(`users/${reader.uid}`).set({ displayName: "Reader" });
   userApp = initializeApp({ projectId, apiKey: "demo-api-key" }, "e2e-discovery-user");
   const userAuth = getAuth(userApp);
   connectAuthEmulator(userAuth, `http://${host}:9099`, { disableWarnings: true });

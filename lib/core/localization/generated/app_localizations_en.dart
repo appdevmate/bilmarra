@@ -848,7 +848,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String policyBody(String type) {
     String _temp0 = intl.Intl.selectLogic(type, {
       'terms': 'Bilmarra connects people who are already going somewhere with people who need something brought. Bilmarra does not handle payments. The item price, the fee and how to pay are agreed privately between users, and Bilmarra is not a party to that agreement. You must be 18 or older. Do not request or carry prohibited items. Meet in public places, keep receipts, and agree before buying. We may suspend accounts that break these terms.',
-      'privacy': 'We collect your name, email, phone number, city, profile photo and the content you add. Your email and phone number are private: other users never see them, unless you choose to share your number in an order chat. We do not show your live location. Photos are cleaned of location data before upload. You can delete your account at any time in Account and security; this deletes your profile, private details, saved addresses and photo.',
+      'privacy': 'We collect your name, email, phone number, city, profile photo and the content you add. Your email and phone number are private: other users never see them, unless you choose to share your number in an order chat. We do not show your live location. Photos are cleaned of location data before upload. You can delete your account at any time in Account and security; this deletes your profile, private details, saved addresses and photo. If an account was suspended when it is deleted, we keep a coded form of its phone number, email and sign-in for 12 months, so that the person cannot simply come back.',
       'guidelines': 'Be honest and respectful. Describe items truthfully. No illegal, dangerous, counterfeit or restricted items. No contact details in public profiles or trip notes. Meet in public places. Report anything suspicious. Repeated or serious breaches lead to suspension.',
       'other': '',
     });
@@ -1032,7 +1032,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountConfirmBody =>
-      'Everything linked to your account will be deleted for good.';
+      'Your profile, private details, saved addresses and photo are deleted for good. Some records, such as old orders and reports, stay for a limited time without your name. The Privacy Policy explains it.';
 
   @override
   String get deleteAccountUnderstand => 'I understand this cannot be undone.';

@@ -210,7 +210,13 @@ describe("trip publishing (client SDK -> callables + triggers)", () => {
 
     // Another signed-in user finds it with the real search query on trips.
     const otherEmail = `e2e-other-${Date.now()}@example.com`;
-    await getAdminAuth(adminApp).createUser({ email: otherEmail, password: "Str0ng-pass!" });
+    // Exact times need a confirmed phone and a profile (Phase 10, D4).
+    const other = await getAdminAuth(adminApp).createUser({
+      email: otherEmail,
+      password: "Str0ng-pass!",
+      phoneNumber: `+9747${String(Date.now()).slice(-7)}`,
+    });
+    await getAdminFirestore(adminApp).doc(`users/${other.uid}`).set({ displayName: "Other" });
     const otherApp = initializeApp({ projectId, apiKey: "demo-api-key" }, "e2e-trips-other");
     const otherAuth = getAuth(otherApp);
     connectAuthEmulator(otherAuth, `http://${host}:9099`, { disableWarnings: true });

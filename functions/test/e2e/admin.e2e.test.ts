@@ -165,7 +165,7 @@ describe("Phase 9 on all emulators", () => {
   it("a report, then a suspension: the triggers close the trip and the order", async () => {
     const { tripId, id } = await agreedOrder(traveler, customer);
     await call(customer, "reportContent", { targetType: "user", targetId: traveler.uid, reason: "scam", note: null });
-    const reportId = `${customer.uid}_user_${traveler.uid}`;
+    const reportId = reportKey(customer.uid, "user", traveler.uid);
     expect(await call(boss, "adminGet", { kind: "report", id: reportId })).toMatchObject({ reported: { uid: traveler.uid, suspended: false } });
     await call(boss, "setSuspension", { uid: traveler.uid, suspended: true, reason: "scam", note: "Reported" });
     await call(boss, "decideReport", { reportId, decision: "resolved", note: "Suspended" });
