@@ -28,6 +28,7 @@ class UserPage extends StatelessWidget {
       id: uid,
       title: l.userTitle,
       builder: (BuildContext context, AdminData d) => <Widget>[
+        if (d.list('signals').isNotEmpty) _signals(context, l, d),
         _profile(context, l, d),
         _account(context, l, d),
         _facts(context, l, d.child('facts') ?? AdminData.from(null)),
@@ -116,6 +117,34 @@ class UserPage extends StatelessWidget {
       ],
     );
   }
+
+  /// Phase 10 (D2). Suspending is in the status section below.
+  Widget _signals(BuildContext context, AdminLocalizations l, AdminData d) =>
+      AdminSection(
+        title: l.navSignals,
+        help: l.signalsHelp,
+        children: <Widget>[
+          for (final String line in signalLines(l, d))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.info_outline),
+              title: Text(line),
+            ),
+          const SizedBox(height: 8),
+          ActionButton(
+            icon: Icons.check,
+            label: l.signalLooked,
+            onPressed: () => askAndRun(
+              context,
+              title: l.signalLooked,
+              help: l.signalLookedHelp,
+              noteRequired: true,
+              command: (_, String? note) =>
+                  AdminCommand.lookedAtSignal(uid, note: note),
+            ),
+          ),
+        ],
+      );
 
   Widget _account(BuildContext context, AdminLocalizations l, AdminData d) {
     final bool suspended = d.flag('suspended');

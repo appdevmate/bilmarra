@@ -65,6 +65,7 @@ abstract final class AdminRoutes {
 /// Name and icon of a list, in the menu and as a page title.
 extension AdminListLabels on AdminListKind {
   String label(AdminLocalizations l) => switch (this) {
+    AdminListKind.signals => l.navSignals,
     AdminListKind.reports => l.navReports,
     AdminListKind.problems => l.navProblems,
     AdminListKind.users => l.navUsers,
@@ -76,6 +77,7 @@ extension AdminListLabels on AdminListKind {
   };
 
   IconData get icon => switch (this) {
+    AdminListKind.signals => Icons.manage_search,
     AdminListKind.reports => Icons.flag_outlined,
     AdminListKind.problems => Icons.report_problem_outlined,
     AdminListKind.users => Icons.people_outline,

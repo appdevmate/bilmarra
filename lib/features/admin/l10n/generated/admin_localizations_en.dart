@@ -70,6 +70,41 @@ class AdminLocalizationsEn extends AdminLocalizations {
   String get navProblems => 'Problems';
 
   @override
+  String get navSignals => 'To check';
+
+  @override
+  String signalText(String kind, int count, int total) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'reported': '$count different people reported this person in 30 days',
+      'blocked': '$count different people blocked this person in 30 days',
+      'problems':
+          '$count people opened a problem against this person in 30 days',
+      'cancelled': 'Cancelled $count of $total ended orders in 30 days',
+      'same_person':
+          '$count of $total completed orders in 30 days were with the same person',
+      'refused_texts':
+          '$count texts with contact details or blocked words were refused in 7 days',
+      'wrong_codes': '$count wrong delivery codes in 7 days',
+      'other': 'Something to look at: $count',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get signalsHelp =>
+      'Facts, not proof. Nothing happens to a person here until you decide. The list is made once a day.';
+
+  @override
+  String get signalLooked => 'Looked at';
+
+  @override
+  String get signalLookedHelp =>
+      'The person leaves the \"To check\" page. They come back only when enough new things happen.';
+
+  @override
+  String get reportLate => 'Open for more than 90 days';
+
+  @override
   String get navUsers => 'Users';
 
   @override
@@ -217,6 +252,7 @@ class AdminLocalizationsEn extends AdminLocalizations {
   @override
   String statusName(String status) {
     String _temp0 = intl.Intl.selectLogic(status, {
+      'looked': 'Looked at',
       'open': 'Waiting',
       'resolved': 'Resolved',
       'dismissed': 'Dismissed',
@@ -298,6 +334,7 @@ class AdminLocalizationsEn extends AdminLocalizations {
   @override
   String actionName(String action) {
     String _temp0 = intl.Intl.selectLogic(action, {
+      'looked_at_signal': 'Looked at a person to check',
       'suspend': 'Suspended',
       'lift_suspension': 'Suspension lifted',
       'suspended': 'Suspended',

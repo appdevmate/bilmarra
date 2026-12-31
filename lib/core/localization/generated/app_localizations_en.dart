@@ -1051,6 +1051,70 @@ class AppLocalizationsEn extends AppLocalizations {
       'For your safety, sign in again, then delete your account.';
 
   @override
+  String get yourDataTitle => 'Your data';
+
+  @override
+  String get yourDataIntro =>
+      'What we keep, for how long, and what you can do.';
+
+  @override
+  String get yourDataKeepTitle => 'How long we keep it';
+
+  @override
+  String get yourDataChats => 'Chats and item details';
+
+  @override
+  String get yourDataChatsBody =>
+      'Deleted 6 months after the order or request ends. The item name, the fee and the status stay longer.';
+
+  @override
+  String get yourDataOrders => 'Trips and orders';
+
+  @override
+  String get yourDataOrdersBody => 'Deleted 24 months after they end.';
+
+  @override
+  String get yourDataReports => 'Reports and problems';
+
+  @override
+  String get yourDataReportsBody =>
+      'Deleted 12 months after our decision, with their proof.';
+
+  @override
+  String get yourDataHelp => 'Your questions to our team';
+
+  @override
+  String get yourDataHelpBody =>
+      'Deleted 12 months after the question is closed.';
+
+  @override
+  String get yourDataAccount => 'Profile, reviews, addresses, favorites';
+
+  @override
+  String get yourDataAccountBody => 'Kept until you delete your account.';
+
+  @override
+  String get yourDataSafetyTitle => 'Safety checks';
+
+  @override
+  String get yourDataSafetyBody =>
+      'To keep people safe, we count some things, for example reports, blocks, cancelled orders and refused texts. If something looks unusual, a person from our team looks at it. The app never suspends anyone by itself.';
+
+  @override
+  String get yourDataChoicesTitle => 'What you can do';
+
+  @override
+  String get yourDataPrivateNote =>
+      'Your email and phone number are private. Other people see your number only if you share it in an order chat.';
+
+  @override
+  String get chatRemovedTitle => 'Messages deleted';
+
+  @override
+  String get chatRemovedBody =>
+      'We delete chats 6 months after an order or request ends.';
+
+  @override
   String get askToBring => 'Ask Them to Bring It';
 
   @override

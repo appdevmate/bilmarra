@@ -110,6 +110,7 @@ class FakeAdmin implements AdminRepository {
         'reports': <String, Object?>{'count': 0, 'oldestAt': null},
         'support': <String, Object?>{'count': 1, 'oldestAt': _at},
         'identity': <String, Object?>{'count': 0, 'oldestAt': null},
+        'signals': <String, Object?>{'count': 3, 'oldestAt': _at},
       },
     });
   }
@@ -121,6 +122,15 @@ class FakeAdmin implements AdminRepository {
 
   static final Map<AdminListKind, Map<String, Object?>> rows =
       <AdminListKind, Map<String, Object?>>{
+        AdminListKind.signals: <String, Object?>{
+          'id': 't1',
+          'uid': 't1',
+          'status': 'open',
+          'signals': <Object?>[
+            <String, Object?>{'kind': 'reported', 'count': 3, 'of': null},
+            <String, Object?>{'kind': 'cancelled', 'count': 5, 'of': 6},
+          ],
+        },
         AdminListKind.reports: <String, Object?>{
           'id': 'r1',
           'targetType': 'user',
@@ -346,6 +356,7 @@ class FakeAdmin implements AdminRepository {
           ].indexed)
             f: 101 + i,
         },
+        'signals': rows[AdminListKind.signals]!['signals'],
         'sanctions': <Object?>[],
       },
       AdminPageKind.trip => <String, Object?>{

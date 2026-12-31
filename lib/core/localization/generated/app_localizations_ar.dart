@@ -1053,6 +1053,66 @@ class AppLocalizationsAr extends AppLocalizations {
       'لسلامتك، سجّل دخولك مرة ثانية وبعدين احذف حسابك.';
 
   @override
+  String get yourDataTitle => 'بياناتك';
+
+  @override
+  String get yourDataIntro => 'وش نحتفظ فيه، لكم مدة، ووش تقدر تسوي.';
+
+  @override
+  String get yourDataKeepTitle => 'كم نحتفظ فيها';
+
+  @override
+  String get yourDataChats => 'المحادثات وتفاصيل الأغراض';
+
+  @override
+  String get yourDataChatsBody =>
+      'تنحذف بعد 6 شهور من نهاية الطلب. اسم الغرض والأجرة والحالة تبقى أكثر.';
+
+  @override
+  String get yourDataOrders => 'الرحلات والطلبات';
+
+  @override
+  String get yourDataOrdersBody => 'تنحذف بعد 24 شهر من نهايتها.';
+
+  @override
+  String get yourDataReports => 'البلاغات والمشاكل';
+
+  @override
+  String get yourDataReportsBody => 'تنحذف مع إثباتاتها بعد 12 شهر من قرارنا.';
+
+  @override
+  String get yourDataHelp => 'أسئلتك لفريقنا';
+
+  @override
+  String get yourDataHelpBody => 'تنحذف بعد 12 شهر من قفل السؤال.';
+
+  @override
+  String get yourDataAccount => 'الملف والتقييمات والعناوين والمفضلة';
+
+  @override
+  String get yourDataAccountBody => 'تبقى إلى أن تحذف حسابك.';
+
+  @override
+  String get yourDataSafetyTitle => 'فحوصات السلامة';
+
+  @override
+  String get yourDataSafetyBody =>
+      'عشان سلامة الجميع نعدّ بعض الأشياء، مثل البلاغات والحظر والطلبات الملغية والنصوص المرفوضة. إذا طلع شي غير عادي، يراجعه شخص من فريقنا. التطبيق ما يوقف أي حساب من نفسه.';
+
+  @override
+  String get yourDataChoicesTitle => 'وش تقدر تسوي';
+
+  @override
+  String get yourDataPrivateNote =>
+      'إيميلك ورقم جوالك خاصين. الناس يشوفون رقمك فقط إذا شاركته في محادثة طلب.';
+
+  @override
+  String get chatRemovedTitle => 'الرسائل انحذفت';
+
+  @override
+  String get chatRemovedBody => 'نحذف المحادثات بعد 6 شهور من نهاية الطلب.';
+
+  @override
   String get askToBring => 'اطلب توصيل غرضك';
 
   @override

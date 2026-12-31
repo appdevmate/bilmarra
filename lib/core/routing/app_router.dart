@@ -35,6 +35,7 @@ import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/policy_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/saved_addresses_screen.dart';
+import '../../features/profile/presentation/your_data_screen.dart';
 import '../../features/favorites/presentation/favorites_screen.dart';
 import '../../features/support/domain/support_request.dart';
 import '../../features/support/presentation/help_screen.dart';
@@ -351,6 +352,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'addresses',
                     parentNavigatorKey: rootKey,
                     builder: (_, _) => const SavedAddressesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'data',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const YourDataScreen(),
                   ),
                   GoRoute(
                     path: 'account',

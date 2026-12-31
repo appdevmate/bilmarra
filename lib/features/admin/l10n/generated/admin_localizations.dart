@@ -215,6 +215,42 @@ abstract class AdminLocalizations {
   /// **'Problems'**
   String get navProblems;
 
+  /// No description provided for @navSignals.
+  ///
+  /// In en, this message translates to:
+  /// **'To check'**
+  String get navSignals;
+
+  /// No description provided for @signalText.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, reported{{count} different people reported this person in 30 days} blocked{{count} different people blocked this person in 30 days} problems{{count} people opened a problem against this person in 30 days} cancelled{Cancelled {count} of {total} ended orders in 30 days} same_person{{count} of {total} completed orders in 30 days were with the same person} refused_texts{{count} texts with contact details or blocked words were refused in 7 days} wrong_codes{{count} wrong delivery codes in 7 days} other{Something to look at: {count}}}'**
+  String signalText(String kind, int count, int total);
+
+  /// No description provided for @signalsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Facts, not proof. Nothing happens to a person here until you decide. The list is made once a day.'**
+  String get signalsHelp;
+
+  /// No description provided for @signalLooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Looked at'**
+  String get signalLooked;
+
+  /// No description provided for @signalLookedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The person leaves the \"To check\" page. They come back only when enough new things happen.'**
+  String get signalLookedHelp;
+
+  /// No description provided for @reportLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Open for more than 90 days'**
+  String get reportLate;
+
   /// No description provided for @navUsers.
   ///
   /// In en, this message translates to:
@@ -458,7 +494,7 @@ abstract class AdminLocalizations {
   /// No description provided for @statusName.
   ///
   /// In en, this message translates to:
-  /// **'{status, select, open{Waiting} resolved{Resolved} dismissed{Dismissed} waiting{Waiting for us} answered{Answered} closed{Closed} pending{Waiting} approved{Approved} rejected{Not accepted} revoked{Taken back} published{Published} active{Active} completed{Completed} cancelled{Cancelled} expired{Expired} submitted{Sent} reviewing{Seen} negotiating{Talking about the fee} quote_accepted{Fee agreed} traveler_accepted{Confirmed} shopping{Shopping} item_purchased{Item bought} ready_for_handover{Ready to hand over} delivered{Delivered} customer_confirmed{Customer confirmed} disputed{On hold} hidden{Hidden} suspended{Suspended} accepted{Accepted} replaced{Replaced} declined{Declined} countered{Answered with another fee} admin_completed{Decided: completed} admin_cancelled{Decided: cancelled} withdrawn{Taken back by the person} other{Unknown}}'**
+  /// **'{status, select, looked{Looked at} open{Waiting} resolved{Resolved} dismissed{Dismissed} waiting{Waiting for us} answered{Answered} closed{Closed} pending{Waiting} approved{Approved} rejected{Not accepted} revoked{Taken back} published{Published} active{Active} completed{Completed} cancelled{Cancelled} expired{Expired} submitted{Sent} reviewing{Seen} negotiating{Talking about the fee} quote_accepted{Fee agreed} traveler_accepted{Confirmed} shopping{Shopping} item_purchased{Item bought} ready_for_handover{Ready to hand over} delivered{Delivered} customer_confirmed{Customer confirmed} disputed{On hold} hidden{Hidden} suspended{Suspended} accepted{Accepted} replaced{Replaced} declined{Declined} countered{Answered with another fee} admin_completed{Decided: completed} admin_cancelled{Decided: cancelled} withdrawn{Taken back by the person} other{Unknown}}'**
   String statusName(String status);
 
   /// No description provided for @reasonName.
@@ -470,7 +506,7 @@ abstract class AdminLocalizations {
   /// No description provided for @actionName.
   ///
   /// In en, this message translates to:
-  /// **'{action, select, suspend{Suspended} lift_suspension{Suspension lifted} suspended{Suspended} lifted{Suspension lifted} clear_photo{Photo removed} clear_bio{Bio removed} cancel_trip{Trip removed} cancel_request{Request cancelled} decide_report{Report decided} resolve_dispute{Problem decided} hide_review{Review hidden} show_review{Review shown again} identity_approve{Identity approved} identity_reject{Identity not accepted} identity_revoke{Level 2 taken back} answer_support{Support answered} close_support{Support closed} update_words{Blocked words changed} update_settings{Settings changed} view_photo{Looked at a photo} view_contact{Looked at contact details} view_report{Looked at a report} view_problem{Looked at a problem} view_request{Looked at a request} view_support{Looked at a question} view_identity{Looked at an identity check} search_by_phone{Searched by phone} search_by_email{Searched by email} make_admin{Admin right given} remove_admin{Admin right removed} remove_rejoin_block{Block taken off a phone or email} other{Other}}'**
+  /// **'{action, select, looked_at_signal{Looked at a person to check} suspend{Suspended} lift_suspension{Suspension lifted} suspended{Suspended} lifted{Suspension lifted} clear_photo{Photo removed} clear_bio{Bio removed} cancel_trip{Trip removed} cancel_request{Request cancelled} decide_report{Report decided} resolve_dispute{Problem decided} hide_review{Review hidden} show_review{Review shown again} identity_approve{Identity approved} identity_reject{Identity not accepted} identity_revoke{Level 2 taken back} answer_support{Support answered} close_support{Support closed} update_words{Blocked words changed} update_settings{Settings changed} view_photo{Looked at a photo} view_contact{Looked at contact details} view_report{Looked at a report} view_problem{Looked at a problem} view_request{Looked at a request} view_support{Looked at a question} view_identity{Looked at an identity check} search_by_phone{Searched by phone} search_by_email{Searched by email} make_admin{Admin right given} remove_admin{Admin right removed} remove_rejoin_block{Block taken off a phone or email} other{Other}}'**
   String actionName(String action);
 
   /// No description provided for @topicName.

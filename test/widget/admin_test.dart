@@ -159,6 +159,7 @@ void main() {
   // that overflows fails the test by itself.
   const List<String> all = <String>[
     '/overview',
+    '/signals',
     '/reports',
     '/reports/r1',
     '/problems',
@@ -229,6 +230,62 @@ void main() {
     expect(find.text('This page does not exist.'), findsOneWidget);
     await tap(tester, find.text('Overview'));
     expect(router.state.uri.path, '/overview');
+  });
+
+  group('To check (Phase 10, D2)', () {
+    testWidgets('says why, opens the person, and Looked at needs a note', (
+      WidgetTester tester,
+    ) async {
+      final FakeAdmin admin = FakeAdmin();
+      final GoRouter router = await pumpAdmin(tester, admin: admin);
+      await tap(tester, find.text('To check').last);
+      expect(router.state.uri.path, '/signals');
+      expect(admin.queries.last.status, 'open');
+      expect(find.textContaining('Facts, not proof.'), findsOneWidget);
+      expect(
+        find.textContaining('3 different people reported this person'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Cancelled 5 of 6 ended orders'),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Khalid'));
+      expect(router.state.uri.path, '/users/t1');
+      await tap(tester, action('Looked at'));
+      await tap(tester, confirm('Looked at'));
+      expect(admin.commands, isEmpty);
+      await tester.enterText(noteField, 'They know each other');
+      await tap(tester, confirm('Looked at'));
+      expect(admin.commands.single.function, 'lookedAtSignal');
+      expect(admin.commands.single.data, <String, Object?>{
+        'uid': 't1',
+        'note': 'They know each other',
+      });
+    });
+
+    testWidgets('a person without signals has no such section', (
+      WidgetTester tester,
+    ) async {
+      await pumpAdmin(
+        tester,
+        admin: FakeAdmin()..change = <String, Object?>{'signals': <Object?>[]},
+        location: '/users/t1',
+      );
+      expect(action('Looked at'), findsNothing);
+      expect(find.text('Khalid'), findsOneWidget);
+    });
+
+    testWidgets('a report that waits too long is marked', (
+      WidgetTester tester,
+    ) async {
+      await pumpAdmin(
+        tester,
+        admin: FakeAdmin()..changeRow = <String, Object?>{'late': true},
+        location: '/reports',
+      );
+      expect(find.textContaining('Open for more than 90 days'), findsOneWidget);
+    });
   });
 
   group('lists', () {

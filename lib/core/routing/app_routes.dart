@@ -70,6 +70,7 @@ abstract final class AppRoutes {
   static const String profileEdit = '/profile/edit';
   static const String savedAddresses = '/profile/addresses';
   static const String account = '/profile/account';
+  static const String yourData = '/profile/data';
   static const String addPhone = '/profile/account/phone';
   static const String addEmail = '/profile/account/email';
   static const String changePassword = '/profile/account/password';

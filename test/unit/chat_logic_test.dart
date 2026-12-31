@@ -178,6 +178,14 @@ void main() {
         'phoneShared': <String, dynamic>{'me': true, 'them': false},
       })!;
       expect(c.isOpen, isFalse);
+      expect(c.messagesRemoved, isFalse);
+      expect(
+        conversationFromFirestore('r1', <String, dynamic>{
+          'participantIds': <String>['me', 'them'],
+          'messagesRemoved': true,
+        })!.messagesRemoved,
+        isTrue,
+      );
       expect(c.unreadFor('me'), 3);
       expect(
         c.otherReadAt('me')!.isAtSameMomentAs(DateTime.utc(2026, 12, 14, 9)),

@@ -119,6 +119,10 @@ class AdminCommand {
          'note': note,
        });
 
+  /// The admin looked at the signals of a person (Phase 10, D2).
+  AdminCommand.lookedAtSignal(String uid, {String? note})
+    : this('lookedAtSignal', <String, Object?>{'uid': uid, 'note': note});
+
   final String function;
   final Map<String, Object?> data;
 }

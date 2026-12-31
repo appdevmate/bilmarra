@@ -1907,6 +1907,120 @@ abstract class AppLocalizations {
   /// **'For your safety, sign in again, then delete your account.'**
   String get deleteAccountSignInAgainBody;
 
+  /// No description provided for @yourDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get yourDataTitle;
+
+  /// No description provided for @yourDataIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What we keep, for how long, and what you can do.'**
+  String get yourDataIntro;
+
+  /// No description provided for @yourDataKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How long we keep it'**
+  String get yourDataKeepTitle;
+
+  /// No description provided for @yourDataChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats and item details'**
+  String get yourDataChats;
+
+  /// No description provided for @yourDataChatsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted 6 months after the order or request ends. The item name, the fee and the status stay longer.'**
+  String get yourDataChatsBody;
+
+  /// No description provided for @yourDataOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips and orders'**
+  String get yourDataOrders;
+
+  /// No description provided for @yourDataOrdersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted 24 months after they end.'**
+  String get yourDataOrdersBody;
+
+  /// No description provided for @yourDataReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports and problems'**
+  String get yourDataReports;
+
+  /// No description provided for @yourDataReportsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted 12 months after our decision, with their proof.'**
+  String get yourDataReportsBody;
+
+  /// No description provided for @yourDataHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your questions to our team'**
+  String get yourDataHelp;
+
+  /// No description provided for @yourDataHelpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted 12 months after the question is closed.'**
+  String get yourDataHelpBody;
+
+  /// No description provided for @yourDataAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile, reviews, addresses, favorites'**
+  String get yourDataAccount;
+
+  /// No description provided for @yourDataAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept until you delete your account.'**
+  String get yourDataAccountBody;
+
+  /// No description provided for @yourDataSafetyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety checks'**
+  String get yourDataSafetyTitle;
+
+  /// No description provided for @yourDataSafetyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep people safe, we count some things, for example reports, blocks, cancelled orders and refused texts. If something looks unusual, a person from our team looks at it. The app never suspends anyone by itself.'**
+  String get yourDataSafetyBody;
+
+  /// No description provided for @yourDataChoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you can do'**
+  String get yourDataChoicesTitle;
+
+  /// No description provided for @yourDataPrivateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email and phone number are private. Other people see your number only if you share it in an order chat.'**
+  String get yourDataPrivateNote;
+
+  /// No description provided for @chatRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages deleted'**
+  String get chatRemovedTitle;
+
+  /// No description provided for @chatRemovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We delete chats 6 months after an order or request ends.'**
+  String get chatRemovedBody;
+
   /// No description provided for @askToBring.
   ///
   /// In en, this message translates to:

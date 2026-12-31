@@ -1,5 +1,7 @@
 /// The lists of the dashboard. `name` is the `kind` of the callable.
 enum AdminListKind {
+  /// People an admin should look at (Phase 10, D2).
+  signals(<String>['open', 'looked']),
   reports(<String>['open', 'resolved', 'dismissed'], byPerson: true),
   problems(<String>['open', 'resolved']),
   users(<String>['suspended']),
@@ -40,7 +42,7 @@ enum AdminListKind {
 
   /// Queues open on the work that waits.
   String? get firstStatus => switch (this) {
-    reports || problems || support || identity => statuses.first,
+    signals || reports || problems || support || identity => statuses.first,
     users || trips || requests || log => null,
   };
 }

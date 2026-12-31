@@ -320,6 +320,7 @@ class AdminStatus extends StatelessWidget {
       'resolved' ||
       'approved' ||
       'answered' ||
+      'looked' ||
       'completed' ||
       'published' ||
       'active' ||

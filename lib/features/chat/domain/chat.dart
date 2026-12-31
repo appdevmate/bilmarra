@@ -84,6 +84,7 @@ class Conversation {
     required this.requestId,
     required this.participantIds,
     required this.isOpen,
+    this.messagesRemoved = false,
     this.unread = const <String, int>{},
     this.lastReadAt = const <String, DateTime?>{},
     this.phoneShared = const <String, bool>{},
@@ -95,6 +96,9 @@ class Conversation {
   /// False: read-only (the request closed, or the chat was closed). The
   /// reason is never shown: a block looks the same as any close (D3).
   final bool isOpen;
+
+  /// The messages were deleted because the request ended 6 months ago.
+  final bool messagesRemoved;
   final Map<String, int> unread;
   final Map<String, DateTime?> lastReadAt;
   final Map<String, bool> phoneShared;

@@ -71,6 +71,40 @@ class AdminLocalizationsAr extends AdminLocalizations {
   String get navProblems => 'المشاكل';
 
   @override
+  String get navSignals => 'للمراجعة';
+
+  @override
+  String signalText(String kind, int count, int total) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'reported': 'عدد اللي بلّغوا عن هذا الشخص خلال 30 يوم: $count',
+      'blocked': 'عدد اللي حظروا هذا الشخص خلال 30 يوم: $count',
+      'problems': 'عدد اللي فتحوا مشكلة ضد هذا الشخص خلال 30 يوم: $count',
+      'cancelled': 'ألغى $count من $total من طلباته المنتهية خلال 30 يوم',
+      'same_person':
+          '$count من $total من الطلبات المكتملة خلال 30 يوم كانت مع نفس الشخص',
+      'refused_texts':
+          'نصوص مرفوضة فيها معلومات تواصل أو كلمات ممنوعة خلال 7 أيام: $count',
+      'wrong_codes': 'رموز تسليم غلط خلال 7 أيام: $count',
+      'other': 'شي يحتاج مراجعة: $count',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get signalsHelp =>
+      'هذي معلومات وليست إثبات. ما يصير شي لأي شخص هنا إلا بقرارك. القائمة تتحدث مرة كل يوم.';
+
+  @override
+  String get signalLooked => 'تمت المراجعة';
+
+  @override
+  String get signalLookedHelp =>
+      'الشخص يطلع من صفحة \"للمراجعة\". ويرجع لها فقط إذا صارت أشياء جديدة كافية.';
+
+  @override
+  String get reportLate => 'مفتوح من أكثر من 90 يوم';
+
+  @override
   String get navUsers => 'المستخدمين';
 
   @override
@@ -230,6 +264,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
   @override
   String statusName(String status) {
     String _temp0 = intl.Intl.selectLogic(status, {
+      'looked': 'تمت المراجعة',
       'open': 'ينتظر',
       'resolved': 'تم الحل',
       'dismissed': 'مرفوض',
@@ -311,6 +346,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
   @override
   String actionName(String action) {
     String _temp0 = intl.Intl.selectLogic(action, {
+      'looked_at_signal': 'مراجعة شخص',
       'suspend': 'إيقاف',
       'lift_suspension': 'رفع الإيقاف',
       'suspended': 'إيقاف',

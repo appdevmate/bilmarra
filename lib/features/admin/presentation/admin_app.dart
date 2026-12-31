@@ -109,6 +109,7 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, _) =>
                 const NoTransitionPage<void>(child: OverviewPage()),
           ),
+          ...section(AdminListKind.signals),
           ...section(AdminListKind.reports, (String id) => ReportPage(id)),
           ...section(AdminListKind.problems, (String id) => ProblemPage(id)),
           ...section(AdminListKind.users, (String id) => UserPage(id)),

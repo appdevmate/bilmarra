@@ -21,6 +21,12 @@ String? cityName(BuildContext context, String? id) {
 String requestStep(AdminData row) =>
     row.text('orderStatus') ?? row.text('status') ?? 'other';
 
+/// Why a person is on the "To check" page, one sentence each.
+List<String> signalLines(AdminLocalizations l, AdminData data) => <String>[
+  for (final AdminData s in data.list('signals'))
+    l.signalText(s.text('kind') ?? '', s.count('count'), s.count('of')),
+];
+
 /// One line of a list.
 class AdminRow extends StatelessWidget {
   const AdminRow({
@@ -59,11 +65,14 @@ class AdminRow extends StatelessWidget {
       String? status,
       String? location,
     ) = switch (kind) {
-      AdminListKind.reports || AdminListKind.log when row.flag('own') => (
-        l.ownRow,
-        const <String>[],
-        null,
-        null,
+      AdminListKind.signals || AdminListKind.reports || AdminListKind.log
+          when row.flag('own') =>
+        (l.ownRow, const <String>[], null, null),
+      AdminListKind.signals => (
+        names[row.text('uid')] as String? ?? l.deletedPerson,
+        signalLines(l, row),
+        row.text('status'),
+        AdminRoutes.page(AdminPageKind.user, id),
       ),
       AdminListKind.reports => (
         '${l.targetName(row.text('targetType') ?? '')} · '
@@ -71,6 +80,7 @@ class AdminRow extends StatelessWidget {
         <String>[
           '${l.reported}: ${name('reportedUid')}',
           if (row.text('source') == 'system') l.bySystem,
+          if (row.flag('late')) l.reportLate,
         ],
         row.text('status'),
         AdminRoutes.page(AdminPageKind.report, id),

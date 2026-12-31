@@ -264,6 +264,24 @@ void main() {
     expect(find.text('Report this chat'), findsOneWidget);
   });
 
+  testWidgets('6 months later the chat says that it was deleted (Phase 10)', (
+    WidgetTester tester,
+  ) async {
+    await open(
+      tester,
+      status: RequestStatus.cancelled,
+      conversation: const Conversation(
+        requestId: 'r1',
+        participantIds: <String>[me, them],
+        isOpen: false,
+        messagesRemoved: true,
+      ),
+    );
+    expect(find.text('Messages deleted'), findsOneWidget);
+    expect(find.textContaining('We delete chats 6 months'), findsOneWidget);
+    expect(find.text('No messages yet'), findsNothing);
+  });
+
   testWidgets('Share my number: only after agreement, with a confirm', (
     WidgetTester tester,
   ) async {

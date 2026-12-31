@@ -49,6 +49,7 @@ Conversation? conversationFromFirestore(String id, Map<String, dynamic> data) {
     requestId: id,
     participantIds: <String>[for (final Object? p in ids) ?_str(p)],
     isOpen: data['state'] == 'open',
+    messagesRemoved: data['messagesRemoved'] == true,
     unread: mapOf<int>(
       data['unread'],
       (Object? v) => v is num ? v.toInt() : null,

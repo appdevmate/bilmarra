@@ -104,6 +104,7 @@ class _AdminListPageState extends ConsumerState<AdminListPage> {
       value: value,
       onRefresh: () => ref.invalidate(adminListProvider(query)),
       header: <Widget>[
+        if (_kind == AdminListKind.signals) Text(l.signalsHelp),
         if (_kind == AdminListKind.users) _searchField(l, searched),
         if (searched == null) _filters(context, l, value.value),
       ],

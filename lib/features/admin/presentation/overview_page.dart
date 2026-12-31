@@ -71,6 +71,7 @@ class _Waiting extends StatelessWidget {
         for (final AdminListKind kind in <AdminListKind>[
           AdminListKind.problems,
           AdminListKind.reports,
+          AdminListKind.signals,
           AdminListKind.support,
           AdminListKind.identity,
         ])

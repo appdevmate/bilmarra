@@ -461,8 +461,12 @@ class _ChatState extends ConsumerState<_Chat> {
                             ),
                             EmptyView(
                               icon: Icons.chat_bubble_outline,
-                              title: l10n.chatEmptyTitle,
-                              message: l10n.chatEmptyBody,
+                              title: c.messagesRemoved
+                                  ? l10n.chatRemovedTitle
+                                  : l10n.chatEmptyTitle,
+                              message: c.messagesRemoved
+                                  ? l10n.chatRemovedBody
+                                  : l10n.chatEmptyBody,
                             ),
                           ],
                         ),

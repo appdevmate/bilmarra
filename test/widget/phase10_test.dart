@@ -1,5 +1,7 @@
 import 'package:bilmarra/features/authentication/domain/auth_user.dart';
+import 'package:bilmarra/features/profile/presentation/account_screen.dart';
 import 'package:bilmarra/features/profile/presentation/complete_profile_screen.dart';
+import 'package:bilmarra/features/profile/presentation/your_data_screen.dart';
 import 'package:bilmarra/features/support/presentation/help_screen.dart';
 import 'package:bilmarra/features/support/presentation/new_question_screen.dart';
 import 'package:bilmarra/features/trips/domain/trip.dart';
@@ -127,5 +129,59 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(CompleteProfileScreen), findsOneWidget);
     });
+  });
+
+  group('Your data (D1, D2)', () {
+    for (final (String locale, double scale, String keeps)
+        in <(String, double, String)>[
+          ('en', 1, 'Deleted 6 months after the order or request ends.'),
+          ('ar', 2, 'تنحذف بعد 6 شهور من نهاية الطلب.'),
+        ]) {
+      testWidgets('opens from the profile: $locale, text x$scale', (
+        WidgetTester tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final fakes = signedInFakes();
+        await pumpBilmarraApp(
+          tester,
+          auth: fakes.auth,
+          profiles: fakes.profiles,
+          localeCode: locale,
+        );
+        await passSplash(tester);
+        GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/profile');
+        await tester.pumpAndSettle();
+        final Finder row = find.byIcon(Icons.folder_shared_outlined);
+        await tester.scrollUntilVisible(
+          row,
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(find.byType(YourDataScreen), findsOneWidget);
+        final Finder list = find.descendant(
+          of: find.byType(YourDataScreen),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(
+          find.textContaining(keeps),
+          200,
+          scrollable: list.first,
+        );
+        final Finder delete = find.descendant(
+          of: find.byType(YourDataScreen),
+          matching: find.byIcon(Icons.delete_outline),
+        );
+        await tester.scrollUntilVisible(delete, 200, scrollable: list.first);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.tap(delete);
+        await tester.pumpAndSettle();
+        expect(find.byType(AccountScreen), findsOneWidget);
+      });
+    }
   });
 }
