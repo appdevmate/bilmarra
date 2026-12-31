@@ -1,6 +1,10 @@
 # Bilmarra progress
 
 ## Current phase
+Phase 10 (security, testing, optimization): PLAN v2 written on 31 Dec 2026,
+reviewed by the company, waiting for the owner's OK. Nothing is built yet.
+Plan: docs/plans/phase-10-plan.md. Branch `claude/project-thread-axeh85`.
+
 Phase 9 (admin dashboard): DONE on 31 Dec 2026, on the Firebase Emulator
 Suite only (nothing is deployed). Owner approved plan v2 on 29 Dec 2026 (BLM-D-0019): D1 dashboard
 website on the owner's PC, no hosting; D2 one admin; D3 stop a trip, an open
