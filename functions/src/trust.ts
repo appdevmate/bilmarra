@@ -10,6 +10,7 @@ import * as logger from "firebase-functions/logger";
 
 import { Person, isAvailable, isSuspendedStatus, statusRef } from "./account_status";
 import { TRUST_RULES } from "./config";
+import { errorCode } from "./errors";
 import { db } from "./firebase";
 import { toDate } from "./public_trip";
 
@@ -162,7 +163,7 @@ export async function runDailyTrust(now: Date = new Date(), pageSize = 200): Pro
       for (const a of answers) {
         if (a.status === "rejected") {
           result.failed++;
-          logger.error("trust check failed", { error: String(a.reason) });
+          logger.error("trust check failed", { code: errorCode(a.reason) });
         } else if (a.value !== null) result.changed++;
       }
     }

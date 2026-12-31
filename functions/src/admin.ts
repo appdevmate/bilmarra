@@ -18,6 +18,7 @@ import {
 import { adminGetHandler, adminGetPhotoHandler, adminListHandler, adminOverviewHandler } from "./admin_read";
 import { decideIdentityCheckHandler } from "./identity";
 import { resolveDisputeHandler } from "./orders";
+import { removeRejoinBlockHandler } from "./rejoin";
 import { moderateReviewHandler } from "./reviews";
 import { answerSupportHandler, closeSupportHandler } from "./support";
 
@@ -41,4 +42,5 @@ export const ADMIN_HANDLERS = {
   closeSupport: closeSupportHandler,
   updateBlockedWords: updateBlockedWordsHandler,
   updateSettings: updateSettingsHandler,
+  removeRejoinBlock: removeRejoinBlockHandler,
 } as const satisfies Record<string, Handler>;

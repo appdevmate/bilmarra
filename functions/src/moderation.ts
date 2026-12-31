@@ -89,6 +89,13 @@ export async function currentWords(tx: Transaction | null = null): Promise<WordL
   return { refuse: list(saved?.refuse, DEFAULT_WORDS.refuse), check: list(saved?.check, DEFAULT_WORDS.check) };
 }
 
+/** A name or bio with a refused word (Phase 10). "Check" words are fine there. */
+export async function refuseWords(texts: readonly (string | null)[]): Promise<void> {
+  if (findWords(texts, (await currentWords()).refuse).length > 0) {
+    throw new HttpsError("invalid-argument", "text-not-allowed");
+  }
+}
+
 /** Throws for a refused word; returns the words an admin should look at. */
 export async function checkWords(texts: readonly (string | null | undefined)[]): Promise<string[]> {
   if (!texts.some((t) => typeof t === "string" && t.length > 0)) return [];
@@ -100,7 +107,7 @@ export async function checkWords(texts: readonly (string | null | undefined)[]):
 /** A report made by the system, in the transaction of the request or trip. */
 export function systemReport(
   tx: Transaction,
-  input: { targetType: "request" | "trip"; targetId: string; reportedUid: string; texts: (string | null)[]; words: string[] },
+  input: { targetType: "request" | "trip"; targetId: string; reportedUid: string; texts: (string | null)[]; words: string[]; photoPath?: string | null },
 ): void {
   const data: DocumentData = {
     reporterId: null,
@@ -111,7 +118,10 @@ export function systemReport(
     reason: "prohibited_item",
     note: null,
     words: input.words,
-    evidence: input.texts.filter((t) => t !== null).map((text) => ({ text })),
+    evidence: [
+      ...input.texts.filter((t) => t !== null).map((text) => ({ text })),
+      ...(input.photoPath ? [{ kind: "item", photoPath: input.photoPath }] : []),
+    ],
     status: "open",
     createdAt: FieldValue.serverTimestamp(),
   };

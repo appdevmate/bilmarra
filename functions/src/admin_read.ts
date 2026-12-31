@@ -289,13 +289,15 @@ export async function adminListHandler(request: CallableRequest<unknown>, now: D
     if (!last.exists) throw invalid("cursor");
     query = query.startAfter(last);
   }
-  // A report id holds the reporter's id. A report about the admin's own app
-  // account shows only that it exists (another admin decides it).
+  // A report about the admin's own app account, or made by it, shows only
+  // that it exists (another admin decides it). The same for its log rows.
   const own = kind === "reports" || kind === "log" ? await ownAccounts(adminUid) : new Set<string>();
   const isOwn = (d: DocumentSnapshot): boolean =>
     kind === "reports"
       ? own.has(String(d.get("reportedUid"))) || own.has(String(d.get("reporterId")))
-      : ((d.get("targetUids") as string[] | undefined) ?? []).some((u) => own.has(u));
+      : [...((d.get("targetUids") as string[] | undefined) ?? []), ...((d.get("hiddenFor") as string[] | undefined) ?? [])].some((u) =>
+          own.has(u),
+        );
   // A page with only hidden rows is skipped: it has no row to go on from.
   let page = await query.limit(ADMIN_LIMITS.page + 1).get();
   while (page.size > ADMIN_LIMITS.page && page.docs.slice(0, ADMIN_LIMITS.page).every(isOwn)) {
@@ -437,6 +439,7 @@ export async function adminGetHandler(request: CallableRequest<unknown>, now: Da
       target: `${page.collection}/${id}`,
       targetUid: about,
       ...(both ? { targetUids: everybody(found.people) } : {}),
+      ...(kind === "report" ? { hiddenFor: everybody([found.people[1]]) } : {}),
     });
   }
   return { id, ...(await found.load()) };
@@ -800,7 +803,7 @@ export async function adminGetPhotoHandler(
     target,
     targetUid: text(people[0]),
     // Not for a report: its reporter must not show in the log.
-    ...(kind === "report" ? {} : { targetUids: everybody(people) }),
+    ...(kind === "report" ? { hiddenFor: everybody([people[1]]) } : { targetUids: everybody(people) }),
   });
   for (const path of paths) {
     const photo = await readPhoto(path);

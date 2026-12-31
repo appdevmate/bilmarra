@@ -20,6 +20,7 @@ import { readPerson, requireActive } from "./account_status";
 import { adminLog, everybody, optionalNote, refuseOwn, requireAdmin } from "./admin_guard";
 import { requireUid } from "./auth_guard";
 import { REVIEW_LIMITS, REVIEW_MODERATION_REASONS, REVIEW_SCORES, ReviewScore } from "./config";
+import { errorCode } from "./errors";
 import { db } from "./firebase";
 import { notify } from "./notify";
 import { orderRef } from "./order_writes";
@@ -294,7 +295,7 @@ export async function runReviewPublishing(
         if (done) result.published++;
       } catch (error) {
         result.failed++;
-        logger.error("review publishing failed", { reviewId: doc.id, error: String(error) });
+        logger.error("review publishing failed", { reviewId: doc.id, code: errorCode(error) });
       }
     }
     if (page.size < pageSize) break;

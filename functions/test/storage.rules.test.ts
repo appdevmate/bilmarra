@@ -68,8 +68,8 @@ describe("profile photo (users/{uid}/avatar.jpg)", () => {
     await assertFails(uploadBytes(ref(storage("alice"), "public/x.jpg"), small, jpeg));
   });
 
-  it("owner can delete their photo", async () => {
-    await assertSucceeds(deleteObject(ref(storage("alice"), "users/alice/avatar.jpg")));
+  it("not even the owner deletes it from the app (Phase 10: removeProfilePhoto)", async () => {
+    await assertFails(deleteObject(ref(storage("alice"), "users/alice/avatar.jpg")));
   });
 });
 

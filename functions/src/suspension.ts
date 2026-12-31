@@ -11,6 +11,7 @@ import * as logger from "firebase-functions/logger";
 
 import { isSuspendedStatus, statusRef } from "./account_status";
 import { OPEN_TRIP_STATUSES, TripStatus } from "./config";
+import { errorCode } from "./errors";
 import { db } from "./firebase";
 import { isVisibleStatus } from "./public_trip";
 import { isLive, liveRequestsOf, systemCancel } from "./requests";
@@ -74,7 +75,7 @@ export async function runSuspensionCleanup(now: Date = new Date(), pageSize = 10
         if ((await cleanUpSuspended(doc.id, now)).finished) result.finished++;
       } catch (error) {
         result.failed++;
-        logger.error("suspension clean-up failed", { error: String(error) });
+        logger.error("suspension clean-up failed", { code: errorCode(error) });
       }
     }
     if (page.size < pageSize) break;

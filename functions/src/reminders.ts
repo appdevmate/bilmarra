@@ -11,6 +11,7 @@ import * as logger from "firebase-functions/logger";
 import { isAvailable, readPerson } from "./account_status";
 import { ALERT_LIMITS, OPEN_REQUEST_STATUSES, PUSH_LIMITS, REMINDERS } from "./config";
 import { blockRef } from "./conversations";
+import { errorCode } from "./errors";
 import { db } from "./firebase";
 import { notificationData, notificationRef, notifyOnce } from "./notify";
 import { AFTER_PURCHASE, BEFORE_PURCHASE, OrderStatus } from "./order_moves";
@@ -38,7 +39,7 @@ async function forEachDoc(
         out.done += await work(doc);
       } catch (error) {
         out.failed++;
-        logger.error(`${what} failed`, { id: doc.id, error: String(error) });
+        logger.error(`${what} failed`, { id: doc.id, code: errorCode(error) });
       }
     }
     if (page.size < pageSize) return out;
@@ -257,7 +258,7 @@ export async function sendTripAlerts(
   for (let i = 0; i < people.length; i += 20) {
     const answers = await Promise.allSettled(people.slice(i, i + 20).map(one));
     for (const r of answers) {
-      if (r.status === "rejected") logger.error("trip alert failed", { tripId, error: String(r.reason) });
+      if (r.status === "rejected") logger.error("trip alert failed", { tripId, code: errorCode(r.reason) });
       else if (r.value) sent++;
     }
   }

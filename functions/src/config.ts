@@ -72,6 +72,9 @@ export function currentPolicy(stored: unknown): PolicyVersions {
 /** Per-user call limits: max calls in a rolling window (seconds). */
 export const RATE_LIMITS = {
   createProfile: { max: 5, windowSeconds: 3600 },
+  // Phase 10: the app no longer writes the profile itself.
+  updateProfile: { max: 20, windowSeconds: 86400 },
+  removeProfilePhoto: { max: 20, windowSeconds: 86400 },
   refreshVerification: { max: 10, windowSeconds: 3600 },
   deleteMyAccount: { max: 3, windowSeconds: 3600 },
   setFavorite: { max: 60, windowSeconds: 3600 },
@@ -427,3 +430,9 @@ export const IDENTITY_REJECT_REASONS = ["unclear", "no_match", "other"] as const
 
 /** Blocked words (D5): most words in one list, and their length. */
 export const WORD_LIMITS = { maxWords: 500, min: 2, max: 40 } as const;
+
+// ------------------------------------------------------------ Phase 10
+// Owner decisions D1-D4 (31 Dec 2026, BLM-D-0021).
+
+/** D3: how long the phone and email of a suspended, deleted account stay blocked. */
+export const REJOIN_BLOCK_DAYS = 365;

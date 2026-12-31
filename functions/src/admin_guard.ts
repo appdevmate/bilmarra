@@ -63,6 +63,8 @@ export interface AdminEntry {
   targetUid?: string | null;
   /** When it is about more than one person (both people of an order). */
   targetUids?: string[];
+  /** Never shown: people whose own dashboard must hide this row (a reporter). */
+  hiddenFor?: string[];
   before?: string | null;
   after?: string | null;
   reason?: string | null;
@@ -76,6 +78,7 @@ const entryData = (e: AdminEntry): FirebaseFirestore.DocumentData => ({
   targetUid: e.targetUid ?? null,
   // The history of a person is found with this list.
   targetUids: e.targetUids ?? (e.targetUid ? [e.targetUid] : []),
+  ...(e.hiddenFor && e.hiddenFor.length > 0 ? { hiddenFor: e.hiddenFor } : {}),
   before: e.before ?? null,
   after: e.after ?? null,
   reason: e.reason ?? null,

@@ -43,6 +43,7 @@ import { checkWords, systemReport } from "./moderation";
 import { buildPublicTrip, toDate } from "./public_trip";
 import { AFTER_PURCHASE } from "./order_moves";
 import { enforceRateLimit } from "./rate_limit";
+import { refuseRejoin } from "./rejoin";
 import { hasContactOrLink } from "./validation";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -297,6 +298,7 @@ export function endTrip(tx: Transaction, trip: DocumentReference, from: TripStat
 async function requirePhone(uid: string): Promise<void> {
   const user = await adminAuth().getUser(uid);
   if (!user.phoneNumber) throw new HttpsError("failed-precondition", "phone-required");
+  await refuseRejoin(user);
 }
 
 // ------------------------------------------------------------ callables

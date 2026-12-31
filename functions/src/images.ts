@@ -16,6 +16,7 @@ import * as logger from "firebase-functions/logger";
 import sharp from "sharp";
 
 import { IMAGE_LIMITS } from "./config";
+import { errorCode } from "./errors";
 import { bucket } from "./firebase";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -121,12 +122,6 @@ export async function savePhoto(path: string, jpeg: Buffer): Promise<void> {
       contentType: "image/jpeg",
       metadata: { metadata: { reencoded: "true" } },
     });
-}
-
-/** The error code only: Storage messages can hold paths (ids, uids). */
-function errorCode(error: unknown): string {
-  const code = typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
-  return typeof code === "number" || typeof code === "string" ? String(code) : "unknown";
 }
 
 /** Removes the checked slot version only (a newer upload stays). */

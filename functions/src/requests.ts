@@ -53,6 +53,7 @@ import {
   RequestStatus,
 } from "./config";
 import { blockRef, closeChat, conversationRef, newConversation } from "./conversations";
+import { errorCode } from "./errors";
 import { adminAuth, bucket, db } from "./firebase";
 import { checkWords, systemReport } from "./moderation";
 import { NotificationType, notify } from "./notify";
@@ -61,6 +62,7 @@ import { CLOSED, SYSTEM_CLOSE_REASON, applySystemEvent, createOrder, orderRef } 
 import { UPLOAD_PREFIXES, clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { isVisibleStatus, toDate } from "./public_trip";
 import { enforceRateLimit } from "./rate_limit";
+import { refuseRejoin } from "./rejoin";
 import { hasContactInfo, hasContactOrLink } from "./validation";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -392,6 +394,7 @@ export async function createRequestHandler(
   await enforceRateLimit(uid, "createRequest", now);
   const user = await adminAuth().getUser(uid);
   if (!user.phoneNumber) throw new HttpsError("failed-precondition", "phone-required");
+  await refuseRejoin(user);
   const texts = [input.itemName, input.description, input.brand, input.instructions];
   const wordsToCheck = await checkWords(texts);
   // The photo is checked and re-encoded (no metadata) before anything is
@@ -519,7 +522,14 @@ export async function createRequestHandler(
     audit(tx, requestRef.id, input.tripId, null, "submitted", "customer", input.suggestedFeeQar, uid);
     tell(tx, requestRef.id, { travelerId }, "traveler", "new_request", "new");
     if (wordsToCheck.length > 0) {
-      systemReport(tx, { targetType: "request", targetId: requestRef.id, reportedUid: uid, texts, words: wordsToCheck });
+      systemReport(tx, {
+        targetType: "request",
+        targetId: requestRef.id,
+        reportedUid: uid,
+        texts,
+        words: wordsToCheck,
+        photoPath: photo ? requestPhotoPath(requestRef.id) : null,
+      });
     }
   });
   try {
@@ -936,7 +946,7 @@ export async function runRequestLifecycle(now: Date = new Date(), pageSize = 200
       }
     }
   } catch (error) {
-    logger.warn("upload slot clean-up failed", { error: String(error) });
+    logger.warn("upload slot clean-up failed", { code: errorCode(error) });
   }
   logger.info("request lifecycle run", result);
   return result;
@@ -1137,8 +1147,9 @@ export async function systemCancel(
  * the profile is deleted. For every request the user is a party of:
  * open ones are cancelled and orders follow the "System events" table; the
  * user's name and photo are replaced by "Deleted user"; the free text they
- * wrote (item text, instructions, offer notes) and the item photo are
- * removed. Only ids, statuses, fees and times stay. Paged.
+ * wrote (item text, instructions, offer notes) are removed. Only ids,
+ * statuses, fees and times stay. Paged. The item photos go later
+ * (deleteRequestPhotos), after the copies a report or problem needs.
  */
 export async function deleteRequestData(uid: string, pageSize = 200): Promise<number> {
   const firestore = db();
@@ -1179,7 +1190,6 @@ export async function deleteRequestData(uid: string, pageSize = 200): Promise<nu
           }
           for (const offer of notes.docs) tx.update(offer.ref, { note: null });
         });
-        if (field === "customerId") await deletePhoto(requestPhotoPath(doc.id));
         scrubbed++;
       }
       last = snap.docs[snap.docs.length - 1];
@@ -1190,4 +1200,10 @@ export async function deleteRequestData(uid: string, pageSize = 200): Promise<nu
     .deleteFiles({ prefix: `request_uploads/${uid}/` })
     .catch(() => undefined);
   return scrubbed;
+}
+
+/** Account deletion, after preserveEvidence. Safe to run again. */
+export async function deleteRequestPhotos(uid: string): Promise<void> {
+  const mine = await db().collection("trip_requests").where("customerId", "==", uid).select().get();
+  for (const doc of mine.docs) await bucket().file(requestPhotoPath(doc.id)).delete({ ignoreNotFound: true });
 }

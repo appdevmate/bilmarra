@@ -18,7 +18,6 @@ import { requestIdentityCheckHandler } from "./identity";
 import { createSupportRequestHandler, replySupportHandler } from "./support";
 import { REGION, isEmulator } from "./config";
 import { reportContentHandler, setFavoriteHandler } from "./discovery";
-import { ORDER_CODE_SECRET } from "./delivery_code";
 import {
   addDisputeStatementHandler,
   advanceOrderHandler,
@@ -46,7 +45,15 @@ import {
   stopSharingPhoneHandler,
   unblockUserHandler,
 } from "./chat";
-import { createProfileHandler, refreshVerificationHandler, setProfilePhotoHandler } from "./profile";
+import {
+  createProfileHandler,
+  refreshVerificationHandler,
+  removeProfilePhotoHandler,
+  setProfilePhotoHandler,
+  updateProfileHandler,
+} from "./profile";
+import { runRejoinCleanup } from "./rejoin";
+import { ID_HASH_SECRET, ORDER_CODE_SECRET } from "./secrets";
 import {
   acceptOfferHandler,
   cancelRequestHandler,
@@ -83,20 +90,28 @@ const codeOptions: CallableOptions = {
   secrets: isEmulator() ? [] : [ORDER_CODE_SECRET],
 };
 
-export const createProfile = onCall(callableOptions, createProfileHandler);
-export const refreshVerification = onCall(callableOptions, refreshVerificationHandler);
-export const deleteMyAccount = onCall(callableOptions, (request) => deleteMyAccountHandler(request));
+/** Callables that check or write a blocked phone or email, or a report id. */
+const idOptions: CallableOptions = {
+  ...callableOptions,
+  secrets: isEmulator() ? [] : [ID_HASH_SECRET],
+};
+
+export const createProfile = onCall(idOptions, createProfileHandler);
+export const updateProfile = onCall(callableOptions, (request) => updateProfileHandler(request));
+export const removeProfilePhoto = onCall(callableOptions, (request) => removeProfilePhotoHandler(request));
+export const refreshVerification = onCall(idOptions, refreshVerificationHandler);
+export const deleteMyAccount = onCall(idOptions, (request) => deleteMyAccountHandler(request));
 export const setFavorite = onCall(callableOptions, setFavoriteHandler);
-export const reportContent = onCall(callableOptions, reportContentHandler);
+export const reportContent = onCall(idOptions, reportContentHandler);
 
 // Phase 4: trips (docs/adr/0007).
-export const publishTrip = onCall(callableOptions, (request) => publishTripHandler(request));
+export const publishTrip = onCall(idOptions, (request) => publishTripHandler(request));
 export const updateTrip = onCall(callableOptions, (request) => updateTripHandler(request));
 export const cancelTrip = onCall(callableOptions, (request) => cancelTripHandler(request));
 export const completeTrip = onCall(callableOptions, (request) => completeTripHandler(request));
 
 // Phase 5: item requests and fee agreement (docs/adr/0008).
-export const createRequest = onCall(callableOptions, (request) => createRequestHandler(request));
+export const createRequest = onCall(idOptions, (request) => createRequestHandler(request));
 export const makeOffer = onCall(callableOptions, (request) => makeOfferHandler(request));
 export const acceptOffer = onCall(callableOptions, (request) => acceptOfferHandler(request));
 export const declineRequest = onCall(callableOptions, (request) => declineRequestHandler(request));
@@ -138,8 +153,8 @@ export const requestIdentityCheck = onCall(callableOptions, (request) => request
 
 // Phase 9: the dashboard (docs/adr/0013). Every handler starts with
 // requireAdmin. Exports must be written out: Firebase reads their names.
-const adminCall = (name: keyof typeof ADMIN_HANDLERS): CallableFunction<unknown, Promise<unknown>> =>
-  onCall(callableOptions, (request): Promise<unknown> => ADMIN_HANDLERS[name](request));
+const adminCall = (name: keyof typeof ADMIN_HANDLERS, options = callableOptions): CallableFunction<unknown, Promise<unknown>> =>
+  onCall(options, (request): Promise<unknown> => ADMIN_HANDLERS[name](request));
 export const adminOverview = adminCall("adminOverview");
 export const adminList = adminCall("adminList");
 export const adminGet = adminCall("adminGet");
@@ -148,7 +163,7 @@ export const adminRevealContact = adminCall("adminRevealContact");
 export const decideReport = adminCall("decideReport");
 export const resolveDispute = adminCall("resolveDispute");
 export const moderateReview = adminCall("moderateReview");
-export const setSuspension = adminCall("setSuspension");
+export const setSuspension = adminCall("setSuspension", idOptions);
 export const clearProfileContent = adminCall("clearProfileContent");
 export const adminCancelTrip = adminCall("adminCancelTrip");
 export const adminCancelRequest = adminCall("adminCancelRequest");
@@ -157,6 +172,7 @@ export const answerSupport = adminCall("answerSupport");
 export const closeSupport = adminCall("closeSupport");
 export const updateBlockedWords = adminCall("updateBlockedWords");
 export const updateSettings = adminCall("updateSettings");
+export const removeRejoinBlock = adminCall("removeRejoinBlock", idOptions);
 
 /** A suspension closes trips and requests, and the badge is checked again. */
 export const onAccountStatusWritten = onDocumentWritten(
@@ -205,6 +221,9 @@ const jobOptions = { timeZone: "Asia/Qatar", timeoutSeconds: 540 } as const;
 export const dailyTrust = onSchedule({ ...jobOptions, schedule: "every day 03:00" }, async () => {
   await runDailyTrust();
 });
+
+/** Once a day (Phase 10): blocks of suspended people that ended. */
+export const dailyCleanup = onSchedule({ ...jobOptions, schedule: "every day 04:00" }, () => runJobs([() => runRejoinCleanup()]));
 
 /**
  * Scheduled trip job. On a real project this uses Cloud Scheduler (needs

@@ -6,6 +6,7 @@ import {
   parseReportInput,
   parseSetFavoriteInput,
   reportContentHandler,
+  reportId,
   setFavoriteHandler,
 } from "../src/discovery";
 import { db } from "../src/firebase";
@@ -171,7 +172,7 @@ describe("reportContent", () => {
 
   it("stores one report per user per trip, reporter from the sign-in", async () => {
     await reportContentHandler(call("alice", report));
-    const doc = await db().doc("reports/alice_trip_t1").get();
+    const doc = await db().doc(`reports/${reportId("alice", "trip", "t1")}`).get();
     expect(doc.data()).toMatchObject({
       reporterId: "alice",
       targetType: "trip",

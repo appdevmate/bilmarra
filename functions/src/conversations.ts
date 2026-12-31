@@ -102,12 +102,15 @@ export interface EvidenceMessage {
  * no number (it is never in a message).
  */
 export async function conversationEvidence(requestId: string): Promise<EvidenceMessage[]> {
-  const snap = await conversationRef(requestId)
-    .collection("messages")
-    .orderBy("createdAt", "desc")
-    .limit(CHAT_LIMITS.reportEvidenceMax)
-    .get();
-  return snap.docs.map((d) => ({
+  const [snap, request] = await Promise.all([
+    conversationRef(requestId)
+      .collection("messages")
+      .orderBy("createdAt", "desc")
+      .limit(CHAT_LIMITS.reportEvidenceMax)
+      .get(),
+    db().collection("trip_requests").doc(requestId).get(),
+  ]);
+  const messages: EvidenceMessage[] = snap.docs.map((d) => ({
     id: d.id,
     senderId: String(d.get("senderId") ?? ""),
     kind: String(d.get("kind") ?? ""),
@@ -115,4 +118,17 @@ export async function conversationEvidence(requestId: string): Promise<EvidenceM
     photoPath: (d.get("photoPath") as string | null | undefined) ?? null,
     createdAt: (d.get("createdAt") as unknown) ?? null,
   }));
+  // The item photo is part of the case too (Phase 10, BLM-T-0100).
+  const photoPath: unknown = request.get("item.imagePath");
+  if (typeof photoPath === "string") {
+    messages.push({
+      id: "item",
+      senderId: String(request.get("customerId") ?? ""),
+      kind: "item",
+      text: (request.get("item.name") as string | null | undefined) ?? null,
+      photoPath,
+      createdAt: (request.get("createdAt") as unknown) ?? null,
+    });
+  }
+  return messages;
 }

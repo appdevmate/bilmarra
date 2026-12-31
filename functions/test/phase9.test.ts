@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { GeoPoint, Timestamp } from "firebase-admin/firestore";
+import { DocumentData, GeoPoint, Timestamp } from "firebase-admin/firestore";
 import type { CallableRequest } from "firebase-functions/https";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +19,7 @@ import { ADMIN_HANDLERS } from "../src/admin";
 import { DEFAULT_POLICY_VERSIONS } from "../src/config";
 import { adminGetHandler, adminGetPhotoHandler, adminListHandler, adminOverviewHandler, buckets, qatarDayStart } from "../src/admin_read";
 import { blockUserHandler, sendMessageHandler, sharePhoneHandler, stopSharingPhoneHandler } from "../src/chat";
-import { reportContentHandler } from "../src/discovery";
+import { reportContentHandler, reportId as reportKey } from "../src/discovery";
 import { copyDisputeEvidence, copyReportEvidence, runEvidenceCleanup } from "../src/evidence";
 import { adminAuth, bucket, db } from "../src/firebase";
 import { requestIdentityCheckHandler } from "../src/identity";
@@ -31,6 +31,7 @@ import {
 } from "../src/orders";
 import { createProfileHandler } from "../src/profile";
 import { acceptOfferHandler, createRequestHandler, makeOfferHandler, requestPhotoPath, syncTripRequests } from "../src/requests";
+import { blockIdentifiers, startRejoinBlock } from "../src/rejoin";
 import { createSupportRequestHandler, replySupportHandler } from "../src/support";
 import { cleanUpSuspended, runSuspensionCleanup } from "../src/suspension";
 import { publishTripHandler, updateTripHandler } from "../src/trips";
@@ -190,6 +191,16 @@ const CASES: Record<keyof typeof ADMIN_HANDLERS, { setup?: () => Promise<Record<
   },
   answerSupport: { setup: async () => ({ supportId: await help(), text: "Open your profile." }), log: ["answer_support"] },
   closeSupport: { setup: async () => ({ supportId: await help() }), log: ["close_support"] },
+  removeRejoinBlock: {
+    setup: async () => {
+      await adminAuth().createUser({ uid: "gone", email: "gone@test.dev", emailVerified: true });
+      await db().doc("account_status/gone").set({ suspended: true, reason: "scam" });
+      await blockIdentifiers("gone");
+      await startRejoinBlock("gone");
+      return { contact: "gone@test.dev", note: "Appeal accepted" };
+    },
+    log: ["remove_rejoin_block"],
+  },
   updateBlockedWords: { data: { refuse: ["drugs"], check: [] }, log: ["update_words"] },
   updateSettings: { data: { referralEnabled: false }, log: ["update_settings"] },
 };
@@ -199,7 +210,7 @@ describe("who may use the dashboard", () => {
   it("every admin callable is exported from index.ts and has a case here", () => {
     const index = readFileSync(join(__dirname, "../src/index.ts"), "utf8");
     expect(Object.keys(CASES).sort()).toEqual([...NAMES].sort());
-    for (const name of NAMES) expect(index).toContain(`export const ${name} = adminCall("${name}");`);
+    for (const name of NAMES) expect(index).toMatch(new RegExp(`export const ${name} = adminCall\\("${name}"(, idOptions)?\\);`));
   });
 
   it.each(NAMES)("%s: only a live admin; one log entry; a repeat adds no change entry", async (name) => {
@@ -253,7 +264,7 @@ describe("who may use the dashboard", () => {
     const supportId = await help();
     await requestIdentityCheckHandler(call("cust"));
     await reportContentHandler(call("cust2", { targetType: "user", targetId: "cust", reason: "scam", note: null }));
-    const reportId = "cust2_user_cust";
+    const reportId = reportKey("cust2", "user", "cust");
     await db().doc(`reports/${reportId}`).update({ evidence: [{ photoPath: "users/cust/avatar.jpg" }] });
     await db().doc("reviews/r1").set({ fromUid: "cust2", toUid: "cust", toRole: "customer", state: "published", scores: { overall: 1 }, publishedAt: Timestamp.now() });
     await buy(requestId);
@@ -293,16 +304,16 @@ describe("who may use the dashboard", () => {
     await report("cust2", "trav");
     // Written by the other admin.
     await makeAdmin("boss2");
-    await adminGetHandler(call("boss2", { kind: "report", id: "trav_user_cust" }, { admin: true }));
-    await adminGetHandler(call("boss2", { kind: "report", id: "cust2_user_trav" }, { admin: true }));
+    await adminGetHandler(call("boss2", { kind: "report", id: reportKey("trav", "user", "cust") }, { admin: true }));
+    await adminGetHandler(call("boss2", { kind: "report", id: reportKey("cust2", "user", "trav") }, { admin: true }));
     const reports = await adminListHandler(boss({ kind: "reports" }));
     const log = await adminListHandler(boss({ kind: "log" }));
     for (const list of [reports, log]) {
       expect(list.rows).toHaveLength(2);
       const own = list.rows.filter((x: { own?: boolean }) => x.own);
       expect(own).toEqual([{ id: null, own: true, at: expect.any(Number) }]);
-      expect(JSON.stringify(list)).not.toContain("trav_user_cust");
-      expect(JSON.stringify(list)).toContain("cust2_user_trav");
+      expect(JSON.stringify(list)).not.toContain(reportKey("trav", "user", "cust"));
+      expect(JSON.stringify(list)).toContain(reportKey("cust2", "user", "trav"));
     }
     // Neither does the place where the next page starts.
     const batch = db().batch();
@@ -322,7 +333,7 @@ describe("who may use the dashboard", () => {
     await hidden.commit();
     const after = await adminListHandler(boss({ kind: "reports" }));
     expect(after.rows.map((x: { id: string | null }) => x.id)).toContain("n25");
-    expect(JSON.stringify(after)).not.toContain("trav_user_cust");
+    expect(JSON.stringify(after)).not.toContain(reportKey("trav", "user", "cust"));
   });
 
   it("an admin account cannot have an app profile, and cannot be suspended", async () => {
@@ -518,7 +529,7 @@ describe("suspension", () => {
     const names = [...code.join("\n").matchAll(/^export const (\w+) = onCall\(\w+, (?:\(request\) => )?(\w+)/gm)];
     // None is written in a way this pattern does not see. The one more makes the admin callables.
     expect(code.join("\n").match(/\bonCall\(/g)).toHaveLength(names.length + 1);
-    expect(names).toHaveLength(39);
+    expect(names).toHaveLength(41);
     const unchecked = names
       .filter(([, , handler]) => {
         const file = code.find((c) => c.includes(`function ${handler}(`))!;
@@ -596,7 +607,7 @@ describe("reports", () => {
     await expectCode(report("cust2"), "not-found", "target-not-found");
     await expectCode(report("missing"), "not-found", "target-not-found");
     await report("trav");
-    expect(await get("reports/cust_user_trav")).toMatchObject({ reportedUid: "trav", status: "open", evidence: [{ text: "Name trav\nHello" }] });
+    expect(await get(`reports/${reportKey("cust", "user", "trav")}`)).toMatchObject({ reportedUid: "trav", status: "open", evidence: [{ text: "Name trav\nHello" }] });
   });
 
   it("the page: both people, how many different reporters, and a decision that is final", async () => {
@@ -604,14 +615,14 @@ describe("reports", () => {
     for (const uid of ["cust", "cust2"]) {
       await reportContentHandler(call(uid, { targetType: "trip", targetId: tripId, reason: "scam", note: "Fake" }));
     }
-    const page = await adminGetHandler(boss({ kind: "report", id: `cust_trip_${tripId}` }));
+    const page = await adminGetHandler(boss({ kind: "report", id: reportKey("cust", "trip", tripId) }));
     expect(page).toMatchObject({
       status: "open", differentReporters: 2, reported: { uid: "trav", suspended: false }, reporter: { uid: "cust" },
       evidence: [{ text: "I bring everything", photo: null }],
     });
     expect(JSON.stringify(page)).not.toMatch(/@example|\+974/);
     const decide = (decision: string): Promise<unknown> =>
-      ADMIN_HANDLERS.decideReport(boss({ reportId: `cust_trip_${tripId}`, decision, note: "Nothing wrong" }));
+      ADMIN_HANDLERS.decideReport(boss({ reportId: reportKey("cust", "trip", tripId), decision, note: "Nothing wrong" }));
     await decide("dismissed");
     await decide("dismissed");
     await expectCode(decide("resolved"), "failed-precondition", "already-decided");
@@ -630,7 +641,7 @@ describe("photo evidence (BLM-R-0021)", () => {
     const { id } = await agreed();
     const path = await chatPhoto(id);
     await reportContentHandler(call("trav", { targetType: "conversation", targetId: id, reason: "offensive", note: null }));
-    const reportId = `trav_conversation_${id}`;
+    const reportId = reportKey("trav", "conversation", id);
     // The trigger did not run yet: the deletion itself copies.
     await deleteMyAccountHandler(call("cust"));
     expect(await exists(path)).toBe(false);
@@ -653,7 +664,7 @@ describe("photo evidence (BLM-R-0021)", () => {
     await expect(adminAuth().getUser("cust")).resolves.toBeTruthy();
     await deleteMyAccountHandler(call("cust"));
     await expect(adminAuth().getUser("cust")).rejects.toThrow();
-    expect(await exists(`evidence/reports/trav_conversation_${id}/p1.jpg`)).toBe(true);
+    expect(await exists(`evidence/reports/${reportKey("trav", "conversation", id)}/p1.jpg`)).toBe(true);
   });
 
   it("an order on hold keeps the photos; the job removes only finished order copies", async () => {
@@ -777,7 +788,7 @@ describe("reading", () => {
       [ADMIN_HANDLERS.adminRevealContact, { uid: "cust" }],
       [adminListHandler, { kind: "users", search: "cust@example.com" }],
       [adminListHandler, { kind: "users", search: "55500002" }],
-      [adminGetHandler, { kind: "report", id: "cust_user_trav" }],
+      [adminGetHandler, { kind: "report", id: reportKey("cust", "user", "trav") }],
       [adminGetHandler, { kind: "problem", id: disputeId }],
       [adminGetHandler, { kind: "identity", id: "cust" }],
       [adminGetPhotoHandler, { kind: "problem", id: disputeId, index }],
@@ -889,7 +900,7 @@ describe("the dashboard and the server agree", () => {
     await requestIdentityCheckHandler(call("cust"));
     const supportId = await help();
     await reportContentHandler(call("cust", { targetType: "user", targetId: "trav", reason: "scam", note: null }));
-    await db().doc("reports/cust_user_trav").update({ evidence: [{ text: "x", scores: { overall: 1 } }] });
+    await db().doc(`reports/${reportKey("cust", "user", "trav")}`).update({ evidence: [{ text: "x", scores: { overall: 1 } }] });
     await ADMIN_HANDLERS.setSuspension(boss(SUSPEND));
     await db().doc("admin_accounts/cust2").set({ adminUid: "boss" });
     await reportContentHandler(call("cust", { targetType: "user", targetId: "cust2", reason: "scam", note: null }));
@@ -901,7 +912,7 @@ describe("the dashboard and the server agree", () => {
       contract[`list/${kind}`] = [...paths(list)].sort();
     }
     for (const [kind, key] of Object.entries({
-      report: "cust_user_trav", problem: disputeId, request: id, support: supportId, identity: "cust", user: "trav", trip: tripId, settings: "public",
+      report: reportKey("cust", "user", "trav"), problem: disputeId, request: id, support: supportId, identity: "cust", user: "trav", trip: tripId, settings: "public",
     })) {
       contract[`page/${kind}`] = [...paths(await adminGetHandler(boss({ kind, id: key })))].sort();
     }

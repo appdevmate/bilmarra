@@ -23,6 +23,7 @@ import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestor
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from "firebase/functions";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { reportId as reportKey } from "../../src/discovery";
 import { DEFAULT_POLICY_VERSIONS, REGION } from "../../src/config";
 import { realJpeg } from "../helpers/images";
 
@@ -141,7 +142,7 @@ describe("Phase 9 on all emulators", () => {
       senderId: customer.uid, kind: "photo", text: null, photoPath: `chat_photos/${id}/p1.jpg`, createdAt: new Date(), seq: 99,
     });
     await call(traveler, "reportContent", { targetType: "conversation", targetId: id, reason: "offensive", note: null });
-    const copy = admin.file(`evidence/reports/${traveler.uid}_conversation_${id}/p1.jpg`);
+    const copy = admin.file(`evidence/reports/${reportKey(traveler.uid, "conversation", id)}/p1.jpg`);
     await vi.waitFor(async () => expect((await copy.exists())[0]).toBe(true), { timeout: 15_000, interval: 500 });
   });
 

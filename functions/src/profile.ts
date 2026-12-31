@@ -8,8 +8,10 @@ import { IMAGE_LIMITS, POLICY_TYPES, PolicyVersions, currentPolicy } from "./con
 import { adminAuth, db } from "./firebase";
 import { clearSlot, deletePhoto, preparePhoto, savePhoto } from "./images";
 import { readInvite, writeReferral } from "./invites";
+import { refuseWords } from "./moderation";
 import { enforceRateLimit } from "./rate_limit";
-import { parseCreateProfileInput } from "./validation";
+import { refuseRejoin } from "./rejoin";
+import { parseCreateProfileInput, parseUpdateProfileInput } from "./validation";
 
 /** Level 1: email AND phone verified (SPEC 6). Levels 2-3 come later. */
 export function level1From(user: Pick<UserRecord, "emailVerified" | "phoneNumber">): 0 | 1 {
@@ -33,6 +35,7 @@ export async function createProfileHandler(
   const uid = requireUid(request);
   await enforceRateLimit(uid, "createProfile");
   const input = parseCreateProfileInput(request.data);
+  await refuseWords([input.displayName, input.bio]);
 
   const current = await currentPolicyVersions();
   for (const type of POLICY_TYPES) {
@@ -44,6 +47,7 @@ export async function createProfileHandler(
   const user = await adminAuth().getUser(uid);
   // The dashboard account stays apart from the app (plan section 4).
   if (user.customClaims?.admin === true) throw new HttpsError("permission-denied", "admin-account");
+  await refuseRejoin(user);
   const level = level1From(user);
   const acceptedAt = Timestamp.now();
   const publicRef = db().collection("users").doc(uid);
@@ -105,6 +109,7 @@ export async function refreshVerificationHandler(
   const uid = requireUid(request);
   await enforceRateLimit(uid, "refreshVerification");
   const user = await adminAuth().getUser(uid);
+  await refuseRejoin(user);
   const publicRef = db().collection("users").doc(uid);
   const privateRef = db().collection("user_private").doc(uid);
 
@@ -123,25 +128,69 @@ export async function refreshVerificationHandler(
   });
 }
 
+/**
+ * updateProfile (Phase 10): name, area and bio. The app writes nothing on
+ * `users` itself: here the blocked words and a daily limit apply, because
+ * each change also rewrites the person's trips and requests.
+ */
+export async function updateProfileHandler(
+  request: CallableRequest<unknown>,
+  now: Date = new Date(),
+): Promise<{ updated: true }> {
+  const uid = requireUid(request);
+  const input = parseUpdateProfileInput(request.data);
+  await enforceRateLimit(uid, "updateProfile", now);
+  await refuseWords([input.displayName, input.bio]);
+  await db().runTransaction(async (tx) => {
+    const profile = requireActive(await readPerson(tx, uid));
+    const same = profile.displayName === input.displayName && profile.city === input.city && (profile.bio ?? null) === input.bio;
+    if (same) return;
+    tx.update(db().collection("users").doc(uid), { ...input, updatedAt: FieldValue.serverTimestamp() });
+  });
+  return { updated: true };
+}
+
+/** removeProfilePhoto (Phase 10): the document first, then the file. */
+export async function removeProfilePhotoHandler(
+  request: CallableRequest<unknown>,
+  now: Date = new Date(),
+): Promise<{ removed: true }> {
+  const uid = requireUid(request);
+  requireNoInput(request.data);
+  await enforceRateLimit(uid, "removeProfilePhoto", now);
+  await db().runTransaction(async (tx) => {
+    const profile = requireActive(await readPerson(tx, uid));
+    if ((profile.photoPath ?? null) === null) return;
+    tx.update(db().collection("users").doc(uid), { photoPath: null, updatedAt: FieldValue.serverTimestamp() });
+  });
+  // Nobody can find it any more; a repeat deletes a file that was left.
+  await deletePhoto(avatarPath(uid));
+  return { removed: true };
+}
+
+/** For callables without input: nothing or an empty object. */
+function requireNoInput(data: unknown): void {
+  if (data === undefined || data === null) return;
+  if (typeof data !== "object" || Array.isArray(data) || Object.keys(data).length > 0) {
+    throw new HttpsError("invalid-argument", "invalid-input");
+  }
+}
+
 export const avatarPath = (uid: string): string => `users/${uid}/avatar.jpg`;
 
 /**
  * setProfilePhoto (Phase 6, decision D4; closes BLM-R-0008): the app
  * uploads the picture to avatar_uploads/{uid}/pending.jpg; this checks it,
  * re-encodes it (no metadata, at most 512 px) and stores it as the profile
- * photo. The app can no longer write users/{uid}/avatar.jpg or set
- * photoPath to anything but null (firestore.rules, storage.rules).
+ * photo. The app can write neither the photo nor the profile itself
+ * (firestore.rules, storage.rules).
  */
 export async function setProfilePhotoHandler(
   request: CallableRequest<unknown>,
   now: Date = new Date(),
 ): Promise<{ photoPath: string }> {
   const uid = requireUid(request);
-  if (request.data !== undefined && request.data !== null) {
-    if (typeof request.data !== "object" || Array.isArray(request.data) || Object.keys(request.data).length > 0) {
-      throw new HttpsError("invalid-argument", "invalid-input");
-    }
-  }
+  requireNoInput(request.data);
   await enforceRateLimit(uid, "setProfilePhoto", now);
   requireActive(await readPerson(null, uid));
   const photo = await preparePhoto(

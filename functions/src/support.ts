@@ -1,7 +1,8 @@
 /**
  * Help requests (SPEC 22-K, Phase 9). A person writes to the team from the
  * app; the answer comes back in the app. Suspended people can write too
- * (decision D4). The person never sees which admin answered.
+ * (decision D4), and people without a profile: someone whose new account is
+ * refused (rejoin.ts) must be able to ask why. The person never sees which admin answered.
  */
 import { DocumentData, FieldValue, Transaction } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
@@ -40,12 +41,10 @@ export async function createSupportRequestHandler(
   await enforceRateLimit(uid, "createSupportRequest", now);
   const ref = db().collection("support_requests").doc();
   await db().runTransaction(async (tx) => {
-    const [profile, open, about] = await Promise.all([
-      tx.get(db().collection("users").doc(uid)),
+    const [open, about] = await Promise.all([
       tx.get(db().collection("support_requests").where("uid", "==", uid).where("status", "in", ["waiting", "answered"])),
       orderId ? tx.get(db().collection("trip_requests").doc(orderId)) : Promise.resolve(null),
     ]);
-    if (!profile.exists) throw new HttpsError("failed-precondition", "profile-required");
     if (open.size >= SUPPORT_LIMITS.maxOpen) throw new HttpsError("resource-exhausted", "support-open-limit");
     // Someone else's order looks the same as a missing one.
     if (about && about.get("customerId") !== uid && about.get("travelerId") !== uid) {

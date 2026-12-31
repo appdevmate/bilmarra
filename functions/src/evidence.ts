@@ -1,7 +1,7 @@
 /**
  * Photo evidence (Phase 9, closes BLM-R-0021). The text of the last chat
  * messages is copied into a report or problem when it is made; the photos
- * are copied here, by a trigger with retry, to a folder no app can read:
+ * (chat, and since Phase 10 the item: BLM-T-0100) are copied here, by a trigger with retry, to a folder no app can read:
  *   evidence/reports/{reportId}/{file}, evidence/disputes/{disputeId}/{file}
  *   evidence/orders/{orderId}/{file}   a delivered order of a deleted
  *                                      account, in case a problem follows
@@ -15,7 +15,7 @@ import { savePhoto } from "./images";
 export type EvidenceKind = "reports" | "disputes" | "orders";
 
 /** Only these are ever copied or shown: never an upload slot. */
-const ALLOWED_SOURCE = /^(chat_photos\/[A-Za-z0-9_-]{1,256}\/[A-Za-z0-9_-]{1,256}\.jpg|users\/[A-Za-z0-9_-]{1,128}\/avatar\.jpg)$/;
+const ALLOWED_SOURCE = /^(chat_photos\/[A-Za-z0-9_-]{1,256}\/[A-Za-z0-9_-]{1,256}\.jpg|request_photos\/[A-Za-z0-9_-]{1,256}\.jpg|users\/[A-Za-z0-9_-]{1,128}\/avatar\.jpg)$/;
 export const isEvidenceSource = (path: unknown): path is string => typeof path === "string" && ALLOWED_SOURCE.test(path);
 
 export const evidencePath = (kind: EvidenceKind, id: string, source: string): string =>

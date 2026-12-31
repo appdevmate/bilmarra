@@ -11,7 +11,7 @@ rules_version = '2';
 // order_secrets, admin_audit_logs, rating_votes, traveler_stats,
 // trust_pairs, push_devices, push_log, push_claims, alert_counts,
 // invite_codes, referrals; Phase 9: account_status, sanctions,
-// admin_accounts, moderation). An admin claim opens nothing here: the
+// admin_accounts, moderation; Phase 10: rejoin_blocks). An admin claim opens nothing here: the
 // dashboard reads and writes only through callables (ADR 0013).
 // Server-only fields are written by Cloud Functions (Admin SDK), which
 // bypass these rules. See docs/data-model.md.
@@ -39,12 +39,6 @@ service cloud.firestore {
       return exists(status) && get(status).data.suspended == true;
     }
 
-    // Soft block: no phone numbers or emails in public text.
-    function hasContactInfo(text) {
-      return text.replace('[\\s\u00a0.\\-]', '').matches('.*[0-9٠-٩۰-۹]{8,}.*')
-          || text.matches('.*[^\\s@]+@[^\\s@]+\\.[^\\s@]+.*');
-    }
-
     function isText(value, minLen, maxLen) {
       return value is string && value.size() >= minLen && value.size() <= maxLen;
     }
@@ -58,29 +52,16 @@ service cloud.firestore {
     }
 
     // ---------- users: public profile ----------
-    // Created and deleted only by functions (createProfile, deleteMyAccount).
-    // Never holds email or phone.
+    // Written only by functions (createProfile, updateProfile,
+    // setProfilePhoto, removeProfilePhoto, deleteMyAccount). Never holds email
+    // or phone.
     match /users/{uid} {
       // For other people a suspended and a missing profile are both denied,
       // so nobody can tell them apart. The app reads single profiles only.
       allow get: if isOwner(uid)
         || (signedIn() && resource != null && !isSuspended(uid));
       allow list: if false;
-      allow create, delete: if false;
-      allow update: if isOwner(uid)
-        && !isSuspended(uid)
-        && changedOnly(['displayName', 'photoPath', 'city', 'bio', 'updatedAt'])
-        && stampsUpdate()
-        && isText(request.resource.data.displayName, 2, 50)
-        && !hasContactInfo(request.resource.data.displayName)
-        && isArea(request.resource.data.city)
-        && (request.resource.data.get('bio', null) == null
-            || (isText(request.resource.data.bio, 0, 300)
-                && !hasContactInfo(request.resource.data.bio)))
-        // Phase 6 (D4): only the setProfilePhoto function sets a photo (it
-        // re-encodes it); the app may only keep it or remove it (null).
-        && (request.resource.data.get('photoPath', null) == null
-            || request.resource.data.photoPath == resource.data.get('photoPath', null));
+      allow write: if false;
     }
 
     // ---------- user_private: owner only ----------
@@ -147,14 +128,20 @@ service cloud.firestore {
     }
 
     // ---------- trips: signed-in read (Phase 3, changed in Phase 4) ----------
-    // Signed-in users read visible trips; the traveler also reads their own
-    // trips in any status (My trips). Guests read trips_public instead
-    // (owner decision D3, Phase 4). Lists ask for at most 20 documents, to
+    // Exact times and notes. The traveler reads their own trips in any status
+    // (My trips). Visible trips of others need a confirmed phone in the
+    // sign-in token, a profile and no suspension (owner decision D4, Phase
+    // 10). Everyone else reads trips_public. Lists ask for at most 20 documents, to
     // slow down scraping. No client writes: only Cloud Functions.
     match /trips/{tripId} {
       function readable(data) {
         return signedIn()
-          && (visibleTrip(data) || data.travelerId == request.auth.uid);
+          && (data.travelerId == request.auth.uid || (visibleTrip(data) && seesExactTrips()));
+      }
+      function seesExactTrips() {
+        return request.auth.token.get('phone_number', null) != null
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && !isSuspended(request.auth.uid);
       }
       allow get: if readable(resource.data);
       allow list: if request.query.limit <= 20 && readable(resource.data);

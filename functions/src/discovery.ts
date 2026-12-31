@@ -24,6 +24,7 @@ import { db } from "./firebase";
 import { prefsFrom } from "./push";
 import { enforceRateLimit } from "./rate_limit";
 import { reviewForReport } from "./reviews";
+import { keyedHash } from "./secrets";
 
 function invalid(field: string): HttpsError {
   return new HttpsError("invalid-argument", `invalid-${field}`);
@@ -206,9 +207,7 @@ export async function reportContentHandler(
   } else {
     extra = await tripForReport(uid, input.targetId);
   }
-  const reportRef = firestore
-    .collection("reports")
-    .doc(`${uid}_${input.targetType}_${input.targetId}`);
+  const reportRef = firestore.collection("reports").doc(reportId(uid, input.targetType, input.targetId));
   try {
     await reportRef.create({
       reporterId: uid,
@@ -229,6 +228,13 @@ export async function reportContentHandler(
   }
   return { reported: true };
 }
+
+/**
+ * One report per person per target. A keyed hash (Phase 10, BLM-T-0102): the
+ * id is shown on the dashboard and must not tell who reported.
+ */
+export const reportId = (uid: string, targetType: string, targetId: string): string =>
+  keyedHash("id", `report:${uid}:${targetType}:${targetId}`).slice(0, 40);
 
 /** What a trip report keeps (since Phase 9): the traveler and the notes. */
 async function tripForReport(uid: string, tripId: string): Promise<Record<string, unknown>> {

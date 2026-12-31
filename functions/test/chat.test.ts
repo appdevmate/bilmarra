@@ -24,7 +24,7 @@ import {
   unblockUserHandler,
 } from "../src/chat";
 import { CHAT_LIMITS, RATE_LIMITS } from "../src/config";
-import { reportContentHandler } from "../src/discovery";
+import { reportContentHandler, reportId } from "../src/discovery";
 import { adminAuth, bucket, db } from "../src/firebase";
 import { cancelOrderHandler } from "../src/orders";
 import { setProfilePhotoHandler } from "../src/profile";
@@ -633,7 +633,7 @@ describe("report a conversation", () => {
     const id = await ask("cust", await publish());
     await send("trav", id, "Pay me first or no deal");
     await reportContentHandler(call("cust", { targetType: "conversation", targetId: id, reason: "scam", note: "Asked to pay first" }));
-    const report = (await db().doc(`reports/cust_conversation_${id}`).get()).data()!;
+    const report = (await db().doc(`reports/${reportId("cust", "conversation", id)}`).get()).data()!;
     expect(report.reportedUid).toBe("trav");
     expect(report.evidence).toHaveLength(1);
     expect(report.evidence[0]).toMatchObject({ senderId: "trav", kind: "text", text: "Pay me first or no deal" });
@@ -812,7 +812,7 @@ describe("report evidence", () => {
     await batch.commit();
     await sharePhoneHandler(call("trav", { requestId: id }), NOW);
     await reportContentHandler(call("cust", { targetType: "conversation", targetId: id, reason: "scam" }));
-    const report = (await db().doc(`reports/cust_conversation_${id}`).get()).data()!;
+    const report = (await db().doc(`reports/${reportId("cust", "conversation", id)}`).get()).data()!;
     expect(report.evidence).toHaveLength(CHAT_LIMITS.reportEvidenceMax);
     const evidence = report.evidence as { kind: string; text: string | null }[];
     expect(evidence.some((e) => e.kind === "phone")).toBe(true);

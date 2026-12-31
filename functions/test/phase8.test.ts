@@ -15,7 +15,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { deleteMyAccountHandler } from "../src/account";
 import { blockUserHandler, sendMessageHandler } from "../src/chat";
 import { ALERT_LIMITS, DEFAULT_POLICY_VERSIONS, PUSH_LIMITS } from "../src/config";
-import { reportContentHandler, setFavoriteHandler } from "../src/discovery";
+import { reportContentHandler, reportId, setFavoriteHandler } from "../src/discovery";
 import { adminAuth, db } from "../src/firebase";
 import { cleanInviteCode } from "../src/invite_code";
 import { getInviteCodeHandler } from "../src/invites";
@@ -353,7 +353,7 @@ describe("reviews (D1)", () => {
     await review("trav", "o1", 5);
     await expectCode(report("cust", "o1_customer"), "invalid-argument");
     await report("trav", "o1_customer");
-    expect(await get("reports/trav_review_o1_customer")).toMatchObject({
+    expect(await get(`reports/${reportId("trav", "review", "o1_customer")}`)).toMatchObject({
       reportedUid: "cust",
       evidence: [{ text: "Rude words", scores: { overall: 1 } }],
     });

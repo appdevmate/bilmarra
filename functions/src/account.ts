@@ -2,7 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 
-import { statusRef } from "./account_status";
+import { isSuspendedStatus, statusRef } from "./account_status";
 import { clearAdminNotes } from "./admin_actions";
 import { requireUid } from "./auth_guard";
 import { RECENT_SIGN_IN_SECONDS } from "./config";
@@ -15,7 +15,8 @@ import { UPLOAD_PREFIXES } from "./images";
 import { deleteInviteData } from "./invites";
 import { deleteOrderData } from "./orders";
 import { deleteDevices, deleteNotifications } from "./push";
-import { deleteRequestData } from "./requests";
+import { blockIdentifiers, startRejoinBlock } from "./rejoin";
+import { deleteRequestData, deleteRequestPhotos } from "./requests";
 import { deleteReviewData } from "./reviews";
 import { deleteSupportData } from "./support";
 import { deleteTravelerData } from "./trips";
@@ -54,6 +55,11 @@ export async function deleteMyAccountHandler(
     if (!isCode(error, "auth/user-not-found")) throw error;
   }
 
+  // Phase 10 (D3): a suspended person's phone and email stay blocked. First,
+  // before anything that could stop this run half way.
+  const suspended = isSuspendedStatus(await statusRef(uid).get());
+  if (suspended) await blockIdentifiers(uid);
+
   // Phase 8: phones first, so nothing is pushed during the deletion.
   await deleteDevices(uid);
 
@@ -85,6 +91,7 @@ export async function deleteMyAccountHandler(
   // deletion here, before the chat photos and the sign-in go: the person can
   // run it again.
   await preserveEvidence(uid);
+  await deleteRequestPhotos(uid);
   // Phase 6: the user's messages, photos, shared number, blocks, chat state.
   await deleteChatData(uid);
   // Phase 8. The list goes last: closing requests above adds entries.
@@ -116,6 +123,7 @@ export async function deleteMyAccountHandler(
   } catch (error) {
     if (!isCode(error, "auth/user-not-found")) throw error;
   }
+  if (suspended) await startRejoinBlock(uid);
   // Last: until the sign-in is gone, createProfile must still see a suspension.
   await statusRef(uid).delete();
   logger.info("account deleted", { method: "self-service" });

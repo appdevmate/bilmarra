@@ -28,6 +28,7 @@ import { requireUid } from "./auth_guard";
 import { DISPUTE_REASONS, ORDER_CANCEL_REASONS, ORDER_LIMITS } from "./config";
 import { blockRef, conversationRef } from "./conversations";
 import { hashDeliveryCode, newDeliveryCode, sameHash, textHasCode } from "./delivery_code";
+import { errorCode } from "./errors";
 import { db } from "./firebase";
 import { notify } from "./notify";
 import {
@@ -751,7 +752,7 @@ export async function runOrderLifecycle(now: Date = new Date(), pageSize = 200):
         if (to === "completed") result.completed++;
       } catch (error) {
         result.failed++;
-        logger.error("order deadline failed", { orderId: doc.id, error: String(error) });
+        logger.error("order deadline failed", { orderId: doc.id, code: errorCode(error) });
       }
     }
     if (page.size < pageSize) break;

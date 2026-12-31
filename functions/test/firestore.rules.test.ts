@@ -46,8 +46,10 @@ const privateProfile = {
   acceptedPolicies: [],
 };
 
-function db(uid?: string): Firestore {
-  const ctx = uid ? env.authenticatedContext(uid) : env.unauthenticatedContext();
+/** `phone: false`: signed in, without a confirmed phone (decision D4). */
+function db(uid?: string, phone = true): Firestore {
+  const token = phone ? { phone_number: "+97455500000" } : {};
+  const ctx = uid ? env.authenticatedContext(uid, token) : env.unauthenticatedContext();
   // rules-unit-testing returns the compat type; the modular API accepts it.
   return ctx.firestore() as unknown as Firestore;
 }
@@ -90,91 +92,23 @@ describe("users (public profile)", () => {
     await assertFails(deleteDoc(doc(db("alice"), "users/alice")));
   });
 
-  it("owner can edit public fields with server time", async () => {
-    await assertSucceeds(
-      updateDoc(doc(db("alice"), "users/alice"), {
-        displayName: "Sara A.",
-        city: "al_rayyan",
-        bio: "I drive to Lusail every Friday.",
-        updatedAt: serverTimestamp(),
-      }),
-    );
-  });
-
-  it("owner can remove the photo but not set a photo path (Phase 6: setProfilePhoto only)", async () => {
-    const ref = doc(db("alice"), "users/alice");
-    await assertFails(updateDoc(ref, { photoPath: "users/alice/avatar.jpg", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { photoPath: "users/bob/avatar.jpg", updatedAt: serverTimestamp() }));
-    await assertSucceeds(updateDoc(ref, { photoPath: null, updatedAt: serverTimestamp() }));
-  });
-
-  it("owner cannot set verificationLevel, rating or suspension", async () => {
-    const ref = doc(db("alice"), "users/alice");
-    for (const field of ["verificationLevel", "ratingAvg", "ratingCount", "completedOrders", "isSuspended"]) {
-      await assertFails(updateDoc(ref, { [field]: 3, updatedAt: serverTimestamp() }));
+  it("nobody writes a profile from the app, not even the owner (Phase 10: updateProfile)", async () => {
+    const own = doc(db("alice"), "users/alice");
+    for (const change of [
+      { displayName: "Sara A." },
+      { city: "al_rayyan" },
+      { bio: null },
+      { photoPath: null },
+      { photoPath: "users/alice/avatar.jpg" },
+      { verificationLevel: 3 },
+      { ratingAvg: 5 },
+      { roles: ["admin"] },
+      { phone: "+97455512345" },
+    ]) {
+      await assertFails(updateDoc(own, { ...change, updatedAt: serverTimestamp() }));
     }
-  });
-
-  it("owner cannot add email or phone fields to the public profile", async () => {
-    const ref = doc(db("alice"), "users/alice");
-    await assertFails(updateDoc(ref, { email: "a@b.co", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { phone: "+97455512345", updatedAt: serverTimestamp() }));
-  });
-
-  it("rejects contact details hidden in name or bio", async () => {
-    const ref = doc(db("alice"), "users/alice");
-    await assertFails(updateDoc(ref, { bio: "call 55512345", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { bio: "call ٥٥٥١٢٣٤٥", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { bio: "call 5551 2345", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { bio: "call 555-123.45", updatedAt: serverTimestamp() }));
-    await assertSucceeds(updateDoc(ref, { bio: "Trip on 12/1 to Lusail", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { displayName: "sara@mail.com", updatedAt: serverTimestamp() }));
-  });
-
-  it("accepts values exactly at the limits", async () => {
-    const ref = doc(db("alice"), "users/alice");
-    await assertSucceeds(updateDoc(ref, { displayName: "Sa", updatedAt: serverTimestamp() }));
-    await assertSucceeds(updateDoc(ref, { displayName: "x".repeat(50), updatedAt: serverTimestamp() }));
-    await assertSucceeds(updateDoc(ref, { bio: "x".repeat(300), updatedAt: serverTimestamp() }));
-  });
-
-  it("rejects a phone number split with non-breaking spaces", async () => {
-    const ref = doc(db("alice"), "users/alice");
-    await assertFails(updateDoc(ref, { bio: "call 5551\u00a02345", updatedAt: serverTimestamp() }));
-  });
-
-  it("rejects bad values and missing server time", async () => {
-    const ref = doc(db("alice"), "users/alice");
-    await assertFails(updateDoc(ref, { displayName: "S", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { city: "riyadh", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { bio: "x".repeat(301), updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { photoPath: "users/bob/avatar.jpg", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { displayName: "Sara B." }));
-  });
-
-  it("owner cannot give themselves roles, admin or verification", async () => {
-    const ref = doc(db("alice"), "users/alice");
-    for (const field of ["roles", "isAdmin", "verificationLevel", "isSuspended", "ratingAvg"]) {
-      await assertFails(updateDoc(ref, { [field]: field === "roles" ? ["admin"] : 5, updatedAt: serverTimestamp() }));
-    }
-    await assertFails(
-      updateDoc(doc(db("alice"), "user_private/alice"), { roles: ["admin"], updatedAt: serverTimestamp() }),
-    );
-  });
-
-  it("users cannot edit someone else's profile", async () => {
-    await assertFails(
-      updateDoc(doc(db("bob"), "users/alice"), { displayName: "Hacked", updatedAt: serverTimestamp() }),
-    );
-  });
-
-  it("a suspended user cannot edit their profile", async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), "account_status/alice"), { suspended: true });
-    });
-    await assertFails(
-      updateDoc(doc(db("alice"), "users/alice"), { displayName: "Sara", updatedAt: serverTimestamp() }),
-    );
+    await assertFails(updateDoc(doc(db("bob"), "users/alice"), { displayName: "Hacked", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db("alice"), "user_private/alice"), { roles: ["admin"], updatedAt: serverTimestamp() }));
   });
 });
 
@@ -327,6 +261,33 @@ describe("trips (signed-in read; guests use trips_public, Phase 4)", () => {
   it("signed-in users can open a published or active trip", async () => {
     await assertSucceeds(getDoc(doc(db("alice"), "trips/published")));
     await assertSucceeds(getDoc(doc(db("alice"), "trips/active")));
+  });
+
+  it("exact times need a confirmed phone, a profile and no suspension (Phase 10, D4)", async () => {
+    const list = (store: Firestore): Promise<unknown> =>
+      getDocs(query(collection(store, "trips"), where("status", "in", ["published", "active"]), limit(20)));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "trips_public/published"), trip("published"));
+    });
+    // No phone: only the own trips.
+    await assertFails(getDoc(doc(db("alice", false), "trips/published")));
+    await assertFails(list(db("alice", false)));
+    await assertSucceeds(getDoc(doc(db("alice", false), "trips/aliceCancelled")));
+    await assertSucceeds(
+      getDocs(query(collection(db("alice", false), "trips"), where("travelerId", "==", "alice"), limit(20))),
+    );
+    await assertSucceeds(getDoc(doc(db("alice", false), "trips_public/published")));
+    // A phone but no profile.
+    await assertFails(getDoc(doc(db("noprofile"), "trips/published")));
+    await assertFails(list(db("noprofile")));
+    // Suspended.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "account_status/alice"), { suspended: true });
+    });
+    await assertFails(getDoc(doc(db("alice"), "trips/published")));
+    await assertFails(list(db("alice")));
+    await assertSucceeds(getDoc(doc(db("alice"), "trips/aliceCancelled")));
+    await assertSucceeds(getDoc(doc(db("alice"), "trips_public/published")));
   });
 
   it("guests are refused on trips, even visible ones (D3)", async () => {
@@ -872,7 +833,7 @@ describe("Phase 9", () => {
   it("server-only collections stay closed, also with an admin claim", async () => {
     for (const path of [
       "account_status/alice", "sanctions/s", "admin_audit_logs/l", "admin_accounts/alice", "moderation/words",
-      "reports/r", "disputes/d", "disputes/d/private/evidence", "order_secrets/o", "push_devices/p",
+      "reports/r", "rejoin_blocks/r", "disputes/d", "disputes/d/private/evidence", "order_secrets/o", "push_devices/p",
       "traveler_verifications/alice/private/review",
     ]) {
       await seed(path, { uid: "alice", customerId: "alice", travelerId: "bob" });

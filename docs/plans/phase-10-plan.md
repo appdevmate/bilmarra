@@ -1,7 +1,7 @@
 # Phase 10 plan: security, testing and optimization
 
-- Status: v2, after the company plan review (section 13). WAITING for the
-  owner's OK.
+- Status: v2, after the company plan review (section 13). APPROVED by the
+  owner on 31 Dec 2026 (BLM-D-0021).
 - Date: 31 Dec 2026
 - Board: BLM-T-0107 (plan).
   Base: branch `claude/project-thread-kghsnf` (Phase 9, commit 63c712b).
