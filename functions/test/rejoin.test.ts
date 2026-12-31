@@ -327,6 +327,13 @@ describe("coming back after a suspension (D3)", () => {
     expect((await blocks()).every((b) => typeof b.group === "string" && (b.prior ?? null) === null)).toBe(true);
   });
 
+  it("the admin frees the first person: the block the second one took over does not come back", async () => {
+    await secondPerson(7);
+    await removeBlock(EMAIL, true);
+    await suspension("bad2", false);
+    expect(await blocks()).toEqual([]);
+  });
+
   it("Firebase does not answer: no suspension and no deletion without the blocks", async () => {
     await importBad();
     await profile("bad");

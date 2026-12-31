@@ -3,6 +3,7 @@
 // real screens, repositories, rules and functions. Only the start position is
 // made faster here: people are made with the Auth emulator.
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:bilmarra/core/localization/generated/app_localizations.dart';
@@ -327,10 +328,9 @@ class Journey {
 Future<Person> account(String name, {bool phone = true}) async {
   final int n = _people++;
   final String email = 'j$_stamp-$n@example.com';
-  final String digits = '${_stamp + n}';
-  final String? number = phone
-      ? '+9745${digits.substring(digits.length - 7)}'
-      : null;
+  // Random: journeys that start in the same moment had the same number.
+  final String digits = '${1000000 + Random.secure().nextInt(9000000)}';
+  final String? number = phone ? '+9745$digits' : null;
   const String api =
       'http://$_host:9099/identitytoolkit.googleapis.com/v1/projects/$_project';
   final http.Response made = await http.post(

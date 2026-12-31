@@ -128,16 +128,34 @@ Phase 1: DONE (owner emulator check passed 15 Dec 2026).
 | 28 Security tests | the same files as 27; phone number: `chat`, `attacks.e2e` |
 | 28 Arabic and English | journey `order-ar`, `arabic_large_text_test.dart` |
 
-## Last check run, Phase 10 (31 Dec 2026)
-- `flutter analyze`: No issues found.
-- `flutter test`: 754 passed, 0 failed. After it, dark mode colours changed;
-  their test passed.
-- Backend tests (4 parts): 995 of 997 passed; the 2 others were old lists of
-  allowed words and fields, corrected, and their files passed.
-- Backend coverage: 95 % of the statements, 89 % of the branches. Lowest:
-  `index.ts` (76 %, only wiring), `push.ts` and `images.ts` (86 %).
-- `npm --prefix functions run test:e2e`: 88 passed.
-- Journeys in Chromium: 8 of 8 passed.
+## Last check run, Phase 10 (31 Dec 2026, final code)
+- `dart format`: 0 changed. `flutter analyze`: No issues found. Backend lint:
+  clean.
+- `flutter test`: 756 passed, 0 failed.
+- Backend tests in 4 parts: 1,008 passed. After the last small fixes the
+  three files they touch ran again: 205 passed.
+- `npm --prefix functions run test:e2e`: 88 passed (before the last small
+  fixes).
+- Journeys in Chromium: 8 of 8 passed. One run before it had 7 of 8: two
+  journeys had made the same test phone number. The test tool was corrected.
+- `npm --prefix functions run tick "--" months=7` on the emulators: 3 old
+  chats and item details removed.
+- Backend coverage, measured before the review fixes: 95 % of the statements,
+  89 % of the branches. Lowest: `index.ts` (76 %, only wiring), `push.ts` and
+  `images.ts` (86 %).
+
+## Company review, Phase 10
+| Reviewer | 10A round 1 | 10A and 10B | After the fixes |
+|---|---|---|---|
+| mobile-security-specialist | CHANGES NEEDED | CHANGES NEEDED (2 medium, 3 low) | APPROVE |
+| code-review-specialist | CHANGES NEEDED | APPROVE (4 low) | APPROVE |
+| flutter-architect | CHANGES NEEDED | CHANGES NEEDED (2 medium, 3 low) | APPROVE |
+| mobile-qa-automation-engineer | CHANGES NEEDED | CHANGES NEEDED (5 medium, 3 low) | APPROVE, on condition that one test date is fixed and passes: done |
+| mobile-product-designer | - | CHANGES NEEDED (3 medium, 5 low) | APPROVE |
+
+All points are fixed or listed (BLM-T-0108, 0111, 0112, 0113). The last small
+points (the second suspension of the same phone, the map with more pages, two
+texts) were fixed after the last look and are checked by the tests only.
 
 ## Phase 10: what was not tested
 - A real phone (owner check), an iPhone, a real Firebase project.

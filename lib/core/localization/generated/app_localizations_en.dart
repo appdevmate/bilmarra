@@ -1091,11 +1091,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourDataAccount => 'Profile, reviews, addresses, favorites';
 
   @override
-  String get yourDataAccountBody => 'Kept until you delete your account.';
+  String get yourDataAccountBody =>
+      'Kept until you delete your account. Stars you gave stay without your name.';
 
   @override
   String get yourDataOpenNote =>
-      'If a report or problem is open, we keep what it needs until it is decided. Reports and problems stay 12 months after the decision, even if you delete your account. The history of suspensions also stays 12 months after that, and internal logs up to 24 months.';
+      'If a report or problem is open, we keep what it needs until it is decided. Reports and problems stay 12 months after the decision, even if you delete your account. The history of suspensions stays 12 months after you delete your account, and internal logs up to 24 months.';
 
   @override
   String get yourDataSafetyTitle => 'Safety checks';

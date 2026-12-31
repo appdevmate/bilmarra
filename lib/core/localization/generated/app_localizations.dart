@@ -1982,13 +1982,13 @@ abstract class AppLocalizations {
   /// No description provided for @yourDataAccountBody.
   ///
   /// In en, this message translates to:
-  /// **'Kept until you delete your account.'**
+  /// **'Kept until you delete your account. Stars you gave stay without your name.'**
   String get yourDataAccountBody;
 
   /// No description provided for @yourDataOpenNote.
   ///
   /// In en, this message translates to:
-  /// **'If a report or problem is open, we keep what it needs until it is decided. Reports and problems stay 12 months after the decision, even if you delete your account. The history of suspensions also stays 12 months after that, and internal logs up to 24 months.'**
+  /// **'If a report or problem is open, we keep what it needs until it is decided. Reports and problems stay 12 months after the decision, even if you delete your account. The history of suspensions stays 12 months after you delete your account, and internal logs up to 24 months.'**
   String get yourDataOpenNote;
 
   /// No description provided for @yourDataSafetyTitle.

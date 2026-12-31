@@ -23,6 +23,7 @@ class TripMapView extends ConsumerStatefulWidget {
     required this.trips,
     this.showSampleBanner = false,
     this.more,
+    this.onlyFirst = false,
     super.key,
   });
 
@@ -31,6 +32,9 @@ class TripMapView extends ConsumerStatefulWidget {
 
   /// "Load more", when later pages can have trips for this search.
   final Widget? more;
+
+  /// The search looked at the first trips only (other sorts).
+  final bool onlyFirst;
 
   @override
   ConsumerState<TripMapView> createState() => _TripMapViewState();
@@ -104,6 +108,11 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
                       ),
                     ],
                   ),
+                  // The map is not complete: later pages have more trips.
+                  if (widget.more != null && pins.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
+                    widget.more!,
+                  ],
                 ],
               ),
             ),
@@ -114,12 +123,14 @@ class _TripMapViewState extends ConsumerState<TripMapView> {
                     child: SingleChildScrollView(
                       child: EmptyView(
                         icon: Icons.map_outlined,
-                        title: widget.more == null
+                        title: widget.more == null && !widget.onlyFirst
                             ? l10n.mapNoPlaces
                             : l10n.searchNoneYet,
-                        message: widget.more == null
-                            ? null
-                            : l10n.searchNoneYetHint,
+                        message: widget.more != null
+                            ? l10n.searchNoneYetHint
+                            : widget.onlyFirst
+                            ? l10n.searchNoneYetSortHint
+                            : null,
                         action: widget.more,
                       ),
                     ),

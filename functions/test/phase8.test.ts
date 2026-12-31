@@ -993,6 +993,8 @@ describe("trip alerts (22-C)", () => {
     await db().doc("user_private/cust").update({ notificationPrefs: on });
     expect(await syncAlertFlag("cust", {}, { notificationPrefs: on })).toBe(1);
     expect(await sendTripAlerts(await publish(), NOW)).toBe(1);
+    // The daily job removes the row 30 days after this (Phase 10).
+    expect((await db().doc("alert_counts/cust").get()).get("updatedAt")).toBeInstanceOf(Timestamp);
     expect(await inbox("cust")).toEqual(["trip_alert"]);
     await db().doc("user_private/cust2").update({ notificationPrefs: on });
     await save("cust2");

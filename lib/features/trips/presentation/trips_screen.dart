@@ -79,6 +79,7 @@ class TripsScreen extends ConsumerWidget {
                 trips: state.trips,
                 showSampleBanner: state.trips.any((Trip t) => t.isSample),
                 more: state.hasMore ? _LoadMore(state, controller) : null,
+                onlyFirst: state.windowCapped,
               ),
               _ => _ResultsList(
                 query: query,
@@ -443,7 +444,13 @@ class _LoadMore extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (state.loadMoreFailed) Text(l10n.loadMoreFailed),
+        if (state.loadMoreFailed) ...<Widget>[
+          Semantics(
+            liveRegion: true,
+            child: Text(l10n.loadMoreFailed, textAlign: TextAlign.center),
+          ),
+          const SizedBox(height: 8),
+        ],
         FilledButton(
           onPressed: () => controller.loadMore(retry: state.loadMoreFailed),
           child: Text(l10n.loadMore),

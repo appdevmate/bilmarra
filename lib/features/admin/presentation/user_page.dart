@@ -28,7 +28,8 @@ class UserPage extends StatelessWidget {
       id: uid,
       title: l.userTitle,
       builder: (BuildContext context, AdminData d) => <Widget>[
-        if (d.list('signals').isNotEmpty) _signals(context, l, d),
+        if (d.list('signals').isNotEmpty || d.text('signalStatus') == 'looked')
+          _signals(context, l, d),
         _profile(context, l, d),
         _account(context, l, d),
         _facts(context, l, d.child('facts') ?? AdminData.from(null)),

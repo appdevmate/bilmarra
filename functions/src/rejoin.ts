@@ -192,7 +192,10 @@ export async function removeRejoinBlockHandler(
     if (uid !== null && stillUsed && profile?.exists) throw new HttpsError("failed-precondition", "account-exists");
     const group = block.get("group") as string | null | undefined;
     const family = all && uid === null && group ? await tx.get(blocks().where("group", "==", group)) : null;
+    // Blocks of the same person that a second suspended account took over.
+    const taken = all && uid === null && group ? await tx.get(blocks().where("prior.group", "==", group)) : null;
     tx.delete(block.ref);
+    taken?.docs.forEach((d) => tx.update(d.ref, { prior: null }));
     family?.docs.filter((d) => d.id !== id).forEach((d) => tx.delete(d.ref));
     adminLog(tx, {
       adminUid,

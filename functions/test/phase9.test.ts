@@ -564,10 +564,12 @@ describe("the fields that start the clock of old data (Phase 10, D1)", () => {
     await ADMIN_HANDLERS.closeSupport(boss({ supportId }), NOW);
     await ADMIN_HANDLERS.setSuspension(boss({ uid: "trav", suspended: true, reason: "scam", note: "Three reports" }), NOW);
     const paths = [`disputes/${disputeId}`, `reports/${reportId}`, `support_requests/${supportId}`];
-    await runRetention(new Date("2027-11-30T09:00:00Z"));
+    // The server clock and NOW both start clocks here.
+    const days = (from: number, n: number): Date => new Date(from + n * DAY);
+    await runRetention(days(Math.min(Date.now(), NOW.getTime()), 330));
     for (const path of paths) expect(await get(path), path).toBeDefined();
     expect(await all("rate_limits")).toEqual([]);
-    await runRetention(new Date("2028-02-15T09:00:00Z"));
+    await runRetention(days(Math.max(Date.now(), NOW.getTime()), 400));
     for (const path of paths) expect(await get(path), path).toBeUndefined();
     for (const name of ["admin_audit_logs", "sanctions"]) {
       const rows = await all(name);
